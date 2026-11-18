@@ -1,0 +1,106 @@
+# Roadmap: Cali Previene
+
+## Overview
+
+Pasar del PMV con datos simulados a una **aplicación piloto funcional** que convierta los eventos nearness (PET) de la Plataforma CGM en prioridades explicadas, recomendaciones y decisiones registradas para la Secretaría de Movilidad de Cali. El camino: primero la base técnica con datos simulados (modelo por evento, fuente intercambiable), luego el motor de priorización transparente, después el flujo completo del usuario (evidencia en video, recomendaciones, decisión), la ejecución con evidencia y el comparativo antes/después, y por último el acceso con roles y la exportación para comités — dejando la aplicación lista para un piloto de ~4 semanas con 3–5 corredores.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Base técnica y modelo de datos por evento** - Backend, base de datos, modelo de evento nearness y carga de datos simulados marcados
+- [ ] **Phase 2: Motor de priorización y tablero** - Regla cascada (motociclista primero en piloto → PET → recurrencia) con explicación transparente y vista completa con filtros
+- [ ] **Phase 3: Flujo del usuario: video, recomendaciones y decisión** - Pantallas 2–5 del flujo con reproductor embebido, catálogo de recomendaciones y registro de decisión
+- [ ] **Phase 4: Ejecución, seguimiento y comparativo antes/después** - Registro de ejecución con evidencia por el ejecutor, memoria de decisión y comparativo por bandas
+- [ ] **Phase 5: Roles, seguridad y exportación** - Autenticación con 4 roles, cumplimiento Ley 1581 y documentos de salida para comités
+
+## Phase Details
+
+### Phase 1: Base técnica y modelo de datos por evento
+**Goal**: Aplicación web con backend y base de datos operando con datos simulados marcados, modelando el evento nearness (intersección, fecha/hora, PET, actores, video_url) con fuente intercambiable.
+**Mode**: mvp
+**Depends on**: Nothing (first phase)
+**Requirements**: DATA-01, DATA-02, DATA-03
+**Success Criteria** (what must be TRUE):
+  1. Existe una aplicación web servida por un backend con base de datos (no HTML estático).
+  2. La base de datos contiene eventos nearness simulados, claramente marcados como simulados, para 3–5 intersecciones.
+  3. Cambiar la fuente de datos (simulada → real) no requiere cambios de interfaz.
+**Plans**: 3/4 plans executed
+
+Plans:
+**Wave 1**
+- [x] 01-01-PLAN.md — Walking Skeleton: ruta viva de extremo a extremo (cascarón + backend + ingesta simulada)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 01-02-PLAN.md — Ingesta completa: calibración verificada, purgar/recargar, CLI y API de consulta
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 01-03-PLAN.md — Página /admin completa y cascarón pulido con pruebas de frontend
+- [ ] 01-04-PLAN.md — Clips de demostración y documentación (operación, generador, ADRs, manuales)
+
+### Phase 2: Motor de priorización y tablero
+**Goal**: El tablero (pantalla 1) muestra el top de eventos priorizados con la regla cascada confirmada y cada prioridad explica su criterio; vista completa con filtros simples y opción de fijar intersecciones.
+**Mode**: mvp
+**Depends on**: Phase 1
+**Requirements**: PRIOR-01, PRIOR-02, PRIOR-03, PRIOR-04
+**Success Criteria** (what must be TRUE):
+  1. El orden del tablero es motociclista primero (actor prioritario del piloto), luego PET ascendente, con recurrencia como desempate — verificable con datos de prueba.
+  2. Cada prioridad muestra fuente, periodo, criterio, nivel de confianza y limitaciones.
+  3. Un usuario nuevo identifica la prioridad principal sin ayuda y explica por qué.
+**UI hint**: yes — primera interfaz visible: pantalla 1 (tablero de prioridades con filtros y KPIs)
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: TBD
+
+### Phase 3: Flujo del usuario: video, recomendaciones y decisión
+**Goal**: Pantallas 2–5 completas: detalle del evento, evidencia con video embebido (clips demo marcados), recomendación sugerida del catálogo (ajustable/texto libre) y registro persistente de decisión con responsable y fecha.
+**Mode**: mvp
+**Depends on**: Phase 2
+**Requirements**: VIDEO-01, VIDEO-02, VIDEO-03, REC-01, REC-02, REC-03, REC-04
+**Success Criteria** (what must be TRUE):
+  1. El agente abre el detalle de un evento y reproduce el video embebido con marcación "CLIP DE DEMOSTRACIÓN".
+  2. El sistema sugiere recomendaciones del catálogo según el patrón y permite ajustarlas o escribirlas libres.
+  3. Una decisión registrada persiste (sobrevive reinicios) con responsable, fecha y estado.
+**UI hint**: yes — pantallas 2–5 (detalle del evento, evidencia con video embebido, recomendación, registro de decisión)
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: TBD
+
+### Phase 4: Ejecución, seguimiento y comparativo antes/después
+**Goal**: El ejecutor registra la ejecución con evidencia (fotos, documento, nota) y fecha real; el caso pasa a seguimiento; el comparativo por intersección muestra bandas de severidad (1/3/5 s configurables) y PET mínimo antes vs. después.
+**Mode**: mvp
+**Depends on**: Phase 3
+**Requirements**: EXEC-01, EXEC-02, EXEC-03, COMP-01, COMP-02, COMP-03
+**Success Criteria** (what must be TRUE):
+  1. Un ejecutor marca un caso como ejecutado adjuntando evidencia y fecha real; el caso pasa a seguimiento.
+  2. El comparativo muestra las bandas de severidad y el PET mínimo de las ventanas antes/después.
+  3. Los umbrales de bandas son configurables sin tocar código.
+**UI hint**: yes — pantalla 6 (seguimiento y comparativo) + formulario de registro de ejecución con evidencia
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: TBD
+
+### Phase 5: Roles, seguridad y exportación
+**Goal**: Autenticación con 4 roles (consulta, decisión, operación, administración) alineada a Ley 1581 de 2012, y los 4 documentos de exportación operativos.
+**Mode**: mvp
+**Depends on**: Phase 4
+**Requirements**: ROLE-01, ROLE-02, ROLE-03, EXPORT-01, EXPORT-02, EXPORT-03, EXPORT-04
+**Success Criteria** (what must be TRUE):
+  1. Cada rol solo accede a lo que le corresponde; operación registra evidencia sin decidir.
+  2. Se generan los 4 documentos de exportación (ficha PDF, informe, comparativo PDF, Excel crudo).
+  3. El manejo de videos y datos personales cumple las salvaguardas de Ley 1581 definidas para el piloto.
+**UI hint**: yes — pantalla de login, vistas diferenciadas por rol y administración de usuarios/catálogo
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: TBD
+
+---
+*Roadmap creado: 2026-11-14 desde /gsd-explore con fuente `Idea/Context/ALCANCE_PANEL_DECISION.md`*

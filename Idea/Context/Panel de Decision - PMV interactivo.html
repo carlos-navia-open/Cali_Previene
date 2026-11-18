@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inteligencia para la Decisión — PMV · ENRUTA / Secretaría de Movilidad de Cali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F2340;
+    --slate:#445069;
+    --slate-soft:#7A869E;
+    --cloud:#F3F6FA;
+    --card:#FFFFFF;
+    --line:#DFE5EE;
+    --red:#C7402F;
+    --red-bg:#FBEAE7;
+    --amber:#B9791A;
+    --amber-bg:#FBF1DE;
+    --teal:#146356;
+    --teal-bg:#E4F2EE;
+    --focus:#2B6CB0;
+    --radius:10px;
+    --shadow: 0 1px 2px rgba(15,35,64,.06), 0 8px 24px rgba(15,35,64,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--cloud);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+  button{font-family:inherit;}
+  button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible{
+    outline:3px solid var(--focus); outline-offset:2px;
+  }
+
+  /* ---------- App shell ---------- */
+  .topbar{
+    background:var(--ink);
+    color:#fff;
+    padding:14px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:8px;
+    background:linear-gradient(135deg,#2B6CB0,#12406B);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk';font-weight:700;font-size:14px;color:#fff;
+    flex:none;
+  }
+  .brand-text h1{
+    font-family:'Space Grotesk';font-weight:600;font-size:15.5px;margin:0;letter-spacing:.2px;
+  }
+  .brand-text p{margin:1px 0 0;font-size:11.5px;color:#B9C6DA;}
+  .topnav{display:flex;gap:6px;background:rgba(255,255,255,.08);padding:4px;border-radius:9px;}
+  .topnav button{
+    border:none;background:transparent;color:#CBD8EA;padding:7px 14px;border-radius:6px;
+    font-size:13px;font-weight:500;cursor:pointer;transition:.15s;
+  }
+  .topnav button.active{background:#fff;color:var(--ink);}
+  .topnav button:not(.active):hover{color:#fff;}
+  .pmv-tag{
+    font-family:'IBM Plex Mono';font-size:10.5px;color:#9FB2CC;border:1px solid rgba(255,255,255,.25);
+    padding:3px 8px;border-radius:20px;
+  }
+
+  .container{max-width:1180px;margin:0 auto;padding:28px 28px 80px;}
+
+  /* ---------- Filters + KPIs ---------- */
+  .filterbar{
+    display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px;
+  }
+  .filterbar label{font-size:12px;color:var(--slate);margin-right:4px;}
+  select{
+    border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 10px;
+    font-size:13px;color:var(--ink);font-family:inherit;
+  }
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}
+  .kpi{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow);
+  }
+  .kpi .num{font-family:'Space Grotesk';font-size:28px;font-weight:700;line-height:1;}
+  .kpi .label{font-size:12px;color:var(--slate);margin-top:6px;}
+
+  h2.section-title{
+    font-family:'Space Grotesk';font-size:17px;font-weight:600;margin:0 0 4px;
+  }
+  p.section-sub{font-size:13px;color:var(--slate);margin:0 0 16px;}
+
+  /* ---------- Priority table ---------- */
+  .table-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;box-shadow:var(--shadow);
+  }
+  table{width:100%;border-collapse:collapse;}
+  thead th{
+    text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+    color:var(--slate-soft);font-weight:600;padding:12px 16px;border-bottom:1px solid var(--line);
+    background:#FAFBFD;
+  }
+  tbody td{padding:14px 16px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.rowbtn{cursor:pointer;transition:background .12s;}
+  tbody tr.rowbtn:hover{background:#F7F9FC;}
+  .id-badge{
+    font-family:'IBM Plex Mono';font-size:12px;color:var(--slate);
+  }
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;
+    font-size:11.5px;font-weight:600;letter-spacing:.02em;
+  }
+  .pill.alta{background:var(--red-bg);color:var(--red);}
+  .pill.media{background:var(--amber-bg);color:var(--amber);}
+  .pill.baja{background:var(--teal-bg);color:var(--teal);}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;}
+  .link-btn{
+    border:none;background:none;color:var(--focus);font-weight:600;font-size:13px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;padding:0;
+  }
+  .link-btn:hover{text-decoration:underline;}
+  .muted-note{
+    margin-top:14px;font-size:12px;color:var(--slate-soft);font-style:italic;
+  }
+
+  /* ---------- Chain / signature element ---------- */
+  .chain{
+    display:flex;align-items:center;gap:0;margin-bottom:26px;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow);
+    overflow-x:auto;
+  }
+  .chain-step{display:flex;align-items:center;gap:10px;flex:none;}
+  .chain-dot{
+    width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk';font-size:12px;font-weight:700;background:var(--cloud);color:var(--slate-soft);
+    border:2px solid var(--line);flex:none;
+  }
+  .chain-step.done .chain-dot{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .chain-step.current .chain-dot{background:var(--focus);color:#fff;border-color:var(--focus);}
+  .chain-label{font-size:12.5px;font-weight:600;color:var(--slate-soft);white-space:nowrap;}
+  .chain-step.done .chain-label{color:var(--ink);}
+  .chain-step.current .chain-label{color:var(--focus);}
+  .chain-sep{width:34px;height:2px;background:var(--line);margin:0 8px;flex:none;}
+  .chain-step.done + .chain-sep{background:var(--ink);}
+
+  /* ---------- Detail view ---------- */
+  .back-link{
+    display:inline-flex;align-items:center;gap:6px;border:none;background:none;color:var(--slate);
+    font-size:13px;cursor:pointer;margin-bottom:16px;font-weight:500;
+  }
+  .back-link:hover{color:var(--ink);}
+  .detail-head{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px;flex-wrap:wrap;
+  }
+  .detail-head h2{font-family:'Space Grotesk';font-size:21px;margin:0 0 6px;}
+  .detail-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .meta-chip{
+    font-family:'IBM Plex Mono';font-size:11.5px;color:var(--slate);background:#EEF1F6;
+    padding:4px 9px;border-radius:6px;
+  }
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;box-shadow:var(--shadow);margin-bottom:16px;
+  }
+  .card h3{font-family:'Space Grotesk';font-size:14.5px;margin:0 0 14px;}
+  .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 26px;}
+  .qa-grid .q{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--slate-soft);font-weight:600;margin-bottom:4px;}
+  .qa-grid .a{font-size:14px;line-height:1.5;color:var(--ink);}
+  .exec-box{
+    background:#F5F8FC;border-left:3px solid var(--focus);border-radius:0 8px 8px 0;
+    padding:14px 16px;font-size:14px;line-height:1.55;
+  }
+
+  details.evidence{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;
+  }
+  details.evidence summary{
+    list-style:none;cursor:pointer;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;
+    font-family:'Space Grotesk';font-weight:600;font-size:14.5px;
+  }
+  details.evidence summary::-webkit-details-marker{display:none;}
+  .chev{transition:transform .15s;color:var(--slate-soft);font-size:13px;}
+  details.evidence[open] .chev{transform:rotate(180deg);}
+  .evidence-body{padding:0 22px 20px;}
+  .trace-row{
+    display:grid;grid-template-columns:180px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--line);
+    font-size:13.5px;
+  }
+  .trace-row:first-child{border-top:none;}
+  .trace-label{color:var(--slate-soft);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px;}
+  .confidence-badge{display:inline-flex;align-items:center;gap:6px;font-weight:600;}
+  .trace-question{
+    margin-top:14px;padding:12px 14px;background:var(--amber-bg);border-radius:8px;font-size:13px;color:#7A5510;
+  }
+
+  .cta-row{display:flex;justify-content:flex-end;gap:10px;margin-top:6px;}
+  .btn{
+    font-size:13.5px;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid transparent;cursor:pointer;
+  }
+  .btn-primary{background:var(--ink);color:#fff;}
+  .btn-primary:hover{background:#132C50;}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink);}
+  .btn-ghost:hover{background:#F5F7FA;}
+
+  /* ---------- Decision view ---------- */
+  .rec-banner{
+    background:linear-gradient(135deg,#12406B,#0F2340);color:#fff;border-radius:var(--radius);
+    padding:20px 22px;margin-bottom:18px;
+  }
+  .rec-banner .eyebrow{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#9FB2CC;margin-bottom:8px;font-weight:600;}
+  .rec-banner p{margin:0;font-size:15px;line-height:1.55;}
+  .rec-note{font-size:12px;color:#B9C6DA;margin-top:10px;}
+  .options{display:flex;flex-direction:column;gap:2px;}
+  .option{
+    display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13.5px;
+  }
+  .option:last-child{border-bottom:none;}
+  .option input{accent-color:var(--focus);width:16px;height:16px;}
+  label.opt-label{flex:1;cursor:pointer;}
+  textarea, input[type=text]{
+    width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 11px;font-family:inherit;
+    font-size:13.5px;color:var(--ink);resize:vertical;
+  }
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .form-field label{display:block;font-size:11.5px;font-weight:600;color:var(--slate-soft);
+    text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;}
+  .two-col{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start;}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:13px 22px;border-radius:9px;font-size:13.5px;font-weight:500;
+    box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s ease;display:flex;align-items:center;gap:10px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast .dot{background:#4ADE80;width:8px;height:8px;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .pmv-banner{
+    background:#FFF7E8;border:1px solid #F0DDAF;color:#7A5510;font-size:12.5px;
+    padding:9px 16px;border-radius:8px;margin-bottom:22px;display:flex;gap:8px;align-items:center;
+  }
+
+  @media (max-width:900px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .qa-grid{grid-template-columns:1fr;}
+    .form-grid{grid-template-columns:1fr;}
+    .two-col{grid-template-columns:1fr;}
+    thead{display:none;}
+    tbody td{display:block;border-bottom:none;padding:4px 16px;}
+    tbody tr.rowbtn{border-bottom:1px solid var(--line);padding:10px 0;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">ED</div>
+      <div class="brand-text">
+        <h1>Inteligencia para la Decisión</h1>
+        <p>ENRUTA · Secretaría de Movilidad de Santiago de Cali</p>
+      </div>
+    </div>
+    <div class="topnav">
+      <button class="active" data-nav="resumen">Resumen</button>
+      <button data-nav="seguimiento">Seguimiento</button>
+    </div>
+    <div class="pmv-tag">PMV · media resolución</div>
+  </div>
+
+  <div class="container">
+    <div class="pmv-banner">
+      ⚠ Prototipo de validación. Los corredores, cifras y nombres son <strong>simulados</strong> para probar comprensión y flujo — no representan datos reales de ENRUTA ni de la Secretaría de Movilidad.
+    </div>
+
+    <!-- ============ VIEW: RESUMEN (Pantalla 1) ============ -->
+    <div id="view-resumen" class="view active">
+      <h2 class="section-title">Resumen ejecutivo de prioridades</h2>
+      <p class="section-sub">¿Qué requiere mi atención primero?</p>
+
+      <div class="filterbar">
+        <label for="f1">Periodo</label>
+        <select id="f1"><option>Semana actual</option><option>Últimas 2 semanas</option><option>Último mes</option></select>
+        <label for="f2">Corredor</label>
+        <select id="f2"><option>Todos</option><option>Corredor piloto A</option><option>Corredor piloto B</option><option>Corredor piloto C</option><option>Corredor piloto D</option></select>
+        <label for="f3">Actor vial</label>
+        <select id="f3"><option>Todos</option><option>Peatones</option><option>Motociclistas</option><option>Ciclistas</option></select>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><div class="num" id="kpi-activas">4</div><div class="label">Prioridades activas</div></div>
+        <div class="kpi"><div class="num">3</div><div class="label">Corredores críticos</div></div>
+        <div class="kpi"><div class="num" id="kpi-pendientes">2</div><div class="label">Decisiones pendientes</div></div>
+        <div class="kpi"><div class="num" id="kpi-seguimiento">2</div><div class="label">Casos en seguimiento</div></div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>Prioridad</th><th>Corredor</th><th>Señal observada</th><th>Actores afectados</th><th>Nivel</th><th>Recomendación preliminar</th><th></th></tr>
+          </thead>
+          <tbody id="priority-tbody"></tbody>
+        </table>
+      </div>
+      <p class="muted-note">Aprendizaje esperado (H1): comprobar si el usuario identifica rápidamente qué caso priorizar y si la jerarquía de información evita revisar múltiples indicadores antes de decidir dónde profundizar.</p>
+    </div>
+
+    <!-- ============ VIEW: DETALLE + EVIDENCIA (Pantallas 2 y 3) ============ -->
+    <div id="view-detalle" class="view">
+      <button class="back-link" data-nav="resumen">← Volver al resumen</button>
+
+      <div class="chain" id="chain-detalle">
+        <div class="chain-step done"><div class="chain-dot">1</div><div class="chain-label">Datos</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step done"><div class="chain-dot">2</div><div class="chain-label">Información</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step current"><div class="chain-dot">3</div><div class="chain-label">Priorización</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step"><div class="chain-dot">4</div><div class="chain-label">Recomendación</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step"><div class="chain-dot">5</div><div class="chain-label">Decisión</div></div>
+      </div>
+
+      <div class="detail-head">
+        <div>
+          <h2 id="d-title">Prioridad 01 — Corredor piloto A</h2>
+          <div class="detail-meta">
+            <span class="pill alta" id="d-pill"><span class="dot"></span>ALTA</span>
+            <span class="meta-chip" id="d-periodo">Periodo: Semana actual</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>¿Qué está pasando con este caso?</h3>
+        <div class="qa-grid">
+          <div><div class="q">¿Qué está ocurriendo?</div><div class="a" id="d-que"></div></div>
+          <div><div class="q">¿A quién afecta?</div><div class="a" id="d-quien"></div></div>
+          <div><div class="q">¿Por qué importa?</div><div class="a" id="d-porque"></div></div>
+          <div><div class="q">¿Dónde?</div><div class="a" id="d-donde"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Lectura ejecutiva</h3>
+        <div class="exec-box" id="d-lectura"></div>
+      </div>
+
+      <details class="evidence" id="evidence-block">
+        <summary>Ver evidencia y trazabilidad <span class="chev">▾</span></summary>
+        <div class="evidence-body">
+          <div class="trace-row"><div class="trace-label">Fuente</div><div id="t-fuente" class="mono"></div></div>
+          <div class="trace-row"><div class="trace-label">Periodo analizado</div><div id="t-periodo" class="mono"></div></div>
+          <div class="trace-row"><div class="trace-label">Criterio de priorización</div><div id="t-criterio"></div></div>
+          <div class="trace-row"><div class="trace-label">Nivel de confianza</div><div id="t-confianza"></div></div>
+          <div class="trace-row"><div class="trace-label">Evidencia visible</div><div id="t-evidencia"></div></div>
+          <div class="trace-row"><div class="trace-label">Limitaciones</div><div id="t-limitaciones"></div></div>
+          <div class="trace-question">¿Esta evidencia es suficiente para considerar la recomendación? ¿Qué haría falta para confiar más en ella?</div>
+        </div>
+      </details>
+      <p class="muted-note">Aprendizaje esperado (H3): qué evidencia necesita el usuario para confiar en una recomendación, y qué nivel de explicación es suficiente sin generar sobrecarga.</p>
+
+      <div class="cta-row">
+        <button class="btn btn-ghost" data-nav="resumen">Volver más tarde</button>
+        <button class="btn btn-primary" id="btn-to-decision">Continuar a recomendación →</button>
+      </div>
+    </div>
+
+    <!-- ============ VIEW: RECOMENDACIÓN Y DECISIÓN (Pantalla 4) ============ -->
+    <div id="view-decision" class="view">
+      <button class="back-link" data-nav="detalle">← Volver al detalle</button>
+
+      <div class="chain">
+        <div class="chain-step done"><div class="chain-dot">1</div><div class="chain-label">Datos</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step done"><div class="chain-dot">2</div><div class="chain-label">Información</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step done"><div class="chain-dot">3</div><div class="chain-label">Priorización</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step current"><div class="chain-dot">4</div><div class="chain-label">Recomendación</div></div>
+        <div class="chain-sep"></div>
+        <div class="chain-step"><div class="chain-dot">5</div><div class="chain-label">Decisión</div></div>
+      </div>
+
+      <h2 class="section-title" id="dec-title">Recomendación — Prioridad 01</h2>
+      <p class="section-sub">La recomendación es un apoyo, no una orden automática: usted decide si la aprueba, la ajusta o no procede.</p>
+
+      <div class="rec-banner">
+        <div class="eyebrow">Recomendación preliminar</div>
+        <p id="rec-text"></p>
+        <div class="rec-note">¿Por qué esta recomendación? Se basa en la evidencia y el criterio de priorización mostrados en el paso anterior.</div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Posibles acciones</h3>
+          <div class="options">
+            <div class="option"><input type="radio" name="accion" id="op1" checked><label class="opt-label" for="op1">Intervenir directamente sobre el corredor</label></div>
+            <div class="option"><input type="radio" name="accion" id="op2"><label class="opt-label" for="op2">Solicitar validación operativa en campo</label></div>
+            <div class="option"><input type="radio" name="accion" id="op3"><label class="opt-label" for="op3">Mantener monitoreo del caso</label></div>
+            <div class="option"><input type="radio" name="accion" id="op4"><label class="opt-label" for="op4">Descartar / justificar por qué no aplica</label></div>
+          </div>
+          <div class="form-field" style="margin-top:14px;">
+            <label for="otra-alt">¿Qué otra alternativa propondría?</label>
+            <textarea id="otra-alt" rows="2" placeholder="Opcional — escriba una alternativa distinta a las anteriores"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Registrar decisión</h3>
+          <div class="form-field" style="margin-bottom:14px;">
+            <label for="responsable">Responsable</label>
+            <input type="text" id="responsable" placeholder="Nombre o cargo">
+          </div>
+          <div class="form-field" style="margin-bottom:14px;">
+            <label for="fecha">Fecha objetivo</label>
+            <input type="text" id="fecha" placeholder="Ej. 15 de septiembre">
+          </div>
+          <div class="form-field" style="margin-bottom:16px;">
+            <label for="motivo">Motivo de la decisión</label>
+            <textarea id="motivo" rows="3" placeholder="¿Por qué toma esta decisión?"></textarea>
+          </div>
+          <div class="cta-row" style="margin-top:0;">
+            <button class="btn btn-primary" id="btn-registrar">Registrar decisión</button>
+          </div>
+        </div>
+      </div>
+      <p class="muted-note">Aprendizaje esperado (H2 y H5): si el usuario convierte la recomendación en una decisión concreta y documentada, y si ese registro le resulta útil para la coordinación posterior.</p>
+    </div>
+
+    <!-- ============ VIEW: SEGUIMIENTO (Pantalla 5) ============ -->
+    <div id="view-seguimiento" class="view">
+      <h2 class="section-title">Seguimiento y memoria de decisión</h2>
+      <p class="section-sub">¿Qué pasó con la decisión y qué evidencia queda disponible para revisar después?</p>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>Caso</th><th>Decisión registrada</th><th>Responsable</th><th>Estado</th><th>Próxima revisión</th></tr>
+          </thead>
+          <tbody id="seguimiento-tbody"></tbody>
+        </table>
+      </div>
+      <p class="muted-note">Aprendizaje esperado (H5): si relacionar prioridad, decisión, responsable y estado aporta valor real para la coordinación institucional, o si el registro debería simplificarse.</p>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"><span class="dot" style="width:8px;height:8px;border-radius:50%;"></span><span id="toast-text">Decisión registrada</span></div>
+
+<script>
+const PRIORITIES = [
+  {
+    id:"01", corredor:"Corredor piloto A", señal:"Incremento sostenido de eventos de riesgo",
+    actores:"Motociclistas / peatones", nivel:"alta",
+    recPreliminar:"Revisar intervención preventiva focalizada",
+    que:"Se observa una señal de riesgo que supera el patrón del periodo de referencia.",
+    quien:"Motociclistas y peatones (ejemplo simulado).",
+    porque:"La combinación de recurrencia, exposición y concentración espacial eleva la prioridad del caso.",
+    donde:"Tramo / intersección piloto seleccionada.",
+    lectura:"La situación merece revisión porque presenta evidencia suficiente para considerar una intervención o una validación operativa.",
+    fuente:"Video analítica / fuente disponible para el piloto (a confirmar durante la implementación).",
+    periodo:"Semana actual (seleccionada por el usuario).",
+    criterio:"Combinación preliminar de recurrencia, exposición, variación y relevancia para seguridad vial.",
+    confianza:"Media — evidencia recurrente, pendiente de validar cobertura completa.",
+    confColor:"amber",
+    evidencia:"Tendencia al alza, comparación con el periodo anterior, actores involucrados y referencia espacial.",
+    limitaciones:"Datos faltantes en algunos tramos, cobertura parcial y necesidad de validación operativa en campo.",
+    recText:"Revisar una intervención preventiva focalizada en el corredor, priorizando el actor vial identificado y validando la situación con el equipo responsable."
+  },
+  {
+    id:"02", corredor:"Corredor piloto B", señal:"Patrón repetido en franja horaria",
+    actores:"Peatones", nivel:"media",
+    recPreliminar:"Validar control / pedagogía",
+    que:"Se repite un patrón de riesgo concentrado en una franja horaria específica.",
+    quien:"Peatones que cruzan en horas pico (ejemplo simulado).",
+    porque:"La repetición sistemática en el mismo horario sugiere una causa estructural, no un evento aislado.",
+    donde:"Cruce peatonal principal del corredor piloto B.",
+    lectura:"El patrón recurrente sugiere que una intervención de control o pedagogía podría reducir la exposición al riesgo.",
+    fuente:"Video analítica / fuente disponible para el piloto (a confirmar durante la implementación).",
+    periodo:"Semana actual (seleccionada por el usuario).",
+    criterio:"Recurrencia horaria y exposición peatonal.",
+    confianza:"Media — patrón consistente en 3 semanas de referencia.",
+    confColor:"amber",
+    evidencia:"Distribución horaria de eventos y comparación con semanas anteriores.",
+    limitaciones:"No se dispone todavía de conteo peatonal validado en campo para ese cruce.",
+    recText:"Validar mediante observación en campo si se requiere control operativo, señalización adicional o una campaña pedagógica focalizada en el horario identificado."
+  },
+  {
+    id:"03", corredor:"Corredor piloto C", señal:"Cambio reciente frente al periodo anterior",
+    actores:"Ciclistas", nivel:"media",
+    recPreliminar:"Monitorear y contrastar evidencia",
+    que:"Se detecta un cambio reciente en el comportamiento de riesgo respecto al periodo anterior.",
+    quien:"Ciclistas que circulan por el corredor (ejemplo simulado).",
+    porque:"Un cambio abrupto puede indicar una obra, un desvío temporal u otro factor externo que deba confirmarse.",
+    donde:"Tramo medio del corredor piloto C.",
+    lectura:"Antes de intervenir, conviene contrastar si el cambio responde a una causa temporal o a una tendencia sostenida.",
+    fuente:"Video analítica / fuente disponible para el piloto (a confirmar durante la implementación).",
+    periodo:"Semana actual, comparada con las 2 semanas previas.",
+    criterio:"Variación respecto al periodo anterior.",
+    confianza:"Baja — un solo periodo de variación, requiere más observación.",
+    confColor:"red",
+    evidencia:"Comparación de periodo actual contra línea base de las 4 semanas anteriores.",
+    limitaciones:"Podría deberse a una obra temporal no registrada; se recomienda confirmar antes de actuar.",
+    recText:"Mantener monitoreo del corredor durante 1 a 2 semanas adicionales y contrastar con reportes ciudadanos u operativos antes de recomendar una intervención."
+  },
+  {
+    id:"04", corredor:"Corredor piloto D", señal:"Nivel de riesgo estable, dentro de rango esperado",
+    actores:"Peatones / ciclistas", nivel:"baja",
+    recPreliminar:"Sin acción inmediata requerida",
+    que:"Los indicadores se mantienen dentro del rango histórico esperado para este corredor.",
+    quien:"Peatones y ciclistas (ejemplo simulado).",
+    porque:"No se identifica una desviación relevante frente al comportamiento habitual del corredor.",
+    donde:"Corredor piloto D, tramo completo.",
+    lectura:"No se requiere una acción inmediata; el caso se mantiene en observación de rutina.",
+    fuente:"Video analítica / fuente disponible para el piloto (a confirmar durante la implementación).",
+    periodo:"Semana actual.",
+    criterio:"Comparación contra rango histórico de referencia.",
+    confianza:"Alta — comportamiento estable en las últimas 6 semanas.",
+    confColor:"teal",
+    evidencia:"Serie histórica estable, sin picos ni cambios de tendencia.",
+    limitaciones:"Ninguna relevante para esta lectura preliminar.",
+    recText:"No se requiere intervención en este momento. Mantener en el tablero de monitoreo de rutina."
+  }
+];
+
+let SEGUIMIENTO = [
+  {caso:"Prioridad 01", decision:"Validación operativa + intervención preventiva", responsable:"Responsable institucional", estado:"EN CURSO", revision:"Fecha por definir"},
+  {caso:"Prioridad 02", decision:"Mantener monitoreo", responsable:"Responsable institucional", estado:"SEGUIMIENTO", revision:"Fecha por definir"}
+];
+
+let currentPriorityId = null;
+
+function pillClass(nivel){ return nivel; }
+function pillLabel(nivel){ return nivel === "alta" ? "ALTA" : nivel === "media" ? "MEDIA" : "BAJA"; }
+
+function renderPriorityTable(){
+  const tbody = document.getElementById('priority-tbody');
+  tbody.innerHTML = '';
+  PRIORITIES.forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.className = 'rowbtn';
+    tr.innerHTML = `
+      <td><span class="id-badge">${p.id}</span></td>
+      <td><strong>${p.corredor}</strong></td>
+      <td>${p.señal}</td>
+      <td>${p.actores}</td>
+      <td><span class="pill ${pillClass(p.nivel)}"><span class="dot"></span>${pillLabel(p.nivel)}</span></td>
+      <td>${p.recPreliminar}</td>
+      <td><button class="link-btn">Ver detalle →</button></td>
+    `;
+    tr.addEventListener('click', ()=> openDetail(p.id));
+    tbody.appendChild(tr);
+  });
+}
+
+function renderSeguimiento(){
+  const tbody = document.getElementById('seguimiento-tbody');
+  tbody.innerHTML = '';
+  SEGUIMIENTO.forEach(s=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${s.caso}</strong></td>
+      <td>${s.decision}</td>
+      <td>${s.responsable}</td>
+      <td><span class="pill ${s.estado === 'EN CURSO' ? 'alta' : 'media'}"><span class="dot"></span>${s.estado}</span></td>
+      <td class="mono">${s.revision}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('kpi-seguimiento').textContent = SEGUIMIENTO.length;
+}
+
+function openDetail(id){
+  currentPriorityId = id;
+  const p = PRIORITIES.find(x=>x.id===id);
+  document.getElementById('d-title').textContent = `Prioridad ${p.id} — ${p.corredor}`;
+  const pill = document.getElementById('d-pill');
+  pill.className = `pill ${pillClass(p.nivel)}`;
+  pill.innerHTML = `<span class="dot"></span>${pillLabel(p.nivel)}`;
+  document.getElementById('d-que').textContent = p.que;
+  document.getElementById('d-quien').textContent = p.quien;
+  document.getElementById('d-porque').textContent = p.porque;
+  document.getElementById('d-donde').textContent = p.donde;
+  document.getElementById('d-lectura').textContent = p.lectura;
+  document.getElementById('t-fuente').textContent = p.fuente;
+  document.getElementById('t-periodo').textContent = p.periodo;
+  document.getElementById('t-criterio').textContent = p.criterio;
+  document.getElementById('t-confianza').innerHTML = `<span class="confidence-badge pill ${p.confColor==='amber'?'media':p.confColor==='red'?'alta':'baja'}"><span class="dot"></span>${p.confianza}</span>`;
+  document.getElementById('t-evidencia').textContent = p.evidencia;
+  document.getElementById('t-limitaciones').textContent = p.limitaciones;
+  document.getElementById('evidence-block').open = false;
+  showView('detalle');
+}
+
+function openDecision(){
+  const p = PRIORITIES.find(x=>x.id===currentPriorityId);
+  document.getElementById('dec-title').textContent = `Recomendación — Prioridad ${p.id}`;
+  document.getElementById('rec-text').textContent = p.recText;
+  showView('decision');
+}
+
+function registrarDecision(){
+  const p = PRIORITIES.find(x=>x.id===currentPriorityId);
+  const accionSeleccionada = document.querySelector('input[name="accion"]:checked').nextElementSibling.textContent;
+  const responsable = document.getElementById('responsable').value || 'Sin asignar';
+  const fecha = document.getElementById('fecha').value || 'Fecha por definir';
+
+  const existing = SEGUIMIENTO.find(s => s.caso === `Prioridad ${p.id}`);
+  if(existing){
+    existing.decision = accionSeleccionada;
+    existing.responsable = responsable;
+    existing.estado = 'EN CURSO';
+    existing.revision = fecha;
+  } else {
+    SEGUIMIENTO.unshift({caso:`Prioridad ${p.id}`, decision:accionSeleccionada, responsable, estado:'EN CURSO', revision:fecha});
+  }
+  renderSeguimiento();
+  showToast(`Decisión registrada para Prioridad ${p.id}`);
+  showView('seguimiento');
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-text').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.topnav button').forEach(b=>b.classList.remove('active'));
+  const navBtn = document.querySelector(`.topnav button[data-nav="${name}"]`);
+  if(navBtn) navBtn.classList.add('active');
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+document.querySelectorAll('[data-nav]').forEach(el=>{
+  el.addEventListener('click', ()=> showView(el.getAttribute('data-nav')));
+});
+document.getElementById('btn-to-decision').addEventListener('click', openDecision);
+document.getElementById('btn-registrar').addEventListener('click', registrarDecision);
+
+renderPriorityTable();
+renderSeguimiento();
+</script>
+</body>
+</html>

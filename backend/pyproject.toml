@@ -1,0 +1,24 @@
+[project]
+name = "cali-previene-backend"
+version = "0.1.0"
+description = "Backend de Cali Previene — priorización explicada de casi-accidentes para la Secretaría de Movilidad de Santiago de Cali"
+readme = "../README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.163.1",
+    "uvicorn[standard]>=0.54.0",
+    "sqlalchemy>=2.1.8",
+    "pydantic>=2.14.3",
+    "pydantic-settings>=2.16.3",
+    "fastapi-cli>=0.0.34",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "httpx>=0.28.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

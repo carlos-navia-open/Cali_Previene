@@ -1,0 +1,21 @@
+# ── Datos locales y clips (D-23/D-24: NUNCA versionados) ──
+backend/static/clips/
+backend/data/
+
+# ── Dependencias ──
+node_modules/
+.venv/
+
+# ── Builds ──
+frontend/dist/
+
+# ── Python ──
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ── Configuración local con secretos ──
+.env
+
+# NOTA: la carpeta Idea/ es material fuente del proyecto y DEBE quedar
+# versionada (D-24) — no se excluye.

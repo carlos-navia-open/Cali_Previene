@@ -1,0 +1,55 @@
+/*
+ * Paleta institucional de Cali Previene junto a Bootstrap 5 (D-19).
+ * Fuente visual: sketch del PMV (referencia visual/lingüística, no su código).
+ *   --tinta:  #0F2340 (azul institucional)
+ *   --fondo:  #F3F6FA
+ *   Semáforo de severidad: rojo #C7402F · ámbar #B9791A · verde azulado #146356
+ * Accesibilidad básica: foco visible en todos los controles, contraste AA.
+ */
+:root {
+  --cp-tinta: #0f2340;
+  --cp-fondo: #f3f6fa;
+  --cp-rojo: #c7402f;
+  --cp-amber: #b9791a;
+  --cp-teal: #146356;
+  --cp-rojo-fondo: #fbeae7;
+  --cp-amber-fondo: #faf1e2;
+  --cp-teal-fondo: #e6f1ef;
+  --cp-foco: #1a73e8;
+}
+
+body {
+  background-color: var(--cp-fondo);
+}
+
+.navbar.bg-primary {
+  background-color: var(--cp-tinta) !important;
+}
+
+/* Foco visible en todos los controles interactivos (requisito del proyecto). */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+.nav-link:focus-visible,
+.navbar-brand:focus-visible {
+  outline: 3px solid var(--cp-foco);
+  outline-offset: 2px;
+}
+
+/* Semáforo de severidad (utilizable desde la Fase 2 con "texto + color"). */
+.cp-severidad-alta {
+  background-color: var(--cp-rojo-fondo);
+  color: var(--cp-rojo);
+}
+
+.cp-severidad-media {
+  background-color: var(--cp-amber-fondo);
+  color: var(--cp-amber);
+}
+
+.cp-severidad-baja {
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-teal);
+}

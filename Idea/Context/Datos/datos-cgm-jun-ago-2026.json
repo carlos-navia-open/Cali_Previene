@@ -1,0 +1,867 @@
+{
+  "_descripcion": "Datos de ejemplo de la Plataforma central CGM Cali y analítica de tráfico (ENRUTA). Extracción del archivo 20260820VyalizeJunAgo 1.xlsx.",
+  "_advertencia": "DATOS DE EJEMPLO / SIMULADOS — no presentar como cifras oficiales. Data AGREGADA por intersección × periodo × actor (no eventos individuales con PET por evento).",
+  "_extraido": "2026-11-14",
+  "_archivo_fuente": "20260820VyalizeJunAgo 1.xlsx",
+  "periodo_cobertura": "11 de junio al 10 de agosto de 2026 (2 periodos de ~1 mes + promedio)",
+  "pesos_severidad_actores": [
+    {
+      "actor": "Camión",
+      "peso_relativo": 2.2,
+      "sustento": "Arrolla bajo el parachoques, sin fase de proyección"
+    },
+    {
+      "actor": "Bus",
+      "peso_relativo": 2,
+      "sustento": "Frontal plano y alto, arrollamiento directo"
+    },
+    {
+      "actor": "Van",
+      "peso_relativo": 1.3,
+      "sustento": "Frontal alto, masa intermedia"
+    },
+    {
+      "actor": "Automóvil",
+      "peso_relativo": 1,
+      "sustento": "Referencia. Proyecta sobre el capó"
+    },
+    {
+      "actor": "Motocicleta",
+      "peso_relativo": 0.8,
+      "sustento": "Menor masa, impacto compartido"
+    },
+    {
+      "actor": "Bicicleta",
+      "peso_relativo": 0.25,
+      "sustento": "Lesión leve dominante"
+    }
+  ],
+  "glosario_calculo": [
+    {
+      "termino": "TTC",
+      "definicion": "Tiempo de Near Misses"
+    },
+    {
+      "termino": "FACTOR VELOCIDAD",
+      "definicion": "Cuántas veces más severo es el impacto a la velocidad registrada frente al umbral de 30 km/h. Se eleva al cuadrado porque la energía del impacto crece con el cuadrado de la velocidad."
+    },
+    {
+      "termino": "Umbral de referencia: 30 km/h",
+      "definicion": "El umbral de 30 km/h corresponde al límite de velocidad segura para entornos con presencia peatonal, adoptado tanto por la normativa colombiana como por los estándares internacionales de seguridad vial."
+    },
+    {
+      "termino": "VOLUMEN TOTAL",
+      "definicion": "Suma de todos los vehículos que circularon por la intersección durante el periodo. No incluye peatones. Constituye la base para ponderar los promedios."
+    },
+    {
+      "termino": "VELOCIDAD PONDERADA",
+      "definicion": "Velocidad promedio de la intersección, calculada de modo que cada actor influya en proporción a su volumen. Evita que un actor de bajo flujo pese igual que uno mayoritario."
+    },
+    {
+      "termino": "PESO PONDERADO",
+      "definicion": "Severidad relativa promedio del parque vehicular según su tipo, tomando el automóvil como referencia (1,0). Refleja qué tan letal es la mezcla que circula."
+    },
+    {
+      "termino": "PELIGROSIDAD",
+      "definicion": "Índice comparativo que combina la cantidad de conflictos con su gravedad esperada. Cifra relativa: solo tiene sentido comparada contra las demás intersecciones evaluadas bajo el mismo método"
+    }
+  ],
+  "ranking_peligrosidad_intersecciones": [],
+  "intersecciones": [
+    {
+      "interseccion": "Carrera 56 - Calle 9",
+      "periodos": [
+        {
+          "etiqueta": "2026-06-11 → 2026-07-10",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-07-10",
+          "orden": 1,
+          "total_near_misses": 21779,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 615154,
+              "velocidad_kmh": 38.68,
+              "ttc_segundos": 3.175,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 233479,
+              "velocidad_kmh": 36.52,
+              "ttc_segundos": 2.449,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 23741,
+              "velocidad_kmh": 35.57,
+              "ttc_segundos": 2.92,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 16370,
+              "velocidad_kmh": 28.1,
+              "ttc_segundos": 2.171,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 14530,
+              "velocidad_kmh": 37.66,
+              "ttc_segundos": 3.355,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 1909,
+              "velocidad_kmh": 36.26,
+              "ttc_segundos": 3.488,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "2026-07-11 → 2026-08-10",
+          "fecha_inicio": "2026-07-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 2,
+          "total_near_misses": 42400,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 1056471,
+              "velocidad_kmh": 44.42,
+              "ttc_segundos": 3.177,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 359407,
+              "velocidad_kmh": 42.32,
+              "ttc_segundos": 2.391,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 48521,
+              "velocidad_kmh": 39.67,
+              "ttc_segundos": 3.211,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 34904,
+              "velocidad_kmh": 29.07,
+              "ttc_segundos": 2.178,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 31721,
+              "velocidad_kmh": 41.22,
+              "ttc_segundos": 3.711,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 2621,
+              "velocidad_kmh": 42.71,
+              "ttc_segundos": 3.417,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "Promedio del periodo (jun–ago 2026)",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 3,
+          "total_near_misses": 32089.5,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 835812.5,
+              "velocidad_kmh": 41.55,
+              "ttc_segundos": 3.176,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 296443,
+              "velocidad_kmh": 39.42,
+              "ttc_segundos": 2.42,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 36131,
+              "velocidad_kmh": 37.620000000000005,
+              "ttc_segundos": 3.0655,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 25637,
+              "velocidad_kmh": 28.585,
+              "ttc_segundos": 2.1745,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 23125.5,
+              "velocidad_kmh": 39.44,
+              "ttc_segundos": 3.533,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 2265,
+              "velocidad_kmh": 39.485,
+              "ttc_segundos": 3.4524999999999997,
+              "peso_relativo": 1.3
+            }
+          ],
+          "es_promedio": true
+        }
+      ]
+    },
+    {
+      "interseccion": "Calle 5 - Carrera 80",
+      "periodos": [
+        {
+          "etiqueta": "2026-06-11 → 2026-07-10",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-07-10",
+          "orden": 1,
+          "total_near_misses": 31182,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 405988,
+              "velocidad_kmh": 40.25,
+              "ttc_segundos": 3.016,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 280128,
+              "velocidad_kmh": 40.22,
+              "ttc_segundos": 2.532,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 9562,
+              "velocidad_kmh": 36.21,
+              "ttc_segundos": 2.908,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 3849,
+              "velocidad_kmh": 27.28,
+              "ttc_segundos": 2.324,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 8070,
+              "velocidad_kmh": 41.17,
+              "ttc_segundos": 3.687,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 4364,
+              "velocidad_kmh": 40.15,
+              "ttc_segundos": 3.093,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "2026-07-11 → 2026-08-10",
+          "fecha_inicio": "2026-07-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 2,
+          "total_near_misses": 34088,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 271525,
+              "velocidad_kmh": 46.05,
+              "ttc_segundos": 3.128,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 402522,
+              "velocidad_kmh": 43.56,
+              "ttc_segundos": 2.573,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 5820,
+              "velocidad_kmh": 39.56,
+              "ttc_segundos": 2.911,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 1803,
+              "velocidad_kmh": 25.72,
+              "ttc_segundos": null,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 6420,
+              "velocidad_kmh": 43.35,
+              "ttc_segundos": 3.186,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 3597,
+              "velocidad_kmh": 43.8,
+              "ttc_segundos": 3.275,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "Promedio del periodo (jun–ago 2026)",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 3,
+          "total_near_misses": 32635,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 338756.5,
+              "velocidad_kmh": 43.15,
+              "ttc_segundos": 3.072,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 341325,
+              "velocidad_kmh": 41.89,
+              "ttc_segundos": 2.5525,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 7691,
+              "velocidad_kmh": 37.885000000000005,
+              "ttc_segundos": 2.9095,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 2826,
+              "velocidad_kmh": 26.5,
+              "ttc_segundos": 1.162,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 7245,
+              "velocidad_kmh": 42.260000000000005,
+              "ttc_segundos": 3.4364999999999997,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 3980.5,
+              "velocidad_kmh": 41.974999999999994,
+              "ttc_segundos": 3.184,
+              "peso_relativo": 1.3
+            }
+          ],
+          "es_promedio": true
+        }
+      ]
+    },
+    {
+      "interseccion": "Calle 9 - Carrera 50",
+      "periodos": [
+        {
+          "etiqueta": "2026-06-11 → 2026-07-10",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-07-10",
+          "orden": 1,
+          "total_near_misses": 10498,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 586783,
+              "velocidad_kmh": 34.24,
+              "ttc_segundos": 2.748,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 198984,
+              "velocidad_kmh": 32.56,
+              "ttc_segundos": 2.379,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 7704,
+              "velocidad_kmh": 32.87,
+              "ttc_segundos": 2.887,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 5688,
+              "velocidad_kmh": 26.18,
+              "ttc_segundos": 2.162,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 4146,
+              "velocidad_kmh": 38.53,
+              "ttc_segundos": 3.448,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 5801,
+              "velocidad_kmh": 32.35,
+              "ttc_segundos": 2.938,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "2026-07-11 → 2026-08-10",
+          "fecha_inicio": "2026-07-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 2,
+          "total_near_misses": 18860,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 413244,
+              "velocidad_kmh": 46.88,
+              "ttc_segundos": 2.724,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 136228,
+              "velocidad_kmh": 44.62,
+              "ttc_segundos": 2.371,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 5620,
+              "velocidad_kmh": 41.05,
+              "ttc_segundos": 2.568,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 9499,
+              "velocidad_kmh": 28.18,
+              "ttc_segundos": 2.027,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 5930,
+              "velocidad_kmh": 44.96,
+              "ttc_segundos": 3.357,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 2059,
+              "velocidad_kmh": 46.34,
+              "ttc_segundos": 2.779,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "Promedio del periodo (jun–ago 2026)",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 3,
+          "total_near_misses": 14679,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 500013.5,
+              "velocidad_kmh": 40.56,
+              "ttc_segundos": 2.736,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 167606,
+              "velocidad_kmh": 38.59,
+              "ttc_segundos": 2.375,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 6662,
+              "velocidad_kmh": 36.959999999999994,
+              "ttc_segundos": 2.7275,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 7593.5,
+              "velocidad_kmh": 27.18,
+              "ttc_segundos": 2.0945,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 5038,
+              "velocidad_kmh": 41.745000000000005,
+              "ttc_segundos": 3.4025,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 3930,
+              "velocidad_kmh": 39.345,
+              "ttc_segundos": 2.8585000000000003,
+              "peso_relativo": 1.3
+            }
+          ],
+          "es_promedio": true
+        }
+      ]
+    },
+    {
+      "interseccion": "Calle 25 - Avenida 2N",
+      "periodos": [
+        {
+          "etiqueta": "2026-06-11 → 2026-07-10",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-07-10",
+          "orden": 1,
+          "total_near_misses": 95472,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 867330,
+              "velocidad_kmh": 32.05,
+              "ttc_segundos": 2.97,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 393490,
+              "velocidad_kmh": 35.02,
+              "ttc_segundos": 2.656,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 68701,
+              "velocidad_kmh": 30.93,
+              "ttc_segundos": 3.242,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 141597,
+              "velocidad_kmh": 13.33,
+              "ttc_segundos": null,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 34154,
+              "velocidad_kmh": 35.04,
+              "ttc_segundos": 3.558,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 9421,
+              "velocidad_kmh": 30.91,
+              "ttc_segundos": 3.164,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "2026-07-11 → 2026-08-10",
+          "fecha_inicio": "2026-07-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 2,
+          "total_near_misses": 56445,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 1397309,
+              "velocidad_kmh": 41.38,
+              "ttc_segundos": 2.992,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 783810,
+              "velocidad_kmh": 42.21,
+              "ttc_segundos": 2.562,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 136888,
+              "velocidad_kmh": 38.66,
+              "ttc_segundos": 3.318,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 203696,
+              "velocidad_kmh": 9.11,
+              "ttc_segundos": null,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 87543,
+              "velocidad_kmh": 40.46,
+              "ttc_segundos": 3.694,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 8407,
+              "velocidad_kmh": 41.01,
+              "ttc_segundos": 3.223,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "Promedio del periodo (jun–ago 2026)",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 3,
+          "total_near_misses": 75958.5,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 1132319.5,
+              "velocidad_kmh": 36.715,
+              "ttc_segundos": 2.981,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 588650,
+              "velocidad_kmh": 38.615,
+              "ttc_segundos": 2.609,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 102794.5,
+              "velocidad_kmh": 34.795,
+              "ttc_segundos": 3.2800000000000002,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 172646.5,
+              "velocidad_kmh": 11.219999999999999,
+              "ttc_segundos": 0,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 60848.5,
+              "velocidad_kmh": 37.75,
+              "ttc_segundos": 3.626,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 8914,
+              "velocidad_kmh": 35.96,
+              "ttc_segundos": 3.1935000000000002,
+              "peso_relativo": 1.3
+            }
+          ],
+          "es_promedio": true
+        }
+      ]
+    },
+    {
+      "interseccion": "Calle 6 - Carrera 29",
+      "periodos": [
+        {
+          "etiqueta": "2026-06-11 → 2026-07-10",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-07-10",
+          "orden": 1,
+          "total_near_misses": 20929,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 558688,
+              "velocidad_kmh": 40.9,
+              "ttc_segundos": 3.143,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 234815,
+              "velocidad_kmh": 40.37,
+              "ttc_segundos": 2.309,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 15515,
+              "velocidad_kmh": 38.06,
+              "ttc_segundos": 2.77,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 5956,
+              "velocidad_kmh": 25.74,
+              "ttc_segundos": 2.137,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 18549,
+              "velocidad_kmh": 41.61,
+              "ttc_segundos": 3.473,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 3186,
+              "velocidad_kmh": 39.08,
+              "ttc_segundos": 3.788,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "2026-07-11 → 2026-08-10",
+          "fecha_inicio": "2026-07-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 2,
+          "total_near_misses": 33163,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 640088,
+              "velocidad_kmh": 44.26,
+              "ttc_segundos": 3.214,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 303437,
+              "velocidad_kmh": 43.12,
+              "ttc_segundos": 2.302,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 23184,
+              "velocidad_kmh": 43.12,
+              "ttc_segundos": 3.112,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 6732,
+              "velocidad_kmh": 29.76,
+              "ttc_segundos": 2.012,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 30559,
+              "velocidad_kmh": 43.29,
+              "ttc_segundos": 3.962,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 4665,
+              "velocidad_kmh": 43.67,
+              "ttc_segundos": 3.294,
+              "peso_relativo": 1.3
+            }
+          ]
+        },
+        {
+          "etiqueta": "Promedio del periodo (jun–ago 2026)",
+          "fecha_inicio": "2026-06-11",
+          "fecha_fin": "2026-08-10",
+          "orden": 3,
+          "total_near_misses": 27046,
+          "actores": [
+            {
+              "actor": "Automóvil",
+              "volumen": 599388,
+              "velocidad_kmh": 42.58,
+              "ttc_segundos": 3.1784999999999997,
+              "peso_relativo": 1
+            },
+            {
+              "actor": "Motocicleta",
+              "volumen": 269126,
+              "velocidad_kmh": 41.745,
+              "ttc_segundos": 2.3055000000000003,
+              "peso_relativo": 0.8
+            },
+            {
+              "actor": "Camión",
+              "volumen": 19349.5,
+              "velocidad_kmh": 40.59,
+              "ttc_segundos": 2.941,
+              "peso_relativo": 2.2
+            },
+            {
+              "actor": "Bicicleta",
+              "volumen": 6344,
+              "velocidad_kmh": 27.75,
+              "ttc_segundos": 2.0745,
+              "peso_relativo": 0.25
+            },
+            {
+              "actor": "Bus",
+              "volumen": 24554,
+              "velocidad_kmh": 42.45,
+              "ttc_segundos": 3.7175000000000002,
+              "peso_relativo": 2
+            },
+            {
+              "actor": "Van",
+              "volumen": 3925.5,
+              "velocidad_kmh": 41.375,
+              "ttc_segundos": 3.541,
+              "peso_relativo": 1.3
+            }
+          ],
+          "es_promedio": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Base técnica y modelo de datos por evento",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "Motor de priorización y tablero",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Flujo del usuario: video, recomendaciones y decisión",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Ejecución, seguimiento y comparativo antes/después",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Roles, seguridad y exportación",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 1 of 5 · 0% · executing"
+  },
+  "updated_at": "2026-11-18T01:40:17.491Z"
+}

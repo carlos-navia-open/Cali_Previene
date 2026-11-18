@@ -306,7 +306,7 @@ Catálogos (D-15) — valores verificados textualmente de los datos fuente:
 - **Actores viales (6)** con `peso_relativo` [VERIFIED: datos-cgm-jun-ago-2026.json, `pesos_severidad_actores`]: `Camión 2.2`, `Bus 2`, `Van 1.3`, `Automóvil 1`, `Motocicleta 0.8`, `Bicicleta 0.25`.
 - **Periodos reales por intersección:** `2026-06-11 → 2026-07-10` y `2026-07-11 → 2026-08-10`, más un tercer periodo `es_promedio: true` [VERIFIED: datos-cgm-jun-ago-2026.json:708-878]. **El promedio NO genera eventos** — es derivado, no fuente.
 - **Campos por actor en cada periodo:** `volumen`, `velocidad_kmh`, `ttc_segundos`, `peso_relativo` [VERIFIED: datos-cgm-jun-ago-2026.csv línea 1: `interseccion,periodo,fecha_inicio,fecha_fin,actor,volumen,velocidad_kmh,ttc_segundos,peso_relativo`].
-- **Calidad de datos:** hay TTC faltantes (Bicicleta en Calle 5 jul-ago y Calle 25 jun-jul) y una TTC=0 (Calle 25, promedio Bicicleta) [VERIFIED: Idea/Context/Datos/README.md hallazgo 5] → `ttc_segundos` nullable en `agregado_actor`; el generador salta celdas faltantes y nunca produce PET ≤ 0.
+- **Calidad de datos:** hay TTC faltantes (Bicicleta en Calle 5 jul-ago, Calle 25 jun-jul y Calle 25 jul-ago — 3 celdas null [VERIFIED: datos-cgm-jun-ago-2026.json:316,583,634]) y una TTC=0 (Calle 25, promedio Bicicleta) → `ttc_segundos` nullable en `agregado_actor`; el generador salta celdas faltantes y nunca produce PET ≤ 0.
 - **`ranking_peligrosidad_intersecciones` viene VACÍO en el JSON** [VERIFIED: datos-cgm-jun-ago-2026.json, clave `ranking_peligrosidad_intersecciones`: `[]`] → el índice de peligrosidad para D-06 debe **derivarse** de las métricas (ver sección Calibración). → Supuesto A4.
 
 `registro_ingesta` (para el resumen D-20): `id, fecha_ingesta, fuente, proveedor, total_eventos, periodo_inicio, periodo_fin, exito`.
@@ -408,7 +408,7 @@ app.mount("/media", StaticFiles(directory="static/clips"), name="clips")  # D-23
 
 ### Pitfall 4: celdas TTC faltantes y TTC=0
 **What goes wrong:** `TypeError` al muestrear con media None, o eventos con PET=0 (imposible físicamente).
-**Why it happens:** el Excel CGM trae faltantes (Bicicleta en Calle 5 jul-ago y Calle 25 jun-jul) y una TTC=0 en el promedio [VERIFIED: Datos/README.md hallazgo 5].
+**Why it happens:** el Excel CGM trae faltantes (Bicicleta en Calle 5 jul-ago, Calle 25 jun-jul y Calle 25 jul-ago — 3 celdas [VERIFIED: JSON:316,583,634]; el hallazgo 5 de Datos/README.md solo nombraba dos) y una TTC=0 en el promedio.
 **How to avoid:** `ttc_segundos` nullable en `agregado_actor`; el generador omite actores sin TTC en ese periodo (o usa el TTC del otro periodo real, documentado); PET mínimo > 0 (clamp p. ej. 0,05 s).
 **Warning signs:** crash en ingesta o histograma de PET con masa en 0.
 
@@ -558,21 +558,21 @@ def test_ingesta_y_estado(cliente):
 | A7 | Vite 8 / TypeScript 7 (majors muy nuevos) no traen fricciones con el plugin React y Vitest actuales | Standard Stack | Medio — si aparece fricción, hacer pin a un major anterior (plan decide versiones exactas) |
 | A8 | Hora local Colombia naive sin timezone es suficiente para la tesis (sin DST) | Modelo de datos | Bajo — datos simulados; la API real podría traer UTC |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Volumen de la muestra generada (A1)**
+> Resueltas al planear la fase (2026-11-16): se registra la **disposición adoptada por los planes**, no una respuesta definitiva del CGM.
+
+1. **Volumen de la muestra generada (A1) — RESOLVED**
    - What we know: el Excel trae ~20k–42k near-misses por intersección×periodo [VERIFIED: JSON]; a 9 meses serían ~1,5 M eventos.
-   - What's unclear: si la tesis exige el volumen completo o basta la réplica de patrones.
-   - Recommendation: muestreo proporcional parametrizado (constante en `generador.py`); confirmar con Melissa en el plan.
+   - Disposición adoptada: muestra proporcional de ~600 eventos/intersección/mes como constante documentada `EVENTOS_POR_INTERSECCION_MES` en `generador.py`; la calibración se demuestra por promedios y proporciones, no por conteos absolutos (plan 01-01 Task 1; verificada por los tests de calibración del plan 01-02 Task 1; documentada en `docs/datos/generador.md` del plan 01-04).
 
-2. **Fórmula exacta del ÍNDICE DE PELIGROSIDAD CGM (A4)**
+2. **Fórmula exacta del ÍNDICE DE PELIGROSIDAD CGM (A4) — RESOLVED**
    - What we know: el glosario del JSON define los componentes; el ranking viene vacío.
-   - What's unclear: la ponderación exacta que usa CGM.
-   - Recommendation: derivar con las fórmulas del glosario, documentar como aproximación, dejar test de coherencia de orden (no de valor).
+   - Disposición adoptada: índice derivado con las fórmulas del glosario CGM, documentado como aproximación; la coherencia se verifica con test de orden (el orden derivado coincide con el orden por eventos críticos, PET < 1 s), no de valor exacto (plan 01-01 Task 1; test 3 de calibración en plan 01-02 Task 1). Si la tesis exigiera la fórmula exacta, pedir el Excel completo a ENRUTA.
 
-3. **¿La futura API CGM entregará eventos individuales o agregados?**
+3. **¿La futura API CGM entregará eventos individuales o agregados? — RESOLVED**
    - What we know: es pregunta abierta documentada (Datos/README.md); el contrato `ProveedorEventos` ya soporta ambos (agregados opcionales + eventos).
-   - Recommendation: no bloquea Fase 1; el contrato ya lo absorbe.
+   - Disposición adoptada: no bloquea Fase 1; el contrato `ProveedorEventos` absorbe ambas formas, así que la respuesta del CGM no exigirá cambios de arquitectura ni de interfaz (plan 01-01 Task 1).
 
 ## Environment Availability
 

@@ -1,0 +1,11 @@
+{
+  "name": "cali-previene",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Cali Previene — prioridades explicadas a partir de eventos nearness (Secretaría de Movilidad de Santiago de Cali)",
+  "scripts": {
+    "dev:backend": "uv run --directory backend fastapi dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test": "npm --prefix frontend test -- --run && uv run --directory backend pytest"
+  }
+}

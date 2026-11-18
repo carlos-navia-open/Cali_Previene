@@ -1,0 +1,109 @@
+%% ============================================================
+%% Cali Previene — Arquitectura de la aplicación (v1)
+%% Fuente: Idea/Context/ALCANCE_PANEL_DECISION.md + sesión /gsd-explore (2026-11-14)
+%% El panel NO calcula PET: lo consume, prioriza y explica.
+%% ============================================================
+
+flowchart LR
+
+    %% ---------- Fuentes de datos (solo lectura) ----------
+    subgraph FUENTES["Fuentes de datos (solo lectura)"]
+        direction TB
+        CGM["Plataforma central CGM Cali<br/>y analítica de tráfico (ENRUTA)<br/>streaming 24/7 · eventos PET<br/>· volúmenes · velocidades · IPAT"]
+        SAST["Cámaras SAST<br/>5 intersecciones piloto"]
+    end
+
+    %% ---------- Ingesta ----------
+    subgraph INGESTA["Ingesta (mecanismo POR CONFIRMAR)"]
+        direction TB
+        ING["Ingesta de eventos nearness<br/>API / CSV / carga manual asistida"]
+    end
+
+    %% ---------- Aplicación Cali Previene ----------
+    subgraph APP["Cali Previene — aplicación web"]
+        direction LR
+
+        subgraph BACK["Backend"]
+            direction TB
+            MOTOR["Motor de priorización<br/>reglas transparentes:<br/>1. motociclista primero (piloto)<br/>2. PET ascendente<br/>3. recurrencia de desempate"]
+            DEC["Gestión de decisiones<br/>y seguimiento<br/>memoria de decisión"]
+            REC["Catálogo de recomendaciones<br/>por patrón + texto libre"]
+            COMP["Comparativo antes/después<br/>bandas PET 1/3/5 s<br/>+ PET mínimo titular"]
+            AUTH["Autenticación y roles<br/>consulta · decisión<br/>operación · administración"]
+        end
+
+        subgraph DATOS["Persistencia"]
+            direction TB
+            DB[("Base de datos<br/>eventos nearness · decisiones<br/>seguimiento · usuarios<br/>datos simulados marcados al inicio")]
+            VID[("Referencias de video<br/>clips demo marcados<br/>→ API de clips futura")]
+        end
+    end
+
+    %% ---------- Frontend ----------
+    subgraph FRONT["Frontend — 6 pantallas (HTML del PMV = sketch)"]
+        direction TB
+        P1["1 · Resumen de prioridades<br/>¿qué requiere mi atención?"]
+        P2["2 · Detalle del evento<br/>¿qué ocurre, dónde y a quién?"]
+        P3["3 · Evidencia y trazabilidad<br/>video embebido + criterios"]
+        P4["4 · Recomendación<br/>¿qué alternativas considero?"]
+        P5["5 · Registro de decisión<br/>¿qué hago, quién y cuándo?"]
+        P6["6 · Seguimiento y comparativo<br/>¿qué pasó con la decisión?"]
+    end
+
+    %% ---------- Exportación ----------
+    EXP["Exportación<br/>ficha PDF · informe de decisiones<br/>comparativo PDF · Excel crudo"]
+
+    %% ---------- Usuarios ----------
+    subgraph USERS["Usuarios (no técnicos)"]
+        direction TB
+        SEC["Secretaría de Movilidad<br/>rol decisión"]
+        OBS["Observatorio / análisis<br/>rol consulta"]
+        AGE["Agentes de tránsito<br/>rol operación"]
+        ADM["ENRUTA TI<br/>rol administración"]
+    end
+
+    %% ---------- Flujo principal ----------
+    SAST --> CGM
+    CGM -->|"eventos PET ya detectados"| ING
+    ING --> DB
+    ING -.->|"clips por API (futuro)"| VID
+
+    DB --> MOTOR
+    VID --> P3
+    MOTOR --> DEC
+    DEC --> REC
+    REC --> COMP
+
+    MOTOR --> P1
+    MOTOR --> P2
+    DEC --> P5
+    DEC --> P6
+    REC --> P4
+    COMP --> P6
+
+    P1 --> SEC
+    P3 --> AGE
+    P5 --> SEC
+    P6 --> OBS
+    P6 --> AGE
+
+    P5 --> EXP
+    P6 --> EXP
+    AUTH -.-> USERS
+
+    %% ---------- Estilos ----------
+    classDef fuente fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    classDef ingesta fill:#fff3e0,stroke:#ef6c00,stroke-width:2px
+    classDef backend fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef datos fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
+    classDef pantallas fill:#eceff1,stroke:#37474f,stroke-width:1px
+    classDef salida fill:#fffde7,stroke:#f9a825,stroke-width:2px
+    classDef usuario fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+
+    class CGM,SAST fuente
+    class ING ingesta
+    class MOTOR,DEC,REC,COMP,AUTH backend
+    class DB,VID datos
+    class P1,P2,P3,P4,P5,P6 pantallas
+    class EXP salida
+    class SEC,OBS,AGE,ADM usuario

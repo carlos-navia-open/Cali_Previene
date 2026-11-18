@@ -1,0 +1,35 @@
+"""Configuración central del backend (D-12: el conmutador de fuente vive aquí).
+
+La configuración se lee de variables de entorno / archivo `.env` vía
+pydantic-settings. Cambiar de fuente de eventos es UN solo punto de
+configuración: `FUENTE_EVENTOS` (DATA-03, D-12) — la interfaz y la API
+no cambian.
+"""
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Raíz de `backend/` — independiente del directorio de trabajo desde el que
+# se invoque uv o pytest (misma lección que la ruta del JSON: nunca confiar en el CWD).
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+
+    # D-12: conmutador de fuente. Hoy solo existe "simulado"; la futura API CGM
+    # se agrega en la factory sin tocar interfaz (DATA-03).
+    fuente_eventos: str = "simulado"
+
+    # D-03: SQLite de archivo local para el piloto. La ruta relativa se resuelve
+    # contra BACKEND_ROOT (ver app/db.py), no contra el CWD.
+    database_url: str = "sqlite:///./data/cali_previene.db"
+
+    # D-23: carpeta estática donde viven los clips de demostración.
+    clips_dir: str = "static/clips"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
