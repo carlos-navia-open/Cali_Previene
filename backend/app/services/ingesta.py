@@ -6,6 +6,7 @@ Expuesto DOS veces con la MISMA lógica (D-13): por endpoints
 from __future__ import annotations
 
 from datetime import date
+from threading import RLock
 
 from sqlalchemy import func, insert, select
 from sqlalchemy.orm import Session
@@ -20,6 +21,11 @@ from app.models import (
 )
 from app.providers.base import ProveedorEventos
 from app.providers.factory import get_proveedor
+
+# WR-05: serializa cargar/recargar dentro del proceso (SQLite + FastAPI con
+# endpoints síncronos comparten proceso): dos POST concurrentes ya no pueden
+# pasar ambos la verificación con `existentes = 0` (carrera check-then-insert).
+_cerradura_ingesta = RLock()
 
 
 class FuenteYaCargada(ValueError):
@@ -39,24 +45,26 @@ class ServicioIngesta:
 
         Idempotente: rechaza si ya hay eventos de esa fuente (sugerir recargar).
         Devuelve el total de eventos insertados. Todo-o-nada: cualquier error
-        deja la BD como estaba (D-11).
+        deja la BD como estaba (D-11). Serializado con `_cerradura_ingesta`
+        para cerrar la carrera check-then-insert (WR-05).
         """
-        fuente = self.proveedor.nombre()
-        existentes = self.session.scalar(
-            select(func.count(EventoNearness.id)).where(EventoNearness.fuente == fuente)
-        )
-        if existentes:
-            raise FuenteYaCargada(
-                f"Ya hay {existentes} eventos de la fuente '{fuente}' en la base de datos. "
-                "Use la acción Recargar para purgarlos y volver a cargar."
+        with _cerradura_ingesta:
+            fuente = self.proveedor.nombre()
+            existentes = self.session.scalar(
+                select(func.count(EventoNearness.id)).where(EventoNearness.fuente == fuente)
             )
-        try:
-            total = self._persistir_fuente(fuente)
-            self.session.commit()
-            return total
-        except Exception:
-            self.session.rollback()
-            raise
+            if existentes:
+                raise FuenteYaCargada(
+                    f"Ya hay {existentes} eventos de la fuente '{fuente}' en la base de datos. "
+                    "Use la acción Recargar para purgarlos y volver a cargar."
+                )
+            try:
+                total = self._persistir_fuente(fuente)
+                self.session.commit()
+                return total
+            except Exception:
+                self.session.rollback()
+                raise
 
     def _persistir_fuente(self, fuente: str) -> int:
         # 1. Catálogos (D-15): get-or-create por nombre.
@@ -97,6 +105,7 @@ class ServicioIngesta:
                     fecha_fin=dto.fecha_fin,
                     total_near_misses=dto.total_near_misses,
                     es_promedio=dto.es_promedio,
+                    fuente=fuente,  # WR-02: marcación de origen para la purga
                 )
                 self.session.add(periodo)
                 self.session.flush()
@@ -147,33 +156,73 @@ class ServicioIngesta:
         return len(filas)
 
     # ------------------------------------------------------------------ purgar
-    def purgar(self) -> int:
-        """Borra SOLO filas con es_simulado=TRUE (D-11); catálogos y agregados se recargan.
+    def _purgar_sin_commit(self) -> int:
+        """Borra SOLO datos simulados SIN cerrar la transacción (D-11, WR-02).
 
-        Los eventos con es_simulado=FALSE (datos reales futuros) sobreviven.
-        Devuelve el número de eventos eliminados.
+        - Eventos: solo filas con es_simulado=TRUE (D-09) — los eventos reales
+          (es_simulado=FALSE) sobreviven.
+        - RegistroIngesta, PeriodoAgregado y AgregadoActor NO tienen columna
+          `es_simulado`: se borran solo sus filas de la fuente simulada
+          (`fuente == "simulado"`, misma convención que `estado()` usa para
+          derivar `es_simulado`) — el registro de auditoría (D-20) y los
+          agregados reales (línea base de Fase 4) sobreviven a la purga.
+          `AgregadoActor` se borra por su periodo (FK), sin columna propia.
+
+        Devuelve el número de eventos eliminados. El commit/rollback lo hace
+        quien llama: es lo que permite que `recargar` sea todo-o-nada (WR-04).
+        """
+        total = self.session.scalar(
+            select(func.count(EventoNearness.id)).where(EventoNearness.es_simulado.is_(True))
+        )
+        self.session.query(EventoNearness).filter(
+            EventoNearness.es_simulado.is_(True)
+        ).delete(synchronize_session=False)
+        self.session.query(RegistroIngesta).filter(
+            RegistroIngesta.fuente == "simulado"
+        ).delete(synchronize_session=False)
+        periodos_simulados = select(PeriodoAgregado.id).where(
+            PeriodoAgregado.fuente == "simulado"
+        )
+        self.session.query(AgregadoActor).filter(
+            AgregadoActor.periodo_id.in_(periodos_simulados)
+        ).delete(synchronize_session=False)
+        self.session.query(PeriodoAgregado).filter(
+            PeriodoAgregado.fuente == "simulado"
+        ).delete(synchronize_session=False)
+        return int(total or 0)
+
+    def purgar(self) -> int:
+        """Borra SOLO los datos simulados (D-11) en su propia transacción.
+
+        Eventos con es_simulado=TRUE y filas de la fuente simulada en registro
+        y agregados (WR-02); los datos reales sobreviven. Catálogos y agregados
+        se recargan. Devuelve el número de eventos eliminados.
         """
         try:
-            total = self.session.scalar(
-                select(func.count(EventoNearness.id)).where(EventoNearness.es_simulado.is_(True))
-            )
-            self.session.query(EventoNearness).filter(
-                EventoNearness.es_simulado.is_(True)
-            ).delete(synchronize_session=False)
-            self.session.query(RegistroIngesta).delete(synchronize_session=False)
-            self.session.query(AgregadoActor).delete(synchronize_session=False)
-            self.session.query(PeriodoAgregado).delete(synchronize_session=False)
+            total = self._purgar_sin_commit()
             self.session.commit()
-            return int(total or 0)
+            return total
         except Exception:
             self.session.rollback()
             raise
 
     # ---------------------------------------------------------------- recargar
     def recargar(self) -> int:
-        """Purga + carga en una sola operación lógica (D-11/D-14)."""
-        self.purgar()
-        return self.cargar()
+        """Purga + carga en UNA transacción todo-o-nada (D-11/D-14).
+
+        WR-04: la purga NO hace commit — si la carga falla, el rollback
+        restaura los datos simulados tal como estaban (la BD nunca queda vacía).
+        """
+        with _cerradura_ingesta:
+            fuente = self.proveedor.nombre()
+            try:
+                self._purgar_sin_commit()
+                total = self._persistir_fuente(fuente)
+                self.session.commit()
+                return total
+            except Exception:
+                self.session.rollback()
+                raise
 
     # ------------------------------------------------------------------ estado
     def estado(self) -> dict:

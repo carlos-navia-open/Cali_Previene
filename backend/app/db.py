@@ -24,20 +24,24 @@ def _resolver_ruta_sqlite(database_url: str) -> Path | None:
     return Path(ruta) if Path(ruta).is_absolute() else BACKEND_ROOT / ruta
 
 
-def _crear_engine(database_url: str) -> "Engine":
+def crear_engine(database_url: str) -> "Engine":
     """Crea el engine garantizando los directorios padre (SQLite no los crea).
 
     En un clon fresco, sin mkdir previo, la primera conexión falla con
     "unable to open database file" (hallazgo de revisión).
+    Pública (IN-04): la usa también el CLI (D-13) sin cruzar encapsulamiento.
+    IN-01: `check_same_thread=False` es específico del driver sqlite3 —
+    inyectarlo con otra URL (p. ej. PostgreSQL, ADR 0001) rompe `create_engine`.
     """
     ruta = _resolver_ruta_sqlite(database_url)
     if ruta is not None:
         ruta.parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(database_url, connect_args={"check_same_thread": False})
+    connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+    return create_engine(database_url, connect_args=connect_args)
 
 
 _settings = get_settings()
-engine = _crear_engine(_settings.database_url)
+engine = crear_engine(_settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

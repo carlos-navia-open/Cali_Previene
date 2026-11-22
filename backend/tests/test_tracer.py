@@ -10,8 +10,10 @@ Verifica cada capa por separado (criterio `done` del plan 01-01):
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
@@ -58,11 +60,14 @@ def test_eventos_generados_simulados_con_video_bajo_media() -> None:
         e.video_url is not None and e.video_url.startswith("/media/clips/")
         for e in eventos
     )
-    # video_url fijo por intersección (D-22): un único slug por intersección.
+    # video_url fijo por intersección (D-22): un único slug por intersección,
+    # con la extensión REAL del clip en disco (WR-01: .ogv/.webm de Wikimedia;
+    # .mp4 solo con el plan B --desde-carpeta o sin clips descargados aún).
     por_interseccion: Counter[str | None] = Counter(
         e.video_url for e in eventos if e.interseccion == "Carrera 56 - Calle 9"
     )
-    assert list(por_interseccion) == ["/media/clips/carrera56-calle9.mp4"]
+    (url,) = list(por_interseccion)
+    assert re.fullmatch(r"/media/clips/carrera56-calle9\.(ogv|webm|mp4)", url)
 
 
 def test_slug_interseccion_es_determinista() -> None:
@@ -75,6 +80,27 @@ def test_slug_interseccion_es_determinista() -> None:
     assert slug_interseccion("Carrera 56 - Calle 9") == slug_interseccion(
         "Carrera 56 - Calle 9"
     )
+
+
+def test_video_url_usa_la_extension_real_del_clip_en_disco(tmp_path, monkeypatch) -> None:
+    """WR-01: video_url apunta a la extensión del archivo presente en clips_dir."""
+    from app.services import generador
+
+    falso_clips = tmp_path / "clips"
+    falso_clips.mkdir()
+    monkeypatch.setattr(generador, "_carpeta_clips", lambda: falso_clips)
+
+    # Sin clips en disco se conserva .mp4 (compatibilidad con el contrato D-23).
+    assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.mp4"
+
+    # Con un .ogv presente, video_url usa la extensión real (no un .mp4 mentiroso).
+    (falso_clips / "carrera56-calle9.ogv").write_bytes(b"OggS")
+    assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.ogv"
+
+    # .ogv tiene prioridad sobre .webm y .mp4 (extensión original de la fuente).
+    (falso_clips / "carrera56-calle9.webm").write_bytes(b"\x1aE\xdf\xa3")
+    (falso_clips / "carrera56-calle9.mp4").write_bytes(b"\x00\x00\x00 ftyp")
+    assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.ogv"
 
 
 # ---------------------------------------------------------------- (3-4) ingesta
@@ -102,6 +128,37 @@ def test_ingesta_y_estado_de_extremo_a_extremo(cliente: TestClient) -> None:
     repetida = cliente.post("/api/admin/ingesta")
     assert repetida.status_code == 409
     assert "recargar" in repetida.json()["detail"].lower()
+
+
+def test_toda_video_url_de_la_api_sirve_el_clip_real(cliente: TestClient) -> None:
+    """G-01-13: cada video_url distinta responde 200 con Content-Type video/*.
+
+    Regresión del hallazgo UAT: el montaje /media apuntaba a
+    backend/static/clips y el segmento "clips" quedaba duplicado en la URL —
+    toda video_url devolvía 404. Contrato único (D-22/D-23):
+    /media/clips/{slug}{ext} ↔ backend/static/clips/{slug}{ext}.
+    """
+    from app.services.generador import _carpeta_clips
+
+    # Clon fresco: los clips NO se versionan (D-24). Sin archivos en disco no
+    # hay nada que servir — se omite con motivo explícito en español.
+    if not any(_carpeta_clips().iterdir()):
+        pytest.skip(
+            "Sin clips en backend/static/clips (D-24): ejecute "
+            "uv run python scripts/descargar_clips.py y repita la verificación."
+        )
+
+    assert cliente.post("/api/admin/ingesta").status_code == 201
+    # Límite suficiente para cubrir los eventos de las 5 intersecciones.
+    pagina = cliente.get("/api/eventos", params={"limit": 1000}).json()
+    urls = {e["video_url"] for e in pagina["eventos"] if e["video_url"]}
+    assert urls, "la carga simulada debe producir video_url bajo /media/clips/"
+    for url in urls:
+        assert url.startswith("/media/clips/"), url
+        respuesta = cliente.get(url)
+        assert respuesta.status_code == 200, f"{url} → {respuesta.status_code}"
+        tipo = respuesta.headers["content-type"]
+        assert tipo.startswith("video/"), f"{url} → Content-Type {tipo}"
 
 
 def test_ingesta_persiste_catalogos_eventos_y_registro(

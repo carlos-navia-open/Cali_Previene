@@ -4,7 +4,7 @@ La Fase 2 (priorización) y el comparativo de Fase 4 reutilizan estos
 endpoints — nunca SQL con f-strings (T-1-01).
 """
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -18,8 +18,8 @@ class InterseccionDTO(BaseModel):
     id: int
     nombre: str
 
-    class Config:
-        from_attributes = True
+    # IN-03: estilo Pydantic v2 (class Config es deprecado desde la 2.0).
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ActorVialDTO(BaseModel):
@@ -27,8 +27,8 @@ class ActorVialDTO(BaseModel):
     nombre: str
     peso_relativo: float
 
-    class Config:
-        from_attributes = True
+    # IN-03: estilo Pydantic v2 (class Config es deprecado desde la 2.0).
+    model_config = ConfigDict(from_attributes=True)
 
 
 @router.get("/intersecciones", response_model=list[InterseccionDTO])

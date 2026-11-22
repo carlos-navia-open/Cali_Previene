@@ -16,7 +16,11 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    # IN-02: el `.env` se resuelve contra BACKEND_ROOT, no contra el CWD —
+    # misma lección que el resto del módulo (los comandos documentados usan
+    # `uv run --directory backend`, pero nada debe depender del directorio
+    # de trabajo).
+    model_config = SettingsConfigDict(env_file=BACKEND_ROOT / ".env", env_file_encoding="utf-8")
 
     # D-12: conmutador de fuente. Hoy solo existe "simulado"; la futura API CGM
     # se agrega en la factory sin tocar interfaz (DATA-03).

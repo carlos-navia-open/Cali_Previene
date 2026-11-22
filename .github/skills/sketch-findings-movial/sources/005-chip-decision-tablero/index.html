@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 005 · Chip de decisión en el tablero (S-06 + S-08)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px; }
+  .q {
+    font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 20px;
+  }
+  .q strong { color: var(--color-text); }
+
+  /* ── Encabezado del tablero (contexto, ganador 003) ── */
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .head h1 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; }
+  .head .sub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
+  .kpis { display: flex; gap: 10px; }
+  .kpi {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 8px 14px; box-shadow: var(--shadow-sm);
+  }
+  .kpi .n { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
+  .kpi .l { font-size: var(--text-xs); color: var(--color-text-soft); }
+
+  /* ── Filtro rápido (D-17) ───────────────────────────── */
+  .filters { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .fchip {
+    font-size: var(--text-sm); padding: 5px 12px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .fchip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .fchip.on { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary); font-weight: 600; }
+  .filters .sep { color: var(--color-border); }
+
+  /* ── Tabla densa (ganadora 001) ─────────────────────── */
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  thead th {
+    text-align: left; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--color-text-soft); font-weight: 600;
+    padding: 10px 14px; border-bottom: 1px solid var(--color-border); background: #fafbfd;
+  }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.15s ease; cursor: pointer; }
+  tbody tr:hover { background: #f6f9f8; }
+  .pos { color: var(--color-text-soft); font-family: var(--font-mono); font-size: var(--text-xs); width: 34px; }
+  .inter { font-weight: 600; }
+  .inter .sub { display: block; font-weight: 400; font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 2px; }
+  .pet { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; white-space: nowrap; }
+  .pet small { font-size: var(--text-xs); color: var(--color-text-soft); font-weight: 400; margin-left: 2px; }
+  .crit { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .star { color: var(--color-text-soft); font-size: var(--text-base); }
+  .star.on { color: var(--color-pin); }
+
+  /* ══ VARIANTES DE CHIP (S-06) ══ */
+  /* A: icono solo en círculo */
+  .chipA {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: var(--radius-full);
+    font-size: 12px; line-height: 1; margin-right: 8px; vertical-align: -5px;
+    transition: transform 0.15s ease; cursor: help;
+  }
+  .chipA:hover { transform: scale(1.15); }
+  .chipA.dec { background: var(--color-primary); color: #fff; }
+  .chipA.anu { background: #eef1f6; color: var(--color-text-soft); border: 1px solid var(--color-border); }
+  .chipA.sin { background: transparent; color: var(--color-text-soft); border: 1.5px dashed #b6c0d2; }
+
+  /* B: icono + palabra corta */
+  .chipB {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: var(--text-xs); font-weight: 600;
+    padding: 3px 9px; border-radius: var(--radius-full); margin-right: 8px;
+    border: 1px solid transparent; white-space: nowrap; cursor: help; transition: all 0.15s ease;
+  }
+  .chipB:hover { filter: brightness(0.97); }
+  .chipB.dec { background: var(--color-primary-soft); color: var(--color-primary); border-color: #c5ded7; }
+  .chipB.anu { background: #eef1f6; color: var(--color-text-soft); border-color: var(--color-border); }
+  .chipB.sin { background: transparent; color: var(--color-text-soft); border: 1.5px dashed #b6c0d2; }
+
+  /* C: punto de estado + texto (pill de estado) */
+  .chipC {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-sm); color: var(--color-text-muted);
+    margin-right: 8px; white-space: nowrap; cursor: help;
+  }
+  .dot { width: 10px; height: 10px; border-radius: var(--radius-full); flex: none; }
+  .chipC.dec .dot { background: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-soft); }
+  .chipC.anu .dot { background: #9aa6ba; box-shadow: 0 0 0 3px #eef1f6; }
+  .chipC.sin .dot { background: transparent; border: 1.5px dashed #b6c0d2; box-shadow: none; }
+  .chipC.dec { color: var(--color-primary); font-weight: 600; }
+  .chipC.anu { color: var(--color-text-soft); }
+
+  /* ── Leyenda al pie (D-16) ──────────────────────────── */
+  .leyenda {
+    display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
+    padding: 10px 14px; background: #fafbfd; border-top: 1px solid var(--color-border);
+    font-size: var(--text-xs); color: var(--color-text-soft);
+  }
+  .leyenda .it { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* ── Sección S-08: enum de estados ──────────────────── */
+  .estados { margin-top: 28px; }
+  .estados h2 { font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: 4px; }
+  .estados .hint { font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: 14px; }
+  .pillrow { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: var(--radius-full);
+    font-size: var(--text-sm); font-weight: 600; border: 1px solid transparent;
+    transition: transform 0.15s ease; cursor: default;
+  }
+  .pill:hover { transform: translateY(-1px); }
+  .pill .d { width: 9px; height: 9px; border-radius: var(--radius-full); }
+  .pill small { font-weight: 400; font-size: var(--text-xs); color: inherit; opacity: 0.75; }
+
+  /* idioma A: círculos de color pleno */
+  .pillA { background: var(--color-surface); border-color: var(--color-border); box-shadow: var(--shadow-sm); color: var(--color-text); }
+  .pillA .d.dec { background: var(--color-primary); }
+  .pillA .d.cur { background: var(--color-focus); }
+  .pillA .d.seg { background: #7a869e; }
+  .pillA .d.cer { background: #c3ccd9; }
+  .pillA .d.anu { background: #eef1f6; border: 1px solid var(--color-border); }
+  .pillA .d.ven { background: var(--color-warning); }
+
+  /* idioma B: fondo suave */
+  .pillB.dec { background: var(--color-primary-soft); color: var(--color-primary); }
+  .pillB.cur { background: #e7f0fb; color: #1a5db0; }
+  .pillB.seg { background: #eef1f6; color: var(--color-text-muted); }
+  .pillB.cer { background: #eef1f6; color: var(--color-text-soft); }
+  .pillB.anu { background: transparent; color: var(--color-text-soft); border: 1.5px dashed #b6c0d2; }
+  .pillB.ven { background: var(--color-warning-soft); color: var(--color-warning); }
+
+  /* idioma C: texto + borde (sobrio) */
+  .pillC { background: var(--color-surface); border-color: var(--color-border); color: var(--color-text-muted); font-weight: 600; }
+  .pillC.dec { border-color: var(--color-primary); color: var(--color-primary); }
+  .pillC.ven { border-color: var(--color-warning); color: var(--color-warning); }
+  .pillC.anu { border-style: dashed; color: var(--color-text-soft); }
+
+  .fase-tag {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    background: #eef1f6; color: var(--color-text-soft); border-radius: var(--radius-sm);
+    padding: 2px 6px; margin-left: 4px;
+  }
+
+  /* ── Toolbar de sketch ──────────────────────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px; background: rgba(0,0,0,0.72); color: #fff;
+    padding: 8px 12px; border-radius: 8px; opacity: 0.4; transition: opacity 0.2s;
+    display: flex; gap: 10px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-size: 12px; background: rgba(255,255,255,0.12); color: #fff;
+    border: 1px solid rgba(255,255,255,0.25); border-radius: 5px; padding: 2px 8px; cursor: pointer;
+  }
+  #sketch-tools button.on { background: #fff; color: #000; }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 005 · Chip de decisión (S-06) + Estados del caso (S-08)</span>
+  <button class="variant-tab" onclick="showVariant('a', this)">A: Solo icono</button>
+  <button class="variant-tab active" onclick="showVariant('b', this)">B: Icono + palabra ★</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Punto de estado</button>
+</div>
+
+<div class="wrap">
+  <p class="q"><strong>Pregunta S-06:</strong> ¿Qué forma y nomenclatura tiene el chip de estado en la fila del tablero (sin añadir columnas) y qué dice la leyenda al pie?
+  <strong>Pregunta S-08:</strong> ¿Cómo se ven las pills del enum de estados? Hoy solo se usan <em>Decidida</em> y <em>Anulada</em>; el resto lo mueve la ejecución en Fase 4.</p>
+
+  <!-- ══════════ VARIANT A ══════════ -->
+  <div id="variant-a" class="variant" style="display:none">
+    <div class="head">
+      <div>
+        <h1>Prioridades de la semana</h1>
+        <div class="sub">Eventos de casi-accidente · noviembre 2026 · fuente: Plataforma central CGM Cali y analítica de tráfico</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="n">6</div><div class="l">eventos priorizados</div></div>
+        <div class="kpi"><div class="n">2</div><div class="l">con decisión</div></div>
+        <div class="kpi"><div class="n">4</div><div class="l">sin decisión</div></div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <button class="fchip" id="filtA" onclick="toggleSinDecision('tblA','filtA')">○ Solo sin decisión</button>
+      <span class="sep">|</span>
+      <span style="font-size:var(--text-xs);color:var(--color-text-soft)">El chip va pegado al nombre de la intersección — no añade columnas.</span>
+    </div>
+
+    <div class="card">
+      <table id="tblA">
+        <thead><tr>
+          <th>#</th><th>Intersección</th><th>PET titular</th><th>Actor</th><th>Franja crítica</th><th>Criterio</th><th></th>
+        </tr></thead>
+        <tbody>
+          <tr data-dec="dec">
+            <td class="pos">1</td>
+            <td class="inter"><span class="chipA dec" title="Decidida — pendiente de ejecución">✓</span>Carrera 56 - Calle 9<span class="sub">Mejorar temporizador del semáforo · v1</span></td>
+            <td class="pet">0,4<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET muy bajo · recurrencia alta</td><td class="star on">★</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">2</td>
+            <td class="inter"><span class="chipA sin" title="Sin decisión todavía">○</span>Calle 9 - Carrera 50</td>
+            <td class="pet">0,6<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET muy bajo · recurrencia media</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">3</td>
+            <td class="inter"><span class="chipA sin" title="Sin decisión todavía">○</span>Av. 6 Norte - Calle 25</td>
+            <td class="pet">1,2<small>s</small></td><td>Motociclista</td><td>6:00–10:00</td>
+            <td class="crit">PET alto · franja matutina</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="anu">
+            <td class="pos">4</td>
+            <td class="inter"><span class="chipA anu" title="Decisión anulada (registro erróneo revertido)">✕</span>Carrera 15 - Calle 32</td>
+            <td class="pet">2,1<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET alto · recurrencia media</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="dec">
+            <td class="pos">5</td>
+            <td class="inter"><span class="chipA dec" title="Decidida — pendiente de ejecución">✓</span>Calle 5 - Carrera 70<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">3,4<small>s</small></td><td>Motociclista</td><td>18:00–22:00</td>
+            <td class="crit">PET moderado · franja nocturna</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">6</td>
+            <td class="inter"><span class="chipA sin" title="Sin decisión todavía">○</span>Av. 4 Norte - Calle 52</td>
+            <td class="pet">4,2<small>s</small></td><td>Motociclista</td><td>6:00–10:00</td>
+            <td class="crit">PET moderado · franja matutina</td><td class="star">☆</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="leyenda">
+        <span class="it"><span class="chipA dec" style="margin:0">✓</span> Decidida — pendiente de ejecución</span>
+        <span class="it"><span class="chipA anu" style="margin:0">✕</span> Anulada</span>
+        <span class="it"><span class="chipA sin" style="margin:0">○</span> Sin decisión</span>
+        <span style="margin-left:auto">El estado se registra desde el detalle del evento.</span>
+      </div>
+    </div>
+
+    <div class="estados">
+      <h2>Estados del caso <span class="fase-tag">S-08</span></h2>
+      <p class="hint">Enum completo. En Fase 3 la UI solo muestra <strong>Decidida</strong> y <strong>Anulada</strong>; los demás los mueve la ejecución (Fase 4).</p>
+      <div class="pillrow">
+        <span class="pill pillA"><span class="d dec"></span>Decidida <small>— pendiente de ejecución</small></span>
+        <span class="pill pillA"><span class="d cur"></span>En curso <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillA"><span class="d seg"></span>Seguimiento <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillA"><span class="d cer"></span>Cerrada <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillA"><span class="d anu"></span>Anulada</span>
+        <span class="pill pillA"><span class="d ven"></span>Vencida <small>— fecha objetivo pasada</small> <span class="fase-tag">Fase 4</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ VARIANT B ══════════ -->
+  <div id="variant-b" class="variant">
+    <div class="head">
+      <div>
+        <h1>Prioridades de la semana</h1>
+        <div class="sub">Eventos de casi-accidente · noviembre 2026 · fuente: Plataforma central CGM Cali y analítica de tráfico</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="n">6</div><div class="l">eventos priorizados</div></div>
+        <div class="kpi"><div class="n">2</div><div class="l">con decisión</div></div>
+        <div class="kpi"><div class="n">4</div><div class="l">sin decisión</div></div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <button class="fchip" id="filtB" onclick="toggleSinDecision('tblB','filtB')">○ Solo sin decisión</button>
+      <span class="sep">|</span>
+      <span style="font-size:var(--text-xs);color:var(--color-text-soft)">El chip dice su palabra: no requiere leyenda para entenderse.</span>
+    </div>
+
+    <div class="card">
+      <table id="tblB">
+        <thead><tr>
+          <th>#</th><th>Intersección</th><th>PET titular</th><th>Actor</th><th>Franja crítica</th><th>Criterio</th><th></th>
+        </tr></thead>
+        <tbody>
+          <tr data-dec="dec">
+            <td class="pos">1</td>
+            <td class="inter"><span class="chipB dec">✓ Decidida</span>Carrera 56 - Calle 9<span class="sub">Mejorar temporizador del semáforo · v1</span></td>
+            <td class="pet">0,4<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET muy bajo · recurrencia alta</td><td class="star on">★</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">2</td>
+            <td class="inter"><span class="chipB sin">○ Sin decisión</span>Calle 9 - Carrera 50</td>
+            <td class="pet">0,6<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET muy bajo · recurrencia media</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">3</td>
+            <td class="inter"><span class="chipB sin">○ Sin decisión</span>Av. 6 Norte - Calle 25</td>
+            <td class="pet">1,2<small>s</small></td><td>Motociclista</td><td>6:00–10:00</td>
+            <td class="crit">PET alto · franja matutina</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="anu">
+            <td class="pos">4</td>
+            <td class="inter"><span class="chipB anu">✕ Anulada</span>Carrera 15 - Calle 32</td>
+            <td class="pet">2,1<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET alto · recurrencia media</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="dec">
+            <td class="pos">5</td>
+            <td class="inter"><span class="chipB dec">✓ Decidida</span>Calle 5 - Carrera 70<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">3,4<small>s</small></td><td>Motociclista</td><td>18:00–22:00</td>
+            <td class="crit">PET moderado · franja nocturna</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">6</td>
+            <td class="inter"><span class="chipB sin">○ Sin decisión</span>Av. 4 Norte - Calle 52</td>
+            <td class="pet">4,2<small>s</small></td><td>Motociclista</td><td>6:00–10:00</td>
+            <td class="crit">PET moderado · franja matutina</td><td class="star">☆</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="leyenda">
+        <span class="it">Estados: <span class="chipB dec" style="margin:0">✓ Decidida</span> <span class="chipB anu" style="margin:0">✕ Anulada</span> <span class="chipB sin" style="margin:0">○ Sin decisión</span></span>
+        <span style="margin-left:auto">El estado se registra desde el detalle del evento.</span>
+      </div>
+    </div>
+
+    <div class="estados">
+      <h2>Estados del caso <span class="fase-tag">S-08</span></h2>
+      <p class="hint">Enum completo. En Fase 3 la UI solo muestra <strong>Decidida</strong> y <strong>Anulada</strong>; los demás los mueve la ejecución (Fase 4).</p>
+      <div class="pillrow">
+        <span class="pill pillB dec"><span class="d" style="background:currentColor;width:8px;height:8px;border-radius:50%"></span>Decidida <small>— pendiente de ejecución</small></span>
+        <span class="pill pillB cur"><span class="d" style="background:currentColor;width:8px;height:8px;border-radius:50%"></span>En curso <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillB seg"><span class="d" style="background:currentColor;width:8px;height:8px;border-radius:50%"></span>Seguimiento <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillB cer"><span class="d" style="background:currentColor;width:8px;height:8px;border-radius:50%"></span>Cerrada <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillB anu">✕ Anulada</span>
+        <span class="pill pillB ven"><span class="d" style="background:currentColor;width:8px;height:8px;border-radius:50%"></span>Vencida <small>— fecha objetivo pasada</small> <span class="fase-tag">Fase 4</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ VARIANT C ══════════ -->
+  <div id="variant-c" class="variant" style="display:none">
+    <div class="head">
+      <div>
+        <h1>Prioridades de la semana</h1>
+        <div class="sub">Eventos de casi-accidente · noviembre 2026 · fuente: Plataforma central CGM Cali y analítica de tráfico</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="n">6</div><div class="l">eventos priorizados</div></div>
+        <div class="kpi"><div class="n">2</div><div class="l">con decisión</div></div>
+        <div class="kpi"><div class="n">4</div><div class="l">sin decisión</div></div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <button class="fchip" id="filtC" onclick="toggleSinDecision('tblC','filtC')">○ Solo sin decisión</button>
+      <span class="sep">|</span>
+      <span style="font-size:var(--text-xs);color:var(--color-text-soft)">Punto de color + texto: estado visible de un vistazo, sin iconos.</span>
+    </div>
+
+    <div class="card">
+      <table id="tblC">
+        <thead><tr>
+          <th>#</th><th>Intersección</th><th>PET titular</th><th>Actor</th><th>Franja crítica</th><th>Criterio</th><th></th>
+        </tr></thead>
+        <tbody>
+          <tr data-dec="dec">
+            <td class="pos">1</td>
+            <td class="inter"><span class="chipC dec"><span class="dot"></span>Decidida</span>Carrera 56 - Calle 9<span class="sub">Mejorar temporizador del semáforo · v1</span></td>
+            <td class="pet">0,4<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET muy bajo · recurrencia alta</td><td class="star on">★</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">2</td>
+            <td class="inter"><span class="chipC sin"><span class="dot"></span>Sin decisión</span>Calle 9 - Carrera 50</td>
+            <td class="pet">0,6<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET muy bajo · recurrencia media</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">3</td>
+            <td class="inter"><span class="chipC sin"><span class="dot"></span>Sin decisión</span>Av. 6 Norte - Calle 25</td>
+            <td class="pet">1,2<small>s</small></td><td>Motociclista</td><td>6:00–10:00</td>
+            <td class="crit">PET alto · franja matutina</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="anu">
+            <td class="pos">4</td>
+            <td class="inter"><span class="chipC anu"><span class="dot"></span>Anulada</span>Carrera 15 - Calle 32</td>
+            <td class="pet">2,1<small>s</small></td><td>Motociclista</td><td>14:00–18:00</td>
+            <td class="crit">PET alto · recurrencia media</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="dec">
+            <td class="pos">5</td>
+            <td class="inter"><span class="chipC dec"><span class="dot"></span>Decidida</span>Calle 5 - Carrera 70<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">3,4<small>s</small></td><td>Motociclista</td><td>18:00–22:00</td>
+            <td class="crit">PET moderado · franja nocturna</td><td class="star">☆</td>
+          </tr>
+          <tr data-dec="sin">
+            <td class="pos">6</td>
+            <td class="inter"><span class="chipC sin"><span class="dot"></span>Sin decisión</span>Av. 4 Norte - Calle 52</td>
+            <td class="pet">4,2<small>s</small></td><td>Motociclista</td><td>6:00–10:00</td>
+            <td class="crit">PET moderado · franja matutina</td><td class="star">☆</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="leyenda">
+        <span class="it">Estados: <span class="chipC dec" style="margin:0"><span class="dot"></span>Decidida</span> <span class="chipC anu" style="margin:0"><span class="dot"></span>Anulada</span> <span class="chipC sin" style="margin:0"><span class="dot"></span>Sin decisión</span></span>
+        <span style="margin-left:auto">El estado se registra desde el detalle del evento.</span>
+      </div>
+    </div>
+
+    <div class="estados">
+      <h2>Estados del caso <span class="fase-tag">S-08</span></h2>
+      <p class="hint">Enum completo. En Fase 3 la UI solo muestra <strong>Decidida</strong> y <strong>Anulada</strong>; los demás los mueve la ejecución (Fase 4).</p>
+      <div class="pillrow">
+        <span class="pill pillC dec"><span class="d" style="background:currentColor;width:8px;height:8px;border-radius:50%"></span>Decidida <small>— pendiente de ejecución</small></span>
+        <span class="pill pillC"><span class="d" style="background:#7a869e;width:8px;height:8px;border-radius:50%"></span>En curso <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillC"><span class="d" style="background:#7a869e;width:8px;height:8px;border-radius:50%"></span>Seguimiento <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillC"><span class="d" style="background:#c3ccd9;width:8px;height:8px;border-radius:50%"></span>Cerrada <span class="fase-tag">Fase 4</span></span>
+        <span class="pill pillC anu">✕ Anulada</span>
+        <span class="pill pillC ven"><span class="d" style="background:currentColor;width:8px;height:8px;border-radius:50%"></span>Vencida <small>— fecha objetivo pasada</small> <span class="fase-tag">Fase 4</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sketch-tools">
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: default</option>
+  </select>
+  <button onclick="vw(this,375)">📱</button>
+  <button onclick="vw(this,768)">📲</button>
+  <button onclick="vw(this,0)" class="on">🖥️</button>
+</div>
+
+<script>
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(v => v.style.display = 'none');
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('variant-' + id).style.display = 'block';
+  btn.classList.add('active');
+}
+function toggleSinDecision(tblId, btnId) {
+  var btn = document.getElementById(btnId);
+  var ocultar = !btn.classList.contains('on');
+  btn.classList.toggle('on', ocultar);
+  document.querySelectorAll('#' + tblId + ' tbody tr').forEach(function(tr) {
+    tr.style.display = (ocultar && tr.dataset.dec !== 'sin') ? 'none' : '';
+  });
+}
+function vw(btn, w) {
+  document.querySelectorAll('#sketch-tools button').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  document.querySelectorAll('.wrap').forEach(function(wr){ wr.style.maxWidth = w ? w + 'px' : '1180px'; });
+}
+</script>
+</body>
+</html>

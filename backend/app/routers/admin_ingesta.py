@@ -3,16 +3,25 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.providers.base import FuenteNoDisponible
 from app.schemas.api import EstadoIngestaDTO
 from app.services.ingesta import FuenteYaCargada, ServicioIngesta
 
 router = APIRouter(prefix="/admin/ingesta", tags=["administración"])
 
 
+def _servicio(session: Session) -> ServicioIngesta:
+    """Construye el servicio; fuente no disponible → 503 con detalle en español (WR-06)."""
+    try:
+        return ServicioIngesta(session)
+    except FuenteNoDisponible as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
 @router.post("", status_code=201, response_model=EstadoIngestaDTO)
 def cargar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
     """Carga los datos de la fuente configurada (D-14). 409 si ya están cargados."""
-    servicio = ServicioIngesta(session)
+    servicio = _servicio(session)
     try:
         servicio.cargar()
     except FuenteYaCargada as error:
@@ -22,8 +31,9 @@ def cargar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
 
 @router.delete("", response_model=EstadoIngestaDTO)
 def purgar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
-    """Purga los datos simulados (D-11/D-14): borra solo filas es_simulado=TRUE."""
-    servicio = ServicioIngesta(session)
+    """Purga los datos simulados (D-11/D-14): eventos es_simulado=TRUE y filas
+    de la fuente simulada en registro y agregados — lo real no se toca (WR-02)."""
+    servicio = _servicio(session)
     servicio.purgar()
     return EstadoIngestaDTO(**servicio.estado())
 
@@ -31,7 +41,7 @@ def purgar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
 @router.post("/recargar", response_model=EstadoIngestaDTO)
 def recargar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
     """Purga + carga en una sola operación (D-11/D-14)."""
-    servicio = ServicioIngesta(session)
+    servicio = _servicio(session)
     servicio.recargar()
     return EstadoIngestaDTO(**servicio.estado())
 
@@ -39,5 +49,5 @@ def recargar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
 @router.get("/estado", response_model=EstadoIngestaDTO)
 def estado_ingesta(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
     """Resumen de estado D-20: total, periodo, fuente y última ingesta."""
-    servicio = ServicioIngesta(session)
+    servicio = _servicio(session)
     return EstadoIngestaDTO(**servicio.estado())

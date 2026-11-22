@@ -115,6 +115,11 @@ Architecture not yet mapped. Follow existing patterns found in the codebase.
 No project skills found. Add skills to any of: `.github/skills/`, `.agents/skills/`, `.cursor/skills/`, `.github/skills/`, or `.codex/skills/` with a `SKILL.md` index file.
 <!-- GSD:skills-end -->
 
+<!-- GSD:sketch-findings-start -->
+
+- **Sketch findings for Movial** (design decisions, CSS patterns, visual direction) → `Skill("sketch-findings-movial")`
+<!-- GSD:sketch-findings-end -->
+
 <!-- GSD:workflow-start source:GSD defaults -->
 
 ## GSD Workflow Enforcement

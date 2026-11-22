@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKETCH — Punto de entrada: panel de Fase 2 + botón "Decidir este caso"</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --tinta:#0F2340; --fondo:#F4F6F9; --superficie:#fff; --borde:#DFE5EE;
+    --critico:#C7402F; --alto:#C2571A; --moderado:#9A7B0A;
+    --accion:#146356; --foco:#1A73E8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;background:var(--fondo);color:var(--tinta);font-size:14px;line-height:1.45;}
+  .sketch-banner{background:#1a1a2e;color:#ffd166;font-family:'IBM Plex Mono',monospace;font-size:11px;
+    text-align:center;padding:6px 12px;letter-spacing:.4px;}
+  .topbar{background:var(--tinta);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;}
+  .brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;}
+  .brand small{display:block;font-family:'Inter',sans-serif;font-weight:400;font-size:10.5px;opacity:.75;}
+
+  /* Tablero de fondo (atenuado) — así se ve hoy en Fase 2 */
+  .tablero{max-width:980px;margin:0 auto;padding:18px 24px;filter:blur(1.2px) opacity(.55);pointer-events:none;}
+  .kpis{display:flex;gap:12px;margin-bottom:14px;}
+  .kpi{background:var(--superficie);border:1px solid var(--borde);border-radius:10px;padding:10px 16px;flex:1;}
+  .kpi b{font-family:'Space Grotesk',sans-serif;font-size:20px;display:block;}
+  .kpi span{font-size:11px;color:#5a6b85;}
+  table{width:100%;border-collapse:collapse;background:var(--superficie);border:1px solid var(--borde);
+    border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(15,35,64,.07);}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#5a6b85;text-align:left;
+    padding:9px 12px;border-bottom:2px solid var(--borde);background:#fafbfd;}
+  td{padding:9px 12px;border-bottom:1px solid #edf0f5;font-size:13px;}
+  tr.fila-activa td{background:#e3f0ed;}
+  .pet-cel{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--critico);}
+
+  /* Máscara + panel centrado = el panel que YA EXISTE (Fase 2) */
+  .mask{position:fixed;inset:0;z-index:20;background:rgba(15,35,64,.5);backdrop-filter:blur(2px);
+    display:flex;align-items:center;justify-content:center;padding:20px;}
+  .mask-card{background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(15,35,64,.14);
+    width:min(680px,94vw);max-height:92vh;padding:18px 22px;overflow-y:auto;
+    display:flex;flex-direction:column;gap:10px;}
+  .mc-head{display:flex;justify-content:space-between;align-items:flex-start;}
+  .mc-id{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5a6b85;}
+  .mc-head h3{font-family:'Space Grotesk',sans-serif;font-size:18px;}
+  .mask-close{border:none;background:none;font-size:16px;cursor:pointer;color:#5a6b85;}
+  .mc-pet{display:flex;align-items:center;gap:12px;}
+  .pet-num{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;color:var(--critico);}
+  .banda{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:3px 10px;font-size:11.5px;font-weight:700;}
+  .banda .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+  .b-critico{color:var(--critico);background:#fae5e1;border:1px solid #efc4bd;}
+  .mc-body{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start;}
+  @media(max-width:640px){.mc-body{grid-template-columns:1fr;}}
+  .sp-video{position:relative;background:#101826;border-radius:10px;aspect-ratio:16/9;
+    display:flex;align-items:center;justify-content:center;}
+  .play{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--tinta);
+    display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .wm{position:absolute;left:0;right:0;bottom:0;background:rgba(15,35,64,.78);color:#ffd166;
+    font-family:'IBM Plex Mono',monospace;font-size:9px;text-align:center;padding:4px;letter-spacing:.4px;}
+  .exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;font-size:12.5px;}
+  .exp-grid .full{grid-column:1/-1;}
+  .sim-tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--moderado);
+    border:1px solid #ecd9a0;background:#faf3d9;border-radius:9999px;padding:2px 8px;}
+  .mask-hint{font-size:11px;color:#5a6b85;text-align:center;}
+
+  /* LO NUEVO: pie del panel con la entrada al flujo de decisión */
+  .mc-footer{border-top:1px dashed var(--borde);padding-top:12px;display:flex;
+    justify-content:space-between;align-items:center;gap:12px;}
+  .mc-footer .nota{font-size:12px;color:#5a6b85;max-width:330px;}
+  .btn-decidir{background:var(--accion);color:#fff;border:none;border-radius:10px;padding:11px 22px;
+    font-weight:700;font-size:14px;cursor:pointer;font-family:'Inter',sans-serif;
+    box-shadow:0 2px 10px rgba(20,99,86,.3);white-space:nowrap;animation:pulso 2.2s ease-in-out infinite;}
+  .btn-decidir:hover{background:#0F5246;}
+  @keyframes pulso{0%,100%{transform:scale(1);}50%{transform:scale(1.03);}}
+  .fase-badge{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:2px 9px;
+    font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--accion);background:#e3f0ed;
+    border:1px solid #bcd8d2;vertical-align:middle;margin-left:8px;}
+  .leyenda{max-width:980px;margin:14px auto 40px;padding:0 24px;font-size:12.5px;color:#33455f;}
+  .leyenda b{color:var(--tinta);}
+</style>
+</head>
+<body>
+<div class="sketch-banner">SKETCH DESECHABLE — Punto de entrada al flujo de decisión: el panel de Fase 2 + el botón nuevo · datos de ejemplo</div>
+
+<header class="topbar">
+  <div class="brand">Cali Previene<small>Secretaría de Movilidad de Santiago de Cali</small></div>
+</header>
+
+<!-- El tablero de fondo, atenuado por la máscara (así se ve hoy) -->
+<div class="tablero">
+  <div class="kpis">
+    <div class="kpi"><b>14</b><span>Eventos críticos del mes</span></div>
+    <div class="kpi"><b>0,74 s</b><span>PET mínimo del mes</span></div>
+    <div class="kpi"><b>Carrera 56 - Calle 9</b><span>Intersección más crítica</span></div>
+  </div>
+  <table>
+    <thead><tr><th>PET</th><th>Intersección</th><th>Fecha y hora</th><th>Actor principal</th><th>Franja</th><th>★</th></tr></thead>
+    <tbody>
+      <tr class="fila-activa"><td class="pet-cel">0,74 s</td><td>Carrera 56 - Calle 9</td><td>12 oct · 17:42</td><td>Motociclista</td><td>Tarde</td><td>★</td></tr>
+      <tr><td class="pet-cel">0,81 s</td><td>Calle 9 - Carrera 50</td><td>9 oct · 08:15</td><td>Motociclista</td><td>Mañana</td><td>☆</td></tr>
+      <tr><td class="pet-cel">0,95 s</td><td>Av. 4 Norte - Calle 5</td><td>7 oct · 19:03</td><td>Motociclista</td><td>Noche</td><td>☆</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- El panel que YA EXISTE en Fase 2, con el ÚNICO elemento nuevo abajo -->
+<div class="mask">
+  <div class="mask-card" role="dialog" aria-modal="true">
+    <div class="mc-head">
+      <div><span class="mc-id">EV-2026-0912</span><h3>Carrera 56 - Calle 9</h3></div>
+      <button class="mask-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="mc-pet">
+      <span class="pet-num">0,74 s</span>
+      <span class="banda b-critico"><span class="dot"></span>Crítico</span>
+    </div>
+    <div class="mc-body">
+      <div class="sp-video"><div class="play">▶</div><div class="wm">CLIP DE DEMOSTRACIÓN</div></div>
+      <div class="exp-grid">
+        <div class="full"><span class="sim-tag">DATOS SIMULADOS</span></div>
+        <div><b>Fuente:</b> Plataforma central CGM (simulada)</div>
+        <div><b>Periodo:</b> Octubre 2026</div>
+        <div class="full"><b>Criterio aplicado:</b> motociclista prioritario → PET ascendente → recurrencia</div>
+        <div><b>Recurrencia:</b> 3 eventos en el periodo</div>
+        <div><b>Limitación:</b> cobertura limitada al piloto</div>
+      </div>
+    </div>
+
+    <div class="mc-footer">
+      <div class="nota">Todo lo de arriba es <b>exactamente el panel de hoy</b>. Lo único que se agrega en Fase 3 es este botón:</div>
+      <div>
+        <button class="btn-decidir">Decidir este caso →</button><span class="fase-badge">NUEVO · Fase 3</span>
+      </div>
+    </div>
+    <div class="mask-hint">Cierre con la ✕, la tecla Esc o haciendo clic sobre la capa.</div>
+  </div>
+</div>
+
+<div class="leyenda">
+  <b>Recorrido completo del usuario:</b>
+  ① entra al tablero y ve la tabla priorizada →
+  ② hace clic en una fila y se abre este panel (como hoy) →
+  ③ pulsa <b>“Decidir este caso”</b> (lo único nuevo aquí) →
+  ④ llega a la pantalla completa del sketch anterior: video grande, recomendaciones del catálogo y registro de la decisión →
+  ⑤ al registrar, vuelve al tablero y la fila queda marcada como <b>decidida</b>.
+</div>
+</body>
+</html>

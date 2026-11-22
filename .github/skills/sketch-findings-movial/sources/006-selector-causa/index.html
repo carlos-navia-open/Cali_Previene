@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 006 · Selector de causa probable (S-07)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 20px; }
+  .q {
+    font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 20px;
+  }
+  .q strong { color: var(--color-text); }
+
+  /* ── Encabezado del evento (rebanada de la pantalla dedicada, sketch 004) ── */
+  .evhead { margin-bottom: 18px; }
+  .crumb { font-size: var(--text-xs); color: var(--color-text-soft); margin-bottom: 6px; cursor: pointer; }
+  .crumb:hover { color: var(--color-primary); text-decoration: underline; }
+  .evhead h1 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; }
+  .evmeta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .meta {
+    font-size: var(--text-xs); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-full); padding: 4px 10px;
+  }
+  .meta.pet { font-family: var(--font-display); font-weight: 600; color: var(--color-danger); background: var(--color-danger-soft); border-color: transparent; font-size: var(--text-sm); }
+  .pill-sim {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--color-warning); background: var(--color-warning-soft);
+    border-radius: var(--radius-full); padding: 4px 10px;
+  }
+
+  /* ── Zona de causa (S-07) ───────────────────────────── */
+  .zona { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 20px; margin-bottom: 18px; }
+  .zona h2 { font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: 4px; }
+  .zona .hint { font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: 14px; }
+
+  /* A y C: chips de causa */
+  .causas { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cchip {
+    font-size: var(--text-sm); padding: 7px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-bg);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .cchip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .cchip.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; font-weight: 600; }
+  .cchip.sugerida { border-style: dashed; border-color: var(--color-primary); color: var(--color-primary); }
+  .cchip.sugerida.on { border-style: solid; }
+  .cchip .n { font-size: var(--text-xs); opacity: 0.75; margin-left: 4px; }
+  .expander {
+    font-size: var(--text-sm); color: var(--color-text-soft); background: none; border: none;
+    cursor: pointer; padding: 7px 6px; text-decoration: underline; text-underline-offset: 3px;
+  }
+  .expander:hover { color: var(--color-primary); }
+  .expander .chev { display: inline-block; transition: transform 0.15s ease; }
+  .expander.open .chev { transform: rotate(90deg); }
+
+  /* D: rótulo "Sugerida" solo sobre el chip resaltado — legible sobre el teal */
+  .tag-sug-on {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: #0e4d43; background: #e4f2ee;
+    border-radius: var(--radius-sm); padding: 1px 6px; margin-left: 6px;
+  }
+  .nota-sug { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 12px; }
+  .nota-sug .muted { color: var(--color-text-soft); }
+
+  /* B: desplegable */
+  .selrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .selwrap { position: relative; }
+  select.causa {
+    appearance: none; font-family: var(--font-sans); font-size: var(--text-base);
+    color: var(--color-text); background: var(--color-bg);
+    border: 1px solid var(--color-border); border-radius: var(--radius-md);
+    padding: 10px 40px 10px 14px; min-width: 320px; cursor: pointer; transition: all 0.15s ease;
+  }
+  select.causa:hover { border-color: var(--color-primary); }
+  select.causa:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+  .selwrap::after {
+    content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--color-text-soft); pointer-events: none; font-size: var(--text-sm);
+  }
+  .selnote { font-size: var(--text-xs); color: var(--color-text-soft); }
+
+  /* ── Recomendaciones sugeridas ──────────────────────── */
+  .sugs h3 { font-size: var(--text-base); margin-bottom: 4px; }
+  .sugs .hint { font-size: var(--text-xs); color: var(--color-text-soft); margin-bottom: 12px; }
+  .sugcard {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    padding: 16px; margin-bottom: 12px; transition: all 0.15s ease;
+  }
+  .sugcard:hover { box-shadow: var(--shadow-md); }
+  .sugcard.sel { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); background: #fbfdfc; }
+  .sugcard .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .sugcard h4 { font-size: var(--text-base); font-weight: 600; }
+  .tipo {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--color-text-soft); background: #eef1f6; border-radius: var(--radius-sm);
+    padding: 3px 8px; white-space: nowrap;
+  }
+  .sugcard p { font-size: var(--text-sm); color: var(--color-text-muted); margin: 6px 0 10px; }
+  .datos { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--text-xs); color: var(--color-text-soft); margin-bottom: 12px; }
+  .datos b { color: var(--color-text-muted); font-weight: 600; }
+  .btn-elegir {
+    font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600;
+    color: var(--color-primary); background: var(--color-primary-soft);
+    border: 1px solid #c5ded7; border-radius: var(--radius-md);
+    padding: 8px 16px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .btn-elegir:hover { background: var(--color-primary); color: #fff; }
+  .sugcard.sel .btn-elegir { background: var(--color-primary); color: #fff; }
+  .apoyo { font-size: var(--text-xs); color: var(--color-pin); margin-top: 8px; }
+
+  .toast {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--color-primary); color: #fff; font-size: var(--text-sm); font-weight: 600;
+    padding: 10px 20px; border-radius: var(--radius-full); box-shadow: var(--shadow-lg);
+    opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 9997;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px; background: rgba(0,0,0,0.72); color: #fff;
+    padding: 8px 12px; border-radius: 8px; opacity: 0.4; transition: opacity 0.2s;
+    display: flex; gap: 10px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-size: 12px; background: rgba(255,255,255,0.12); color: #fff;
+    border: 1px solid rgba(255,255,255,0.25); border-radius: 5px; padding: 2px 8px; cursor: pointer;
+  }
+  #sketch-tools button.on { background: #fff; color: #000; }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 006 · Selector de causa probable (S-07) · rebanada de la pantalla del evento</span>
+  <button class="variant-tab" onclick="showVariant('a', this)">A: Chips de causa</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Desplegable</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Chips + otras causas</button>
+  <button class="variant-tab active" onclick="showVariant('d', this)">D: Chips (marcada + sugerida) ★</button>
+</div>
+
+<div class="wrap">
+  <p class="q"><strong>Pregunta S-07:</strong> ¿Cómo marca el funcionario la <strong>causa probable</strong> del casi-accidente para que las recomendaciones sugeridas sean lógicas (D-11)? Ejemplo guía: si la causa es el semáforo, las sugerencias son temporizador / fuente de energía / semáforo peatonal — nunca "mejorar el separador vial". La causa sugerida por el sistema viene marcada como referencia; el funcionario la confirma o cambia tras ver el video.</p>
+
+  <!-- Encabezado común del evento (rebanada de la pantalla dedicada validada en 004) -->
+  <div class="evhead">
+    <div class="crumb" onclick="toast('← Volvería al tablero')">← Tablero de prioridades</div>
+    <h1>Carrera 56 - Calle 9</h1>
+    <div class="evmeta">
+      <span class="meta pet">PET 0,4 s</span>
+      <span class="meta">Motociclista</span>
+      <span class="meta">Franja crítica 14:00–18:00</span>
+      <span class="meta">CLIP DE DEMOSTRACIÓN — no corresponde al evento real</span>
+      <span class="pill-sim">Datos simulados</span>
+    </div>
+  </div>
+
+  <!-- ══════════ VARIANT A: chips ══════════ -->
+  <div id="variant-a" class="variant" style="display:none">
+    <div class="zona">
+      <h2>¿Qué provocó el casi-accidente?</h2>
+      <p class="hint">Marca la causa probable tras ver el video — las recomendaciones se ajustan a ella. El sistema sugiere <strong>Semáforo</strong> según el patrón del evento.</p>
+      <div class="causas" id="causasA">
+        <button class="cchip on sugerida" data-causa="semaforo" onclick="pickCausa('A', this)">Semáforo <span class="n">· sugerida</span></button>
+        <button class="cchip" data-causa="senalizacion" onclick="pickCausa('A', this)">Señalización <span class="n">2</span></button>
+        <button class="cchip" data-causa="via" onclick="pickCausa('A', this)">Estado de la vía <span class="n">1</span></button>
+        <button class="cchip" data-causa="velocidad" onclick="pickCausa('A', this)">Velocidad <span class="n">1</span></button>
+        <button class="cchip" data-causa="iluminacion" onclick="pickCausa('A', this)">Iluminación <span class="n">1</span></button>
+        <button class="cchip" data-causa="separador" onclick="pickCausa('A', this)">Separador vial <span class="n">1</span></button>
+      </div>
+    </div>
+    <div class="sugs">
+      <h3>Recomendaciones sugeridas</h3>
+      <p class="hint" id="hintA">Causa: Semáforo (sugerida por el sistema) · 3 recomendaciones en el catálogo</p>
+      <div id="cardsA"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ VARIANT B: desplegable ══════════ -->
+  <div id="variant-b" class="variant" style="display:none">
+    <div class="zona">
+      <h2>¿Qué provocó el casi-accidente?</h2>
+      <p class="hint">Elige la causa probable de la lista — las recomendaciones se ajustan a ella. El sistema sugiere <strong>Semáforo</strong> según el patrón del evento.</p>
+      <div class="selrow">
+        <div class="selwrap">
+          <select class="causa" id="selB" onchange="pickCausaSelect('B', this.value)">
+            <option value="semaforo" selected>Semáforo — sugerida por el sistema</option>
+            <option value="senalizacion">Señalización (2 recomendaciones)</option>
+            <option value="via">Estado de la vía (1)</option>
+            <option value="velocidad">Velocidad (1)</option>
+            <option value="iluminacion">Iluminación (1)</option>
+            <option value="separador">Separador vial (1)</option>
+          </select>
+        </div>
+        <span class="selnote">Ocupa menos espacio; el cambio de causa queda en un solo control.</span>
+      </div>
+    </div>
+    <div class="sugs">
+      <h3>Recomendaciones sugeridas</h3>
+      <p class="hint" id="hintB">Causa: Semáforo (sugerida por el sistema) · 3 recomendaciones en el catálogo</p>
+      <div id="cardsB"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ VARIANT C: chips + otras causas ══════════ -->
+  <div id="variant-c" class="variant" style="display:none">
+    <div class="zona">
+      <h2>¿Qué provocó el casi-accidente?</h2>
+      <p class="hint">Las causas más frecuentes quedan a la vista; el resto se despliega. El sistema sugiere <strong>Semáforo</strong> según el patrón del evento.</p>
+      <div class="causas" id="causasC">
+        <button class="cchip on sugerida" data-causa="semaforo" onclick="pickCausa('C', this)">Semáforo <span class="n">· sugerida</span></button>
+        <button class="cchip" data-causa="senalizacion" onclick="pickCausa('C', this)">Señalización <span class="n">2</span></button>
+        <button class="cchip" data-causa="via" onclick="pickCausa('C', this)">Estado de la vía <span class="n">1</span></button>
+        <button class="expander" id="expC" onclick="toggleExpander()"><span class="chev">▶</span> Otras causas (3)</button>
+        <span class="cchip" data-causa="velocidad" style="display:none" onclick="pickCausa('C', this)">Velocidad <span class="n">1</span></button>
+        <span class="cchip" data-causa="iluminacion" style="display:none" onclick="pickCausa('C', this)">Iluminación <span class="n">1</span></button>
+        <span class="cchip" data-causa="separador" style="display:none" onclick="pickCausa('C', this)">Separador vial <span class="n">1</span></button>
+      </div>
+    </div>
+    <div class="sugs">
+      <h3>Recomendaciones sugeridas</h3>
+      <p class="hint" id="hintC">Causa: Semáforo (sugerida por el sistema) · 3 recomendaciones en el catálogo</p>
+      <div id="cardsC"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ VARIANT D: chips corregido (un solo resaltado) ══════════ -->
+  <div id="variant-d" class="variant">
+    <div class="zona">
+      <h2>¿Qué provocó el casi-accidente?</h2>
+      <p class="hint">La causa sugerida por el sistema llega <strong>resaltada y con la palabra "Sugerida"</strong> sobre ella. Si marcas otra causa, el resaltado pasa a tu elección y la referencia queda en la nota inferior.</p>
+      <div class="causas" id="causasD">
+        <button class="cchip on" data-causa="semaforo" onclick="pickD(this)">Semáforo <span class="tag-sug-on">Sugerida</span></button>
+        <button class="cchip" data-causa="senalizacion" onclick="pickD(this)">Señalización</button>
+        <button class="cchip" data-causa="via" onclick="pickD(this)">Estado de la vía</button>
+        <button class="cchip" data-causa="velocidad" onclick="pickD(this)">Velocidad</button>
+        <button class="cchip" data-causa="iluminacion" onclick="pickD(this)">Iluminación</button>
+        <button class="cchip" data-causa="separador" onclick="pickD(this)">Separador vial</button>
+      </div>
+      <p class="nota-sug" id="notaD">El sistema sugirió <b>Semáforo</b> según el patrón del evento — ya está marcada.</p>
+    </div>
+    <div class="sugs">
+      <h3>Recomendaciones sugeridas</h3>
+      <p class="hint" id="hintD">Causa: Semáforo · 3 recomendaciones en el catálogo</p>
+      <div id="cardsD"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Decisión registrada ✓</div>
+
+<div id="sketch-tools">
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: default</option>
+  </select>
+  <button onclick="vw(this,375)">📱</button>
+  <button onclick="vw(this,768)">📲</button>
+  <button onclick="vw(this,0)" class="on">🖥️</button>
+</div>
+
+<script>
+var CATALOGO = {
+  semaforo: {
+    nombre: "Semáforo",
+    items: [
+      { t: "Mejorar el temporizador del semáforo", tipo: "Operación", desc: "Ajustar los tiempos de fase semafórica en la intersección para reducir los conflictos entre movimientos en la franja crítica.", resp: "Secretaría de Movilidad", plazo: "Corto (semanas)", prereq: "Estudio de tiempos de fase", apoyo: false },
+      { t: "Mejorar la fuente de energía del semáforo", tipo: "Infraestructura", desc: "Dotar el semáforo de respaldo de energía para que los bajones de tensión no lo dejen fuera de servicio.", resp: "Secretaría de Movilidad", plazo: "Medio (1–2 meses)", prereq: "Diagnóstico eléctrico del punto", apoyo: false },
+      { t: "Poner un semáforo peatonal", tipo: "Infraestructura", desc: "Instalar semaforización peatonal en el cruce para ordenar el cruce de peatones frente a los vehículos.", resp: "Secretaría de Movilidad", plazo: "Largo (3–6 meses)", prereq: "Estudio de peatones y aprobación presupuestal", apoyo: false }
+    ]
+  },
+  senalizacion: {
+    nombre: "Señalización",
+    items: [
+      { t: "Renovar la señalización vertical y horizontal", tipo: "Infraestructura", desc: "Restituir marcas sobre el pavimento y señales desgastadas que orientan la prioridad en la intersección.", resp: "Secretaría de Movilidad", plazo: "Corto (semanas)", prereq: "Ninguno", apoyo: false },
+      { t: "Instalar señal de precaución por cruce de motociclistas", tipo: "Señalización", desc: "Señal vertical de advertencia del cruce frecuente de motociclistas en el segmento.", resp: "Secretaría de Movilidad", plazo: "Corto (semanas)", prereq: "Ninguno", apoyo: false }
+    ]
+  },
+  via: {
+    nombre: "Estado de la vía",
+    items: [
+      { t: "Reparar el hueco en el carril de circulación", tipo: "Infraestructura", desc: "Bacheo del sector donde los motociclistas realizan maniobras evasivas.", resp: "Secretaría de Infraestructura", plazo: "Medio (1–2 meses)", prereq: "Inspección técnica del pavimento", apoyo: true }
+    ]
+  },
+  velocidad: {
+    nombre: "Velocidad",
+    items: [
+      { t: "Ajustar el límite de velocidad del segmento", tipo: "Operación", desc: "Revisar y ajustar el límite de velocidad vigente en el tramo según el estudio de operación.", resp: "Secretaría de Movilidad", plazo: "Medio (1–2 meses)", prereq: "Estudio de velocidades", apoyo: false }
+    ]
+  },
+  iluminacion: {
+    nombre: "Iluminación",
+    items: [
+      { t: "Mejorar la iluminación nocturna del cruce", tipo: "Infraestructura", desc: "Ampliar el nivel de iluminación de la intersección en la franja nocturna.", resp: "Empresa de energía + Secretaría", plazo: "Medio (1–2 meses)", prereq: "Levantamiento de luminarias existentes", apoyo: true }
+    ]
+  },
+  separador: {
+    nombre: "Separador vial",
+    items: [
+      { t: "Completar el separador entre carriles", tipo: "Infraestructura", desc: "Extender el separador vial para ordenar los movimientos de giro en la intersección.", resp: "Secretaría de Infraestructura", plazo: "Largo (3–6 meses)", prereq: "Diseño vial y presupuesto", apoyo: true }
+    ]
+  }
+};
+
+function card(item, key) {
+  return '<div class="sugcard" data-key="' + key + '">' +
+    '<div class="top"><h4>' + item.t + '</h4><span class="tipo">' + item.tipo + '</span></div>' +
+    '<p>' + item.desc + '</p>' +
+    '<div class="datos"><span><b>Responsable típico:</b> ' + item.resp + '</span><span><b>Plazo típico:</b> ' + item.plazo + '</span><span><b>Prerrequisitos:</b> ' + item.prereq + '</span></div>' +
+    (item.apoyo ? '<div class="apoyo">Requiere apoyo externo — se registra nombre/cargo/institución al decidir.</div>' : '') +
+    '<button class="btn-elegir" onclick="elegir(this)">Elegir esta recomendación</button>' +
+    '</div>';
+}
+
+function renderCards(variant, causaKey, sugerida) {
+  var c = CATALOGO[causaKey];
+  var html = c.items.map(function(i){ return card(i, causaKey); }).join('');
+  document.getElementById('cards' + variant).innerHTML = html;
+  var label = c.nombre + (sugerida ? ' (sugerida por el sistema)' : '') + ' · ' + c.items.length +
+    (c.items.length === 1 ? ' recomendación en el catálogo' : ' recomendaciones en el catálogo');
+  document.getElementById('hint' + variant).textContent = 'Causa: ' + label;
+}
+
+renderCards('A', 'semaforo', true);
+renderCards('B', 'semaforo', true);
+renderCards('C', 'semaforo', true);
+renderCards('D', 'semaforo', false);
+
+var D_SUGERIDA = 'semaforo';
+function pickD(btn) {
+  var zona = document.getElementById('causasD');
+  zona.querySelectorAll('.cchip').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  var tag = zona.querySelector('.tag-sug-on');
+  if (tag) tag.style.display = (btn.dataset.causa === D_SUGERIDA) ? '' : 'none';
+  var nota = document.getElementById('notaD');
+  if (btn.dataset.causa === D_SUGERIDA) {
+    nota.innerHTML = 'El sistema sugiere <b>Semáforo</b> según el patrón del evento — ya está marcada.';
+  } else {
+    nota.innerHTML = 'Marcaste <b>' + CATALOGO[btn.dataset.causa].nombre + '</b>. El sistema había sugerido <b>Semáforo</b> — queda como referencia en el registro de la decisión.';
+  }
+  renderCards('D', btn.dataset.causa, false);
+}
+
+function pickCausa(variant, btn) {
+  var zona = document.getElementById('causas' + variant);
+  zona.querySelectorAll('.cchip').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  renderCards(variant, btn.dataset.causa, btn.classList.contains('sugerida'));
+}
+
+function pickCausaSelect(variant, key) {
+  renderCards(variant, key, key === 'semaforo');
+}
+
+function toggleExpander() {
+  var exp = document.getElementById('expC');
+  exp.classList.toggle('open');
+  var abierto = exp.classList.contains('open');
+  exp.innerHTML = (abierto ? '<span class="chev">▶</span> Menos causas' : '<span class="chev">▶</span> Otras causas (3)');
+  document.querySelectorAll('#causasC .cchip[style*="none"], #causasC span.cchip').forEach(function(b){
+    if (b.textContent.indexOf('sugerida') === -1 && b.textContent.indexOf('Señalización') === -1 && b.textContent.indexOf('Estado de la vía') === -1)
+      b.style.display = abierto ? '' : 'none';
+  });
+}
+
+function elegir(btn) {
+  var cardEl = btn.closest('.sugcard');
+  cardEl.parentElement.querySelectorAll('.sugcard').forEach(function(c){ c.classList.remove('sel'); });
+  cardEl.classList.add('sel');
+  btn.textContent = 'Elegida ✓ — continúa abajo con el registro de la decisión';
+  toast('Recomendación elegida — el formulario NO llega prellenado (D-10)');
+}
+
+var toastTimer;
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(v => v.style.display = 'none');
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('variant-' + id).style.display = 'block';
+  btn.classList.add('active');
+}
+function vw(btn, w) {
+  document.querySelectorAll('#sketch-tools button').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  document.querySelectorAll('.wrap').forEach(function(wr){ wr.style.maxWidth = w ? w + 'px' : '880px'; });
+}
+</script>
+</body>
+</html>

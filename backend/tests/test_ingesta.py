@@ -1,6 +1,8 @@
 """Pruebas del ciclo de ingesta: purgar/recargar todo-o-nada, registro y CLI (D-11, D-13, D-14)."""
 from __future__ import annotations
 
+import io
+import sys
 from collections.abc import Iterator
 
 import pytest
@@ -17,32 +19,6 @@ def cliente_con_datos(cliente: TestClient) -> TestClient:
     respuesta = cliente.post("/api/admin/ingesta")
     assert respuesta.status_code == 201
     return cliente
-
-
-@pytest.fixture
-def sesion_datos(sesion_prueba) -> Iterator:
-    """Sesión con eventos reales sembrados a propósito (es_simulado=FALSE)."""
-    from datetime import datetime
-
-    from app.models import ActorVial, Interseccion
-
-    inter = Interseccion(nombre="Intersección de prueba")
-    actor = ActorVial(nombre="Actor de prueba", peso_relativo=1.0)
-    sesion_prueba.add_all([inter, actor])
-    sesion_prueba.flush()
-    sesion_prueba.add(
-        EventoNearness(
-            interseccion_id=inter.id,
-            fecha_hora=datetime(2026, 3, 1, 8, 0, 0),
-            pet_segundos=2.5,
-            actor_principal_id=actor.id,
-            es_simulado=False,  # dato "real": debe sobrevivir a la purga (D-11)
-            video_url=None,
-            fuente="api_cgm",
-        )
-    )
-    sesion_prueba.commit()
-    return sesion_prueba
 
 
 # ------------------------------------------------------------------ API (D-14)
@@ -89,6 +65,69 @@ def test_purgar_borra_solo_simulados_y_recarga(cliente_con_datos: TestClient, se
     estado_recarga = recarga.json()
     assert estado_recarga["total_eventos"] == estado_antes["total_eventos"]
     assert estado_recarga["es_simulado"] is True
+
+
+def test_purgar_preserva_registro_y_agregados_de_fuente_real(
+    cliente_con_datos: TestClient, sesion_prueba
+) -> None:
+    """WR-02: la purga NO toca el registro de ingesta (D-20) ni los agregados
+    (línea base de Fase 4) de una fuente real — solo borra lo simulado."""
+    from datetime import date
+
+    from app.models import ActorVial, AgregadoActor, Interseccion, PeriodoAgregado
+
+    inter = Interseccion(nombre="Intersección real WR-02")
+    sesion_prueba.add(inter)
+    sesion_prueba.flush()
+    periodo_real = PeriodoAgregado(
+        interseccion_id=inter.id,
+        etiqueta="Ventana real",
+        fecha_inicio=date(2026, 6, 11),
+        fecha_fin=date(2026, 7, 10),
+        total_near_misses=42,
+        es_promedio=False,
+        fuente="api_cgm",
+    )
+    sesion_prueba.add(periodo_real)
+    sesion_prueba.flush()
+    actor = sesion_prueba.scalar(select(ActorVial).order_by(ActorVial.id))
+    sesion_prueba.add(
+        AgregadoActor(
+            periodo_id=periodo_real.id,
+            actor_id=actor.id,
+            volumen=100,
+            velocidad_kmh=30.0,
+            ttc_segundos=2.5,
+            peso_relativo=1.0,
+        )
+    )
+    sesion_prueba.add(
+        RegistroIngesta(
+            fuente="api_cgm", proveedor="ProveedorReal", total_eventos=7, exito=True
+        )
+    )
+    sesion_prueba.commit()
+
+    purga = cliente_con_datos.delete("/api/admin/ingesta")
+    assert purga.status_code == 200
+
+    # El registro, el periodo y el agregado de la fuente real sobreviven.
+    assert (
+        sesion_prueba.scalar(
+            select(PeriodoAgregado).where(PeriodoAgregado.fuente == "api_cgm")
+        )
+        is not None
+    )
+    assert sesion_prueba.scalar(select(AgregadoActor)) is not None
+    registros_reales = sesion_prueba.scalars(
+        select(RegistroIngesta).where(RegistroIngesta.fuente == "api_cgm")
+    ).all()
+    assert len(registros_reales) == 1
+    # El registro de la fuente simulada sí se borra.
+    registros_simulados = sesion_prueba.scalars(
+        select(RegistroIngesta).where(RegistroIngesta.fuente == "simulado")
+    ).all()
+    assert registros_simulados == []
 
 
 def test_cargar_dos_veces_responde_409_con_sugerencia(cliente_con_datos: TestClient) -> None:
@@ -148,6 +187,49 @@ def test_cli_ejecuta_cargar_purgar_recargar(tmp_path, monkeypatch, capsys) -> No
     assert SessionCli().scalar(select(func.count(EventoNearness.id))) == total_cargado
     salida_final = capsys.readouterr().out.lower()
     assert "eventos en la base" in salida_final
+
+
+def test_cli_resumen_unicode_en_stream_cp1252(tmp_path, monkeypatch) -> None:
+    """G-01-12: el resumen (→ U+2192, · U+00B7) se emite completo en cp1252.
+
+    Antes del arreglo, imprimir la flecha sobre un stream cp1252 estricto
+    lanzaba UnicodeEncodeError dentro de main() y el CLI salía en 1.
+    """
+    from app import db as db_module
+    from app.cli_ingesta import main as cli_main
+
+    ruta_bd = tmp_path / "cli_cp1252.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{ruta_bd.as_posix()}")
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    engine_cli = create_engine(
+        f"sqlite:///{ruta_bd.as_posix()}", connect_args={"check_same_thread": False}
+    )
+    SessionCli = sessionmaker(bind=engine_cli, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(db_module, "engine", engine_cli)
+    monkeypatch.setattr(db_module, "SessionLocal", SessionCli)
+
+    from app.db import Base
+
+    Base.metadata.create_all(engine_cli)
+
+    # Streams estrictos cp1252 (consola Windows sin PYTHONIOENCODING=utf-8).
+    # El CLI debe reconfigurarlos a UTF-8 — tras el print, la lectura del
+    # búfer decodifica como UTF-8 y contiene el resumen completo.
+    salida = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    errores = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", salida)
+    monkeypatch.setattr(sys, "stderr", errores)
+
+    # BD vacía: purgar es rápido y basta para ejercitar el resumen.
+    assert cli_main(["purgar"]) == 0
+
+    salida.flush()
+    salida.seek(0)
+    texto = salida.read()  # decodifica como UTF-8 (reconfigure del CLI)
+    assert "eventos en la base" in texto.lower()
 
 
 def test_cli_operacion_invalida_devuelve_codigo_2(tmp_path, monkeypatch, capsys) -> None:

@@ -1,25 +1,54 @@
 /*
- * Paleta institucional de Cali Previene junto a Bootstrap 5 (D-19).
- * Fuente visual: sketch del PMV (referencia visual/lingüística, no su código).
- *   --tinta:  #0F2340 (azul institucional)
- *   --fondo:  #F3F6FA
- *   Semáforo de severidad: rojo #C7402F · ámbar #B9791A · verde azulado #146356
- * Accesibilidad básica: foco visible en todos los controles, contraste AA.
+ * Tema de Cali Previene (D-19 + sketch-findings-movial/sources/themes/default.css).
+ * Fuente visual: sketches HTML validados con la usuaria (2026-11-18).
+ *   Fondo #F4F6F9 · tinta institucional #0F2340 · teal de acción #146356
+ *   Semáforo de severidad: crítico #C7402F · alto #C2571A · moderado #9A7B0A
+ *   Fijar (estrella activa) #B9791A — token renombrado para que el nombre no
+ *   arrastre un color de severidad equivocado (hallazgo LOW de revisión).
+ * Accesibilidad: foco visible #1A73E8 en todos los controles, contraste AA.
+ * NOTA: los valores de spacing/tipografía de los sketches están BLOQUEADOS —
+ * no "corregirlos" a una escala.
  */
 :root {
   --cp-tinta: #0f2340;
-  --cp-fondo: #f3f6fa;
-  --cp-rojo: #c7402f;
-  --cp-amber: #b9791a;
+  --cp-texto-secundario: #445069;
+  --cp-texto-suave: #7a869e;
+  --cp-fondo: #f4f6f9;
+  --cp-superficie: #ffffff;
+  --cp-borde: #dfe5ee;
   --cp-teal: #146356;
-  --cp-rojo-fondo: #fbeae7;
-  --cp-amber-fondo: #faf1e2;
-  --cp-teal-fondo: #e6f1ef;
+  --cp-teal-fondo: #e4f2ee;
   --cp-foco: #1a73e8;
+
+  /* Semáforo de severidad (siempre texto + punto, nunca solo color). */
+  --cp-critico: #c7402f;
+  --cp-critico-fondo: #fbeae7;
+  --cp-alto: #c2571a;
+  --cp-alto-fondo: #fbeee2;
+  --cp-moderado: #9a7b0a;
+  --cp-moderado-fondo: #faf3d9;
+  --cp-fijar: #b9791a;
+
+  /* Amarillo suave: chip de franja crítica y etiqueta DATOS SIMULADOS. */
+  --cp-aviso-fondo: #faf3d9;
+  --cp-aviso-borde: #ecd9a0;
+
+  /* Radios y sombras del tema de sketches. */
+  --cp-radio-sm: 6px;
+  --cp-radio-md: 10px;
+  --cp-radio-lg: 14px;
+  --cp-sombra-panel: 0 8px 28px rgba(15, 35, 64, 0.14);
+
+  /* Tipos: Inter (texto) · Space Grotesk (cifras titulares/títulos) ·
+     IBM Plex Mono (IDs y etiqueta del mes) — cargadas en index.html. */
+  --cp-font-texto: "Inter", system-ui, sans-serif;
+  --cp-font-display: "Space Grotesk", system-ui, sans-serif;
+  --cp-font-mono: "IBM Plex Mono", monospace;
 }
 
 body {
   background-color: var(--cp-fondo);
+  font-family: var(--cp-font-texto);
 }
 
 .navbar.bg-primary {
@@ -32,24 +61,287 @@ a:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 input:focus-visible,
+[tabindex]:focus-visible,
 .nav-link:focus-visible,
 .navbar-brand:focus-visible {
   outline: 3px solid var(--cp-foco);
   outline-offset: 2px;
 }
 
-/* Semáforo de severidad (utilizable desde la Fase 2 con "texto + color"). */
+/* ---------------------------------------------------------------- pills de severidad
+   Texto + punto de color (nunca solo color); padding/radio bloqueados por sketch. */
+.cp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.cp-punto::before {
+  content: "•";
+  font-size: 14px;
+  line-height: 1;
+}
+
+.cp-pill-critico {
+  background-color: var(--cp-critico-fondo);
+  color: var(--cp-critico);
+}
+
+.cp-pill-alto {
+  background-color: var(--cp-alto-fondo);
+  color: var(--cp-alto);
+}
+
+.cp-pill-moderado {
+  background-color: var(--cp-moderado-fondo);
+  color: var(--cp-moderado);
+}
+
+.cp-pill-simulado {
+  background-color: var(--cp-aviso-fondo);
+  border: 1px solid var(--cp-aviso-borde);
+  color: var(--cp-tinta);
+}
+
+/* Compatibilidad Fase 1 (usadas por pantallas previas). */
 .cp-severidad-alta {
-  background-color: var(--cp-rojo-fondo);
-  color: var(--cp-rojo);
+  background-color: var(--cp-critico-fondo);
+  color: var(--cp-critico);
 }
 
 .cp-severidad-media {
-  background-color: var(--cp-amber-fondo);
-  color: var(--cp-amber);
+  background-color: var(--cp-alto-fondo);
+  color: var(--cp-alto);
 }
 
 .cp-severidad-baja {
   background-color: var(--cp-teal-fondo);
   color: var(--cp-teal);
+}
+
+/* ---------------------------------------------------------------- selector de mes
+   D-09/UI-SPEC: siempre visible y destacado (borde teal 2 px, texto teal). */
+.cp-selector-mes {
+  border-color: var(--cp-teal) !important;
+  border-width: 2px;
+  color: var(--cp-teal) !important;
+  font-family: var(--cp-font-mono);
+  border-radius: var(--cp-radio-sm);
+}
+
+/* ---------------------------------------------------------------- tabla densa
+   Celdas 12px 14px (excepción bloqueada por sketch); encabezados 11px MAYÚSCULAS. */
+.cp-tabla thead th {
+  background-color: #fafbfd;
+  color: var(--cp-texto-suave);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--cp-borde);
+  padding: 12px 14px;
+}
+
+.cp-tabla tbody td {
+  padding: 12px 14px;
+  border-color: var(--cp-borde);
+}
+
+.cp-fila {
+  cursor: pointer;
+}
+
+.cp-fila:hover {
+  background-color: #f7f9fc;
+}
+
+.cp-celda-posicion {
+  font-family: var(--cp-font-mono);
+  color: var(--cp-texto-secundario);
+}
+
+/* Cifra titular (PET): 700 reservado a cifras titulares (sketch 001). */
+.cp-pet-titular {
+  font-family: var(--cp-font-display);
+  font-weight: 700;
+  font-size: 27px;
+  line-height: 1;
+  color: var(--cp-tinta);
+}
+
+td.cp-pet-titular,
+.cp-panel .cp-pet-titular {
+  font-size: 22px;
+}
+
+/* Flecha "Ver" con animación al pasar el cursor. */
+.cp-ver {
+  color: var(--cp-teal);
+  font-weight: 600;
+}
+
+.cp-fila:hover .cp-ver {
+  transform: translateX(2px);
+  transition: transform 0.15s ease;
+}
+
+/* Estrella de fijación (D-17/D-18): última columna, token propio. */
+.cp-estrella {
+  color: var(--cp-fijar);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.cp-estrella[aria-pressed="false"] {
+  color: var(--cp-texto-suave);
+}
+
+/* ---------------------------------------------------------------- panel de explicación
+   Modal centrado sobre máscara (sketch 002): máscara + blur, radio 14,
+   sombra del tema, animación de entrada. */
+.cp-mascara {
+  background-color: rgba(15, 35, 64, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.cp-panel {
+  width: min(680px, 94vw);
+  /* G-02-18 (UI-SPEC 221): el modal NO crece sin límite — max-height
+     obligatorio con overflow de seguridad en el contenido. */
+  max-height: 92vh;
+}
+
+.cp-panel-contenido {
+  /* G-02-18: red de seguridad de scroll — sin barra mientras el contenido
+     quepa; solo degrada con scroll en un viewport excepcionalmente bajo. */
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.cp-panel .cp-panel-contenido,
+.cp-panel-contenido {
+  border-radius: var(--cp-radio-lg);
+  box-shadow: var(--cp-sombra-panel);
+  animation: cp-panel-entrada 0.18s ease-out;
+}
+
+@keyframes cp-panel-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ENMIENDA G-02-16 (2026-11-20): el panel pasa a UNA columna en TODOS los
+   viewports — video centrado arriba y texto debajo (el espacio bajo el video
+   ya no queda desperdiciado). */
+.cp-panel-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.cp-panel-video {
+  min-width: 0;
+  /* Video centrado horizontalmente; su marco se acota para no inflar la
+     altura del panel (debe caber SIN scroll). */
+  display: flex;
+  justify-content: center;
+}
+
+.cp-panel-video > * {
+  width: min(100%, 280px);
+}
+
+.cp-video-marco {
+  position: relative;
+  border-radius: var(--cp-radio-md);
+  overflow: hidden;
+  border: 1px solid var(--cp-borde);
+}
+
+.cp-video-marco video {
+  width: 100%;
+  display: block;
+  background-color: #000;
+}
+
+.cp-video-marca {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background-color: rgba(15, 35, 64, 0.75);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.cp-video-ausente {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 140px;
+  border: 1px dashed var(--cp-borde);
+  border-radius: var(--cp-radio-md);
+  color: var(--cp-texto-secundario);
+  text-align: center;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.cp-panel-explicacion dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp-texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 8px;
+}
+
+.cp-panel-explicacion dd {
+  margin-bottom: 0;
+  color: var(--cp-tinta);
+}
+
+/* Móvil: KPIs 2×2 (grilla de IndicadoresMes) y tabla desplazable horizontal
+   (contenedor .table-responsive) — NUNCA tarjetas. El panel ya es de 1
+   columna en todos los viewports (G-02-16): no hay grid que colapsar. */
+@media (max-width: 639.98px) {
+  .cp-panel-grid {
+    gap: 10px;
+  }
+}
+
+/* ---------------------------------------------------------------- coach-mark
+   Aviso teal suave de primera visita (UI-SPEC paso 1). */
+.cp-coach {
+  background-color: var(--cp-teal-fondo);
+  border-color: var(--cp-teal) !important;
+  color: var(--cp-tinta);
+}
+
+.cp-coach .btn-primary {
+  background-color: var(--cp-teal);
+  border-color: var(--cp-teal);
+}
+
+/* Chip de franja crítica (D-11): amarillo suave con borde del tema. */
+[data-testid="franja-critica"] {
+  background-color: var(--cp-aviso-fondo);
+  border-color: var(--cp-aviso-borde) !important;
+  color: var(--cp-tinta);
 }

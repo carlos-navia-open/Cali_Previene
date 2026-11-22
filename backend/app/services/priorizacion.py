@@ -1,0 +1,435 @@
+"""Servicio de priorización: cascada PRIOR-01 calculada en el backend.
+
+La cascada (decisión de stack fijada: NUNCA lógica de priorización en el
+navegador) ordena cada prioridad — una prioridad es UN evento nearness
+concreto (D-01) — por:
+
+1. Actor prioritario primero ("Motocicleta" del catálogo real, D-16/D-17 del
+   piloto; el copy de UI sigue diciendo "motociclista", eso no cambia).
+2. PET ascendente (el casi-accidente más inminente primero).
+3. Recurrencia crítica descendente: críticos PET < 1 s de la MISMA
+   intersección dentro del periodo (desempate).
+4. ID ascendente: clave final de orden TOTAL para paginar sin repetir ni
+   saltar filas (contrato de `test_api.py:70-89`).
+
+Periodo (D-09): con `anio`/`mes` el ranking y la recurrencia se acotan al
+mes [primer día, primer día siguiente); sin ellos (opcionales) la ventana
+cubre TODOS los eventos y la cascada ordena sin acotar periodo — la UI
+siempre envía mes, este caso existe para pruebas y consumo directo (Round 2).
+
+Fallos de integridad: si el catálogo no trae el actor prioritario por su
+nombre EXACTO se lanza `ActorPrioritarioAusente` — la cascada NUNCA degrada
+a solo-PET en silencio (hallazgo HIGH de revisión).
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Callable
+
+from sqlalchemy import ColumnElement, ScalarSelect, case, func, select
+from sqlalchemy.orm import Session, aliased
+
+from app.models import ActorVial, EventoNearness, Interseccion
+from app.schemas.api import (
+    FranjaCriticaDTO,
+    IndicadoresDTO,
+    InterseccionCriticaDTO,
+    PaginaPrioridadesDTO,
+    PeriodoDTO,
+    PrioridadDTO,
+)
+
+# Nombre EXACTO del actor prioritario en el catálogo ActorVial: el dataset
+# CGM real trae "Motocicleta" (Idea/Context/Datos/datos-cgm-jun-ago-2026.json;
+# test de catálogos en test_api.py) — resolver "Motociclista" devolvería None
+# y degradaría la cascada en silencio.
+ACTOR_PRIORITARIO = "Motocicleta"
+
+# Umbral de evento crítico para la recurrencia (PET < 1 s, umbral propio de
+# la plataforma CGM; D-06).
+PET_CRITICO_SEGUNDOS = 1.0
+
+# Denominación institucional de la fuente (D-13): la BD guarda "simulado"
+# (providers/simulado_cgm.py); el DTO expone el nombre oficial de la
+# plataforma con su marca simulada. Una fuente no simulada se expone tal
+# cual, sin marca (hallazgo LOW de revisión — mapeo documentado).
+FUENTE_INSTITUCIONAL = "Plataforma central CGM Cali y analítica de tráfico"
+FUENTE_SIMULADA = f"{FUENTE_INSTITUCIONAL} (simulada)"
+
+# Limitaciones del piloto que acompañan la explicación (PRIOR-02, D-13).
+LIMITACIONES_PILOTO = (
+    "Datos de demostración generados a partir de agregados reales; "
+    "no sustituyen la operación de la plataforma."
+)
+
+# Nombres de mes en es-CO para el selector y la explicación (D-09/D-14).
+MESES_ES_CO = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+
+
+def banda_de(pet_segundos: float) -> str:
+    """Banda de severidad server-side (D-05/D-06): crítico < 1 s, alto
+    >= 1 y < 3 s, moderado >= 3 s con límite superior ABIERTO — un PET de
+    6,2 s también es moderado y ninguna fila queda sin clase (hallazgo de
+    revisión; el tooltip de UI se ajusta en 02-03)."""
+    if pet_segundos < 1.0:
+        return "critico"
+    if pet_segundos < 3.0:
+        return "alto"
+    return "moderado"
+
+
+def pet_con_coma(pet_segundos: float) -> str:
+    """PET con coma decimal y dos decimales (D-14): 0.74 → "0,74"."""
+    return f"{pet_segundos:.2f}".replace(".", ",")
+
+
+def periodo_etiqueta(anio: int, mes: int) -> str:
+    """Etiqueta del periodo en es-CO: (2026, 10) → "octubre 2026"."""
+    return f"{MESES_ES_CO[mes - 1]} {anio}"
+
+
+# D-10: franjas horarias del tablero — mañana 6–12 h, tarde 12–18 h,
+# noche 18–6 h (cruza medianoche). `func.extract` funciona en SQLite Y
+# PostgreSQL (ADR 0001); NUNCA func.strftime (solo SQLite).
+FRANJAS: dict[str, Callable[[ColumnElement[int]], ColumnElement[bool]]] = {
+    "manana": lambda h: (h >= 6) & (h < 12),
+    "tarde": lambda h: (h >= 12) & (h < 18),
+    "noche": lambda h: (h >= 18) | (h < 6),
+}
+
+# Rango horario contractual de cada franja para el chip (D-11): el backend
+# sirve la etiqueta completa; el frontend NO la arma con formato libre.
+RANGOS_FRANJA = {
+    "manana": "6–12 h",
+    "tarde": "12–18 h",
+    "noche": "18–6 h",
+}
+
+# Orden de desempate final de la franja crítica (documentado: críticos desc
+# → volumen total desc → mañana/tarde/noche).
+ORDEN_DESEMPATE_FRANJA = ("manana", "tarde", "noche")
+
+
+class ActorPrioritarioAusente(ValueError):
+    """El catálogo ActorVial no trae el actor prioritario 'Motocicleta'.
+
+    Fallo de integridad de catálogo: el router NO la captura — el 500 ruidoso
+    es intencional (patrón de `FuenteYaCargada` en services/ingesta.py).
+    """
+
+
+def rango_mes(anio: int, mes: int) -> tuple[datetime, datetime]:
+    """Rango semiestricto del mes: [primer día, primer día siguiente)."""
+    inicio = datetime(anio, mes, 1)
+    if mes == 12:
+        fin = datetime(anio + 1, 1, 1)
+    else:
+        fin = datetime(anio, mes + 1, 1)
+    return inicio, fin
+
+
+class ServicioPriorizacion:
+    """Consulta y ordena las prioridades del tablero con la cascada PRIOR-01."""
+
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def _id_actor_prioritario(self) -> int:
+        """Resuelve el ID por nombre EXACTO del catálogo; ausencia → error ruidoso."""
+        id_actor = self.session.scalar(
+            select(ActorVial.id).where(ActorVial.nombre == ACTOR_PRIORITARIO)
+        )
+        if id_actor is None:
+            raise ActorPrioritarioAusente(
+                f"El catálogo de actores viales no trae el actor prioritario "
+                f"'{ACTOR_PRIORITARIO}'. Verifique que la base de datos esté "
+                "correctamente enlazada y cargada."
+            )
+        return id_actor
+
+    def _recurrencia_critica(self, evento_ext, inicio: datetime | None, fin: datetime | None) -> ScalarSelect:
+        """Subconsulta correlacionada: críticos PET < 1 s de la intersección de la fila.
+
+        Con periodo, la ventana se acota al mes; sin periodo cubre todos los
+        eventos (semántica documentada en el docstring del módulo).
+        """
+        condiciones = [
+            EventoNearness.interseccion_id == evento_ext.interseccion_id,
+            EventoNearness.pet_segundos < PET_CRITICO_SEGUNDOS,
+        ]
+        if inicio is not None and fin is not None:
+            condiciones.append(EventoNearness.fecha_hora >= inicio)
+            condiciones.append(EventoNearness.fecha_hora < fin)
+        return (
+            select(func.count(EventoNearness.id))
+            .where(*condiciones)
+            .correlate(evento_ext)
+            .scalar_subquery()
+        )
+
+    def prioridades(
+        self,
+        anio: int | None = None,
+        mes: int | None = None,
+        interseccion_id: int | None = None,
+        actor_id: int | None = None,
+        franja: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> PaginaPrioridadesDTO:
+        """Lista paginada de prioridades ordenada por la cascada (PRIOR-01).
+
+        Los filtros (D-02) definen qué se ve; el orden interno SIEMPRE es la
+        cascada dentro del resultado filtrado.
+        """
+        id_prioritario = self._id_actor_prioritario()
+
+        inicio, fin = (None, None)
+        if anio is not None and mes is not None:
+            inicio, fin = rango_mes(anio, mes)
+
+        evento_ext = aliased(EventoNearness)
+        recurrencia = self._recurrencia_critica(evento_ext, inicio, fin)
+        es_prioritario = case(
+            (evento_ext.actor_principal_id == id_prioritario, 0), else_=1
+        )
+
+        consulta = select(evento_ext, recurrencia.label("recurrencia_critica"))
+        consulta = self._aplicar_filtros(
+            consulta, evento_ext, inicio, fin, interseccion_id, actor_id, franja
+        )
+        consulta = consulta.order_by(
+            es_prioritario.asc(),                      # 1) actor prioritario primero
+            evento_ext.pet_segundos.asc(),             # 2) PET ascendente
+            recurrencia.desc(),                        # 3) recurrencia crítica desc
+            evento_ext.id.asc(),                       # 4) orden total estable
+        )
+
+        conteo = select(func.count(evento_ext.id))
+        conteo = self._aplicar_filtros(
+            conteo, evento_ext, inicio, fin, interseccion_id, actor_id, franja
+        )
+        total = int(self.session.scalar(conteo) or 0)
+        filas = self.session.execute(consulta.offset(offset).limit(limit)).all()
+
+        periodo = periodo_etiqueta(anio, mes) if anio is not None and mes is not None else ""
+        prioridades = [
+            self._dto(
+                evento,
+                rank=offset + posicion + 1,
+                recurrencia_critica=int(recurrencia_valor or 0),
+                id_prioritario=id_prioritario,
+                periodo=periodo,
+            )
+            for posicion, (evento, recurrencia_valor) in enumerate(filas)
+        ]
+        return PaginaPrioridadesDTO(
+            total=total, offset=offset, limit=limit, prioridades=prioridades
+        )
+
+    def _aplicar_filtros(
+        self,
+        consulta,
+        evento_ext,
+        inicio: datetime | None,
+        fin: datetime | None,
+        interseccion_id: int | None,
+        actor_id: int | None,
+        franja: str | None,
+    ):
+        """Filtros compartidos por la lista y los indicadores (Pitfall 8):
+        mes semiabierto, intersección, actor (principal o secundario) y franja
+        horaria. Mismo conjunto filtrado para ambos endpoints (D-02/D-11)."""
+        if inicio is not None and fin is not None:
+            consulta = consulta.where(
+                evento_ext.fecha_hora >= inicio, evento_ext.fecha_hora < fin
+            )
+        if interseccion_id is not None:
+            consulta = consulta.where(evento_ext.interseccion_id == interseccion_id)
+        if actor_id is not None:
+            consulta = consulta.where(
+                (evento_ext.actor_principal_id == actor_id)
+                | (evento_ext.actor_secundario_id == actor_id)
+            )
+        if franja is not None:
+            hora = func.extract("hour", evento_ext.fecha_hora)
+            consulta = consulta.where(FRANJAS[franja](hora))
+        return consulta
+
+    def periodos(self) -> list[PeriodoDTO]:
+        """Meses con eventos, orden descendente (D-09/Pitfall 11): el frontend
+        inicializa el selector en el primero — el más reciente con datos."""
+        anio = func.extract("year", EventoNearness.fecha_hora)
+        mes = func.extract("month", EventoNearness.fecha_hora)
+        filas = self.session.execute(
+            select(anio, mes).distinct().order_by(anio.desc(), mes.desc())
+        ).all()
+        return [
+            PeriodoDTO(
+                anio=int(anio_valor),
+                mes=int(mes_valor),
+                etiqueta=periodo_etiqueta(int(anio_valor), int(mes_valor)),
+            )
+            for anio_valor, mes_valor in filas
+        ]
+
+    def indicadores(
+        self,
+        anio: int | None = None,
+        mes: int | None = None,
+        interseccion_id: int | None = None,
+        actor_id: int | None = None,
+        franja: str | None = None,
+    ) -> IndicadoresDTO:
+        """Los cuatro indicadores del mes (D-16) bajo los MISMOS filtros de la
+        lista (Pitfall 8). Sin datos → null, nunca un cero engañoso (D-12)."""
+        inicio, fin = (None, None)
+        if anio is not None and mes is not None:
+            inicio, fin = rango_mes(anio, mes)
+
+        def _conjunto_filtrado():
+            consulta = select(EventoNearness)
+            return self._aplicar_filtros(
+                consulta, EventoNearness, inicio, fin, interseccion_id, actor_id, franja
+            )
+
+        base = _conjunto_filtrado().subquery()
+        evento = aliased(EventoNearness, base)
+
+        total = int(self.session.scalar(select(func.count(evento.id))) or 0)
+        if total == 0:
+            # Periodo/filtro sin datos: medidas null, no ceros (D-12).
+            return IndicadoresDTO()
+
+        criticos = int(
+            self.session.scalar(
+                select(func.count(evento.id)).where(evento.pet_segundos < PET_CRITICO_SEGUNDOS)
+            )
+            or 0
+        )
+        pet_minimo = self.session.scalar(select(func.min(evento.pet_segundos)))
+
+        # Intersección más crítica: agrupar críticos por intersección,
+        # desempate cantidad desc → nombre asc (orden reproducible).
+        fila_critica = self.session.execute(
+            select(Interseccion.id, Interseccion.nombre, func.count(evento.id).label("criticos"))
+            .join(evento, evento.interseccion_id == Interseccion.id)
+            .where(evento.pet_segundos < PET_CRITICO_SEGUNDOS)
+            .group_by(Interseccion.id, Interseccion.nombre)
+            .order_by(func.count(evento.id).desc(), Interseccion.nombre.asc())
+            .limit(1)
+        ).first()
+
+        # Motociclista como principal O secundario (el evento "participa" el
+        # actor prioritario); id resuelto por el MISMO mecanismo del servicio,
+        # sin fallback silencioso (hallazgo de revisión).
+        id_moto = self._id_actor_prioritario()
+        con_moto = int(
+            self.session.scalar(
+                select(func.count(evento.id)).where(
+                    (evento.actor_principal_id == id_moto)
+                    | (evento.actor_secundario_id == id_moto)
+                )
+            )
+            or 0
+        )
+
+        return IndicadoresDTO(
+            eventos_criticos=criticos,
+            pet_minimo=float(pet_minimo) if pet_minimo is not None else None,
+            interseccion_mas_critica=(
+                InterseccionCriticaDTO(id=fila_critica[0], nombre=fila_critica[1], criticos=int(fila_critica[2]))
+                if fila_critica is not None
+                else None
+            ),
+            eventos_con_motociclista=con_moto,
+            franja_critica=self._franja_critica(inicio, fin, interseccion_id, actor_id, franja),
+        )
+
+    def _franja_critica(
+        self,
+        inicio: datetime | None,
+        fin: datetime | None,
+        interseccion_id: int | None,
+        actor_id: int | None,
+        franja: str | None,
+    ) -> FranjaCriticaDTO | None:
+        """Franja con más críticos (D-11): desempate críticos desc → volumen
+        total desc → orden fijo mañana/tarde/noche. Si ya hay filtro de franja
+        activo, la franja crítica se calcula sobre el resto del día (sin
+        auto-referenciarse)."""
+        conteos: dict[str, tuple[int, int]] = {}
+        for nombre_franja, condicion in FRANJAS.items():
+            consulta = select(EventoNearness)
+            consulta = self._aplicar_filtros(
+                consulta, EventoNearness, inicio, fin, interseccion_id, actor_id, None
+            )
+            hora = func.extract("hour", EventoNearness.fecha_hora)
+            consulta = consulta.where(condicion(hora))
+            total_franja = int(self.session.scalar(select(func.count()).select_from(consulta.subquery())) or 0)
+            criticos_franja = int(
+                self.session.scalar(
+                    select(func.count()).select_from(
+                        consulta.where(EventoNearness.pet_segundos < PET_CRITICO_SEGUNDOS).subquery()
+                    )
+                )
+                or 0
+            )
+            if total_franja > 0:
+                conteos[nombre_franja] = (criticos_franja, total_franja)
+
+        if not conteos:
+            return None
+        if franja is not None and franja in conteos:
+            del conteos[franja]
+            if not conteos:
+                # Solo hay datos en la franja ya filtrada: sin franja crítica
+                # alternativa que mostrar.
+                return None
+
+        mejor = max(
+            conteos.items(),
+            key=lambda item: (item[1][0], item[1][1], -ORDEN_DESEMPATE_FRANJA.index(item[0])),
+        )
+        return FranjaCriticaDTO(franja=mejor[0], rango=RANGOS_FRANJA[mejor[0]])
+
+    def _dto(
+        self,
+        evento: EventoNearness,
+        rank: int,
+        recurrencia_critica: int,
+        id_prioritario: int,
+        periodo: str,
+    ) -> PrioridadDTO:
+        """Fila del tablero con su explicación auditable (PRIOR-02, D-13).
+
+        ENMIENDA D-13 2026-11-20 (G-02-16, UAT): el criterio es la mini-frase
+        contractual corta "Prioritario: {actor} · PET {pet} s" — la
+        recurrencia se muestra como número aparte en el panel y el periodo ya
+        está en la fila; fuente y limitaciones siguen en el DTO para el aviso
+        único al pie del tablero (sin pérdida de auditabilidad).
+        """
+        es_prioritario = evento.actor_principal_id == id_prioritario
+        actor_texto = "motociclista" if es_prioritario else "otro actor vial"
+        criterio = f"Prioritario: {actor_texto} · PET {pet_con_coma(evento.pet_segundos)} s"
+        return PrioridadDTO(
+            id=evento.id,
+            rank=rank,
+            pet_segundos=evento.pet_segundos,
+            banda=banda_de(evento.pet_segundos),
+            interseccion_id=evento.interseccion_id,
+            actor_principal_id=evento.actor_principal_id,
+            actor_secundario_id=evento.actor_secundario_id,
+            es_actor_prioritario=es_prioritario,
+            recurrencia_critica=recurrencia_critica,
+            fecha_hora=evento.fecha_hora,
+            es_simulado=evento.es_simulado,
+            video_url=evento.video_url,
+            fuente=FUENTE_SIMULADA if evento.es_simulado else evento.fuente,
+            periodo=periodo,
+            criterio=criterio,
+            limitaciones=LIMITACIONES_PILOTO if evento.es_simulado else "",
+        )

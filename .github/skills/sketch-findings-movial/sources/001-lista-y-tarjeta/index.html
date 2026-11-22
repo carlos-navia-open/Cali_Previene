@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 001 · Lista y tarjeta — Tablero de prioridades · Cali Previene</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;}
+  button,select,input{font-family:inherit;}
+  button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px;}
+
+  /* ===== Navegación de variantes ===== */
+  #variant-nav{position:fixed;top:0;left:0;right:0;z-index:9998;background:var(--color-text);display:flex;gap:8px;align-items:center;padding:8px 16px;box-shadow:var(--shadow-md);}
+  #variant-nav .vtitle{font-family:var(--font-mono);font-size:11px;color:#9fb2cc;margin-right:8px;white-space:nowrap;}
+  #variant-nav button{border:none;background:rgba(255,255,255,.08);color:#cbd8ea;padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s ease;}
+  #variant-nav button.active{background:#fff;color:var(--color-text);}
+  #variant-nav button:not(.active):hover{color:#fff;background:rgba(255,255,255,.16);}
+
+  .page{max-width:1180px;margin:0 auto;padding:64px 24px 90px;transition:max-width .25s ease;}
+
+  /* ===== Controles de demo ===== */
+  .demo-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-bottom:10px;}
+  .demo-strip .dlabel{font-family:var(--font-mono);font-size:10.5px;color:var(--color-text-soft);margin-right:auto;}
+  .demo-strip button{border:1px dashed var(--color-border);background:transparent;color:var(--color-text-muted);font-size:11.5px;padding:5px 10px;border-radius:var(--radius-full);cursor:pointer;transition:all .15s ease;}
+  .demo-strip button:hover{border-color:var(--color-primary);color:var(--color-primary);}
+  .demo-strip button.on{border-style:solid;background:var(--color-primary-soft);border-color:var(--color-primary);color:var(--color-primary);}
+
+  /* ===== Encabezado del tablero ===== */
+  .board-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px;}
+  .board-head h1{font-family:var(--font-display);font-size:21px;font-weight:600;margin:0;}
+  .board-head .sub{font-size:13px;color:var(--color-text-muted);margin-top:3px;}
+  .mes-wrap{display:flex;align-items:center;gap:8px;}
+  .mes-wrap label{font-size:12px;color:var(--color-text-muted);font-weight:600;}
+  select.mes{border:2px solid var(--color-primary);background:var(--color-surface);border-radius:var(--radius-md);padding:9px 12px;font-size:14px;font-weight:600;color:var(--color-primary);cursor:pointer;box-shadow:var(--shadow-sm);}
+
+  .franja-strip{display:inline-flex;align-items:center;gap:8px;background:var(--color-accent-soft);color:var(--color-accent);border:1px solid #ecd9a0;border-radius:var(--radius-md);padding:8px 14px;font-size:13px;font-weight:600;margin-bottom:16px;}
+  .franja-strip .clock{font-size:15px;line-height:1;}
+
+  /* ===== Filtros ===== */
+  .filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px;}
+  .filterbar label{font-size:12px;color:var(--color-text-muted);margin-right:2px;}
+  .filterbar select{border:1px solid var(--color-border);background:var(--color-surface);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;color:var(--color-text);cursor:pointer;}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-muted);cursor:pointer;border:1px solid var(--color-border);background:var(--color-surface);padding:8px 12px;border-radius:var(--radius-sm);transition:all .15s ease;}
+  .chk:hover{border-color:var(--color-primary);}
+  .chk input{accent-color:var(--color-primary);cursor:pointer;}
+  .chk .count{font-family:var(--font-mono);font-size:11px;color:var(--color-pin);font-weight:600;}
+
+  /* Placeholder de KPIs (se decide en sketch 003) */
+  .kpi-placeholder{border:2px dashed var(--color-border);border-radius:var(--radius-md);padding:14px 18px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .kpi-placeholder .kp-text{font-size:12.5px;color:var(--color-text-soft);}
+  .kpi-placeholder .kp-text b{color:var(--color-text-muted);font-weight:600;}
+
+  /* ===== Semáforo de severidad (texto + color, nunca solo color) ===== */
+  .banda{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:var(--radius-full);letter-spacing:.02em;white-space:nowrap;}
+  .banda .dot{width:7px;height:7px;border-radius:50%;}
+  .b-critico{background:var(--color-danger-soft);color:var(--color-danger);}
+  .b-critico .dot{background:var(--color-danger);}
+  .b-alto{background:var(--color-warning-soft);color:var(--color-warning);}
+  .b-alto .dot{background:var(--color-warning);}
+  .b-moderado{background:var(--color-accent-soft);color:var(--color-accent);}
+  .b-moderado .dot{background:var(--color-accent);}
+
+  .pet-num{font-family:var(--font-display);font-weight:700;line-height:1;white-space:nowrap;}
+  .pet-num .sec{font-size:.55em;font-weight:500;margin-left:1px;}
+  .p-critico{color:var(--color-danger);}
+  .p-alto{color:var(--color-warning);}
+  .p-moderado{color:var(--color-accent);}
+
+  .mini-frase{font-size:12px;color:var(--color-text-muted);}
+  .mini-frase b{font-weight:600;color:var(--color-text);}
+  .criterio-chip{display:inline-flex;align-items:center;gap:6px;background:var(--color-primary-soft);color:var(--color-primary);font-size:12px;font-weight:600;padding:4px 10px;border-radius:var(--radius-sm);}
+
+  .video-tag{font-family:var(--font-mono);font-size:11px;color:var(--color-primary);white-space:nowrap;}
+  .video-tag.no{color:var(--color-text-soft);}
+  .rank{font-family:var(--font-mono);font-size:12px;color:var(--color-text-soft);}
+  .actor-chips{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-muted);flex-wrap:wrap;}
+  .actor-chips .vs{font-size:10px;color:var(--color-text-soft);}
+  .actor-chips b{color:var(--color-text);font-weight:600;}
+
+  .star{border:none;background:transparent;font-size:17px;color:var(--color-text-soft);cursor:pointer;padding:4px 6px;border-radius:var(--radius-sm);transition:all .15s ease;line-height:1;}
+  .star:hover{background:var(--color-accent-soft);color:var(--color-pin);}
+  .star.fija{color:var(--color-pin);}
+
+  /* ===== Variante A: tabla densa ===== */
+  .table-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-md);}
+  table{width:100%;border-collapse:collapse;}
+  thead th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-soft);font-weight:600;padding:12px 14px;border-bottom:1px solid var(--color-border);background:#fafbfd;white-space:nowrap;}
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--color-border);font-size:13.5px;vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.ev{cursor:pointer;transition:background .12s;}
+  tbody tr.ev:hover{background:#f7f9fc;}
+  td .pet-cell{display:flex;flex-direction:column;gap:2px;}
+  td .pet-cell .pet-num{font-size:21px;}
+  td .inter-cell b{font-weight:600;display:block;}
+  td .sub-line{font-size:11.5px;color:var(--color-text-soft);margin-top:2px;}
+
+  /* ===== Tooltips educativos (lenguaje no técnico, D-14) ===== */
+  [data-tip]{cursor:help;}
+  thead th[data-tip]{text-decoration:underline dotted var(--color-text-soft);text-underline-offset:3px;}
+  .c-demo{border:1px solid var(--color-primary);background:var(--color-primary-soft);color:var(--color-primary);font-size:12px;font-weight:600;padding:4px 10px;border-radius:var(--radius-full);cursor:pointer;transition:all .15s ease;}
+  .c-demo:hover{background:var(--color-primary);color:#fff;}
+  #tipbox{position:fixed;z-index:9997;background:var(--color-text);color:#fff;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;box-shadow:var(--shadow-lg);max-width:280px;pointer-events:none;display:none;}
+
+  /* ===== Variante B: tarjetas grandes ===== */
+  .cards{display:flex;flex-direction:column;gap:12px;}
+  .card-big{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:16px 20px;display:grid;grid-template-columns:44px 118px 1fr auto;gap:18px;align-items:center;cursor:pointer;transition:all .15s ease;border-left:4px solid transparent;}
+  .card-big:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px);}
+  .card-big.k-critico{border-left-color:var(--color-danger);}
+  .card-big.k-alto{border-left-color:var(--color-warning);}
+  .card-big.k-moderado{border-left-color:var(--color-accent);}
+  .card-big .pet-block{display:flex;flex-direction:column;gap:5px;align-items:flex-start;}
+  .card-big .pet-block .pet-num{font-size:34px;}
+  .card-big .info{display:flex;flex-direction:column;gap:5px;min-width:0;}
+  .card-big .info .inter{font-weight:600;font-size:14.5px;}
+  .card-big .info .meta{font-size:12.5px;color:var(--color-text-muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .card-big .right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+
+  /* ===== Variante C: tabla → tarjetas (responsive) ===== */
+  .c-cards{display:none;}
+  @media (max-width: 900px){
+    .c-table{display:none;}
+    .c-cards{display:flex;flex-direction:column;gap:12px;}
+    .card-big{grid-template-columns:56px 1fr auto;padding:14px 16px;}
+    .card-big .pet-block .pet-num{font-size:26px;}
+    .card-big .right{display:none;}
+  }
+  .c-note{font-size:12px;color:var(--color-text-soft);background:var(--color-surface);border:1px dashed var(--color-border);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:14px;}
+
+  /* ===== Estados vacíos ===== */
+  .empty{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:48px 24px;text-align:center;box-shadow:var(--shadow-sm);}
+  .empty .icon{font-size:30px;margin-bottom:10px;}
+  .empty h3{font-family:var(--font-display);font-size:16px;font-weight:600;margin:0 0 6px;}
+  .empty p{font-size:13.5px;color:var(--color-text-muted);margin:0 auto 16px;max-width:480px;}
+  .empty button{background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-sm);padding:10px 18px;font-size:13.5px;font-weight:600;cursor:pointer;transition:all .15s ease;}
+  .empty button:hover{background:var(--color-primary-hover);}
+  .empty button.ghost{background:transparent;color:var(--color-primary);border:1px solid var(--color-primary);}
+
+  /* ===== Panel de detalle (vista previa) ===== */
+  #overlay{position:fixed;inset:0;background:rgba(15,35,64,.35);z-index:9990;opacity:0;pointer-events:none;transition:opacity .2s ease;}
+  #overlay.open{opacity:1;pointer-events:auto;}
+  #drawer{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:92vw;background:var(--color-surface);z-index:9991;box-shadow:var(--shadow-lg);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;}
+  #drawer.open{transform:translateX(0);}
+  .drawer-head{padding:16px 20px;border-bottom:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .drawer-head .id{font-family:var(--font-mono);font-size:12px;color:var(--color-text-soft);}
+  .drawer-head h3{font-family:var(--font-display);font-size:16px;margin:4px 0 0;}
+  .drawer-close{border:none;background:transparent;font-size:18px;cursor:pointer;color:var(--color-text-soft);padding:4px 8px;border-radius:var(--radius-sm);}
+  .drawer-close:hover{background:var(--color-bg);color:var(--color-text);}
+  .drawer-body{padding:18px 20px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px;}
+  .drawer-pet{display:flex;align-items:baseline;gap:12px;}
+  .drawer-pet .pet-num{font-size:44px;}
+  .video-box{border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;background:#0f2340;position:relative;min-height:150px;display:flex;align-items:center;justify-content:center;}
+  .video-box .wm{position:absolute;inset:auto 8px 8px 8px;text-align:center;font-family:var(--font-mono);font-size:10px;color:#ffd9d2;background:rgba(199,64,47,.85);border-radius:var(--radius-full);padding:3px 8px;letter-spacing:.06em;}
+  .video-box .play{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--color-text);}
+  .video-box.nodisp{background:var(--color-bg);border-style:dashed;color:var(--color-text-soft);font-size:12.5px;flex-direction:column;gap:6px;}
+  .explicacion{border:1px solid var(--color-border);border-radius:var(--radius-md);padding:12px 14px;font-size:13px;color:var(--color-text-muted);display:flex;flex-direction:column;gap:6px;}
+  .explicacion .sim{align-self:flex-start;font-family:var(--font-mono);font-size:10.5px;color:var(--color-accent);border:1px solid #ecd9a0;background:var(--color-accent-soft);border-radius:var(--radius-full);padding:3px 9px;}
+  .drawer-foot{padding:12px 20px;border-top:1px solid var(--color-border);font-size:11.5px;color:var(--color-text-soft);}
+
+  /* ===== Toast ===== */
+  #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--color-text);color:#fff;font-size:13px;padding:10px 18px;border-radius:var(--radius-full);opacity:0;pointer-events:none;transition:all .2s ease;z-index:9995;box-shadow:var(--shadow-lg);}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ===== Toolbar de sketch ===== */
+  #sketch-tools{position:fixed;bottom:12px;right:12px;z-index:9999;font-family:system-ui;font-size:12px;background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:8px;opacity:.4;transition:opacity .2s;display:flex;gap:10px;align-items:center;}
+  #sketch-tools:hover{opacity:1;}
+  #sketch-tools select{font-size:11px;border-radius:4px;border:none;padding:3px;}
+  #sketch-tools button{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:11px;padding:4px 8px;border-radius:4px;cursor:pointer;}
+  #sketch-tools button.on{background:#fff;color:#111;}
+  #anno-tip{position:fixed;z-index:9996;background:#111;color:#0f0;font-family:var(--font-mono);font-size:10.5px;padding:4px 7px;border-radius:4px;pointer-events:none;display:none;white-space:nowrap;}
+  body.anno [data-anno]:hover{outline:1px dashed #16a34a;outline-offset:2px;}
+
+  .variant-caption{font-size:12.5px;color:var(--color-text-muted);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:9px 14px;margin-bottom:18px;}
+  .variant-caption b{color:var(--color-text);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<nav id="variant-nav">
+  <span class="vtitle">SKETCH 001 · LISTA Y TARJETA</span>
+  <button class="active" onclick="showVariant('a',this)">A: Tabla densa (PMV) ★</button>
+  <button onclick="showVariant('b',this)">B: Tarjetas grandes</button>
+  <button onclick="showVariant('c',this)">C: Tabla→tarjetas</button>
+</nav>
+
+<div class="page" id="stage">
+
+  <div class="demo-strip">
+    <span class="dlabel">herramientas de demo (no son del producto)</span>
+    <button id="btn-mini" class="on" onclick="toggleMini()">Mini-frase de criterio: SÍ</button>
+    <button id="btn-vacio" onclick="toggleVacio()">Ver estado vacío (BD sin cargar)</button>
+    <button onclick="limpiarFijadas()">Restablecer fijadas</button>
+  </div>
+
+  <header class="board-head">
+    <div>
+      <h1 id="titulo-mes">Prioridades — octubre 2026</h1>
+      <p class="sub">Casi-accidentes de las intersecciones monitoreadas, del más urgente al menos urgente.</p>
+    </div>
+    <div class="mes-wrap">
+      <label for="sel-mes">Mes</label>
+      <select id="sel-mes" class="mes" onchange="cambiarMes(this)">
+        <option>febrero 2026</option><option>marzo 2026</option><option>abril 2026</option>
+        <option>mayo 2026</option><option>junio 2026</option><option>julio 2026</option>
+        <option>agosto 2026</option><option>septiembre 2026</option><option selected>octubre 2026</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="franja-strip"><span class="clock">🕐</span><span id="franja-txt">Franja más crítica: tarde (14–18 h)</span></div>
+
+  <div class="filterbar">
+    <label for="f-inter">Intersección</label>
+    <select id="f-inter" onchange="render()">
+      <option value="todas">Todas</option>
+      <option>Carrera 56 - Calle 9</option>
+      <option>Calle 9 - Carrera 50</option>
+      <option>Avenida 6N - Calle 10</option>
+    </select>
+    <label for="f-franja">Franja</label>
+    <select id="f-franja" onchange="render()">
+      <option value="todas">Todas</option>
+      <option value="manana">Mañana (6–12 h)</option>
+      <option value="tarde">Tarde (12–18 h)</option>
+      <option value="noche">Noche (18–6 h)</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="f-moto" onchange="render()"> Solo con motociclista</label>
+    <label class="chk"><input type="checkbox" id="f-fijas" onchange="render()"> Solo fijadas <span class="count" id="fijas-count"></span></label>
+  </div>
+
+  <div class="kpi-placeholder">
+    <span class="kp-text"><b>KPIs del periodo</b> — eventos críticos del mes · PET mínimo · intersección más crítica · eventos con motociclista.</span>
+    <span class="kp-text">Su presentación se decide en el <b>sketch 003</b>.</span>
+  </div>
+
+  <!-- ================= VARIANTE A: TABLA DENSA ================= -->
+  <section id="variant-a" class="variant">
+    <div class="variant-caption"><b>Variante A — Tabla densa (estilo PMV):</b> máxima información por pantalla, escaneo rápido en escritorio. La mini-frase de criterio va como segunda línea bajo la intersección.</div>
+    <div class="table-card">
+      <table>
+        <thead><tr>
+          <th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th>
+          <th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th>
+          <th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th>
+          <th>Intersección</th><th>Actores</th>
+          <th>Fecha · hora</th>
+          <th data-tip="Franja del día en que ocurrió el evento: mañana (6–12 h), tarde (12–18 h) y noche (18–6 h). Útil para programar operativos.">Franja</th>
+          <th data-tip="Clip de la cámara de la intersección. Puede no estar disponible para todos los eventos.">Video</th>
+          <th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th>
+        </tr></thead>
+        <tbody id="tbody-a"></tbody>
+      </table>
+    </div>
+    <div id="empty-a" class="empty hidden"></div>
+  </section>
+
+  <!-- ================= VARIANTE B: TARJETAS GRANDES ================= -->
+  <section id="variant-b" class="variant hidden">
+    <div class="variant-caption"><b>Variante B — Tarjetas grandes:</b> el PET manda como cifra titular con banda de color; la tarjeta respira y jerarquiza sin tablas. La mini-frase aparece como chip destacado.</div>
+    <div class="cards" id="cards-b"></div>
+    <div id="empty-b" class="empty hidden"></div>
+  </section>
+
+  <!-- ================= VARIANTE C: RESPONSIVE ================= -->
+  <section id="variant-c" class="variant hidden">
+    <div class="variant-caption"><b>Variante C — Tabla→tarjetas (responsive):</b> tabla densa en escritorio que se transforma en tarjetas bajo 900 px. <b>Pruébelo:</b> use los botones de viewport de la barra inferior (Teléfono / Tablet).</div>
+    <div class="c-note"><b>A y C se ven iguales a ancho completo:</b> C es la misma tabla de A, pero bajo 900 px se transforma en tarjetas — por eso la diferencia no se nota en escritorio. <button class="c-demo" onclick="vpTo(768)">Ver transformación (768 px)</button> En móvil la mini-frase se conserva; franja/video pasan a la línea de metadatos.</div>
+    <div class="table-card c-table">
+      <table>
+        <thead><tr>
+          <th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th>
+          <th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th>
+          <th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th>
+          <th>Intersección</th><th>Actores</th>
+          <th>Fecha · hora</th>
+          <th data-tip="Franja del día en que ocurrió el evento: mañana (6–12 h), tarde (12–18 h) y noche (18–6 h). Útil para programar operativos.">Franja</th>
+          <th data-tip="Clip de la cámara de la intersección. Puede no estar disponible para todos los eventos.">Video</th>
+          <th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th>
+        </tr></thead>
+        <tbody id="tbody-c"></tbody>
+      </table>
+    </div>
+    <div class="cards c-cards" id="cards-c"></div>
+    <div id="empty-c" class="empty hidden"></div>
+  </section>
+
+</div>
+
+<!-- Panel de detalle (vista previa — la pantalla completa llega en Fase 3) -->
+<div id="overlay" onclick="cerrarDrawer()"></div>
+<aside id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <span class="id" id="d-id"></span>
+      <h3 id="d-inter"></h3>
+    </div>
+    <button class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-pet">
+      <span class="pet-num" id="d-pet"></span>
+      <span class="banda" id="d-banda"></span>
+    </div>
+    <div class="video-box" id="d-video"><div class="play">▶</div><div class="wm">CLIP DE DEMOSTRACIÓN</div></div>
+    <div class="explicacion">
+      <span class="sim">DATOS SIMULADOS</span>
+      <div><b>Fuente:</b> Plataforma central CGM Cali y analítica de tráfico (simulada).</div>
+      <div><b>Periodo:</b> <span id="d-periodo"></span></div>
+      <div><b>Criterio:</b> motociclista prioritario → PET ascendente → recurrencia. <span id="d-criterio"></span></div>
+    </div>
+  </div>
+  <div class="drawer-foot">Vista previa del detalle. La pantalla de decisión completa llega en la Fase 3.</div>
+</aside>
+
+<div id="toast"></div>
+
+<div id="sketch-tools">
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: institucional cálido</option>
+    <option value="pmv">Tema: PMV original</option>
+  </select>
+  <button onclick="vp(375,this)">Teléfono</button>
+  <button onclick="vp(768,this)">Tablet</button>
+  <button class="on" onclick="vp(0,this)">Escritorio</button>
+  <button id="btn-anno" onclick="toggleAnno()">Medir</button>
+</div>
+<div id="anno-tip"></div>
+<div id="tipbox"></div>
+
+<script>
+/* ---------- Datos de demostración (formas reales del modelo de Fase 1) ---------- */
+const EVENTOS = [
+  {id:'EV-2026-0912', pet:0.74, banda:'critico', aP:'Motociclista',  aS:'Automóvil',     inter:'Carrera 56 - Calle 9',  fecha:'12 oct 2026', hora:'17:42', franja:'tarde',  video:true,  rec:3},
+  {id:'EV-2026-0897', pet:0.81, banda:'critico', aP:'Motociclista',  aS:'Bus',           inter:'Calle 9 - Carrera 50',  fecha:'03 oct 2026', hora:'08:15', franja:'manana', video:true,  rec:2},
+  {id:'EV-2026-0754', pet:0.95, banda:'critico', aP:'Motociclista',  aS:'Automóvil',     inter:'Carrera 56 - Calle 9',  fecha:'27 sep 2026', hora:'18:03', franja:'tarde',  video:false, rec:3},
+  {id:'EV-2026-0958', pet:1.20, banda:'alto',    aP:'Motociclista',  aS:'Camión',        inter:'Calle 9 - Carrera 50',  fecha:'15 oct 2026', hora:'07:58', franja:'manana', video:true,  rec:1},
+  {id:'EV-2026-0866', pet:2.60, banda:'alto',    aP:'Motociclista',  aS:'Automóvil',     inter:'Calle 9 - Carrera 50',  fecha:'08 oct 2026', hora:'16:20', franja:'tarde',  video:true,  rec:2},
+  {id:'EV-2026-0901', pet:3.80, banda:'moderado',aP:'Motociclista',  aS:'Automóvil',     inter:'Avenida 6N - Calle 10', fecha:'02 oct 2026', hora:'13:12', franja:'tarde',  video:false, rec:1},
+  {id:'EV-2026-0701', pet:1.40, banda:'alto',    aP:'Automovilista', aS:'Automovilista', inter:'Carrera 56 - Calle 9',  fecha:'21 sep 2026', hora:'12:30', franja:'tarde',  video:true,  rec:1},
+  {id:'EV-2026-0688', pet:3.20, banda:'moderado',aP:'Automovilista', aS:'Automovilista', inter:'Carrera 56 - Calle 9',  fecha:'14 sep 2026', hora:'09:05', franja:'manana', video:false, rec:1},
+  {id:'EV-2026-0621', pet:4.80, banda:'moderado',aP:'Automovilista', aS:'Automovilista', inter:'Calle 9 - Carrera 50',  fecha:'30 sep 2026', hora:'21:40', franja:'noche',  video:true,  rec:1}
+];
+/* La cascada ya viene ordenada del backend: motociclista primero → PET ascendente.
+   Nótese cómo el EV de motociclista con PET 3,80 s va ANTES que el de automovilistas con 1,40 s. */
+
+const BANDAS = {critico:'Crítico', alto:'Alto', moderado:'Moderado'};
+const FRANJAS = {manana:'Mañana', tarde:'Tarde', noche:'Noche'};
+const FRANJA_MES = {
+  'febrero 2026':'mañana (6–12 h)','marzo 2026':'tarde (14–18 h)','abril 2026':'tarde (14–18 h)',
+  'mayo 2026':'noche (18–6 h)','junio 2026':'mañana (6–12 h)','julio 2026':'tarde (14–18 h)',
+  'agosto 2026':'tarde (14–18 h)','septiembre 2026':'mañana (6–12 h)','octubre 2026':'tarde (14–18 h)'
+};
+
+let miniFrase = true, vacio = false;
+let fijadas = JSON.parse(localStorage.getItem('cp-fijadas-sk001') || '[]');
+const $ = s => document.querySelector(s);
+const petTxt = p => p.toFixed(2).replace('.', ',') + ' s';
+
+/* ---------- Render ---------- */
+function filtrados(){
+  if (vacio) return [];
+  const inter = $('#f-inter').value, franja = $('#f-franja').value;
+  const moto = $('#f-moto').checked, fijas = $('#f-fijas').checked;
+  return EVENTOS.filter(e =>
+    (inter === 'todas' || e.inter === inter) &&
+    (franja === 'todas' || e.franja === franja) &&
+    (!moto || e.aP === 'Motociclista') &&
+    (!fijas || fijadas.includes(e.id))
+  );
+}
+
+function miniFraseHTML(e){
+  if (!miniFrase) return '';
+  const txt = e.aP === 'Motociclista'
+    ? 'Prioritario: <b>motociclista</b> · PET ' + petTxt(e.pet)
+    : 'Prioritario: PET ' + petTxt(e.pet) + ' (sin motociclista)';
+  return '<div class="mini-frase">' + txt + '</div>';
+}
+
+function starHTML(e){
+  const f = fijadas.includes(e.id);
+  const tip = 'Fijar: el tablero muestra solo esta intersección. Se guarda en este navegador.';
+  return '<button class="star' + (f ? ' fija' : '') + '" data-star="' + e.id + '" data-tip="' + tip + '" title="' + tip + '">' + (f ? '★' : '☆') + '</button>';
+}
+
+function videoHTML(e){
+  return e.video ? '<span class="video-tag">▶ Video</span>' : '<span class="video-tag no">Sin video</span>';
+}
+
+function filaTabla(e, i){
+  return '<tr class="ev" data-ev="' + e.id + '">' +
+    '<td class="rank">' + (i + 1) + '</td>' +
+    '<td><div class="pet-cell"><span class="pet-num p-' + e.banda + '" data-anno="PET titular">' + petTxt(e.pet) + '</span></div></td>' +
+    '<td><span class="banda b-' + e.banda + '"><span class="dot"></span>' + BANDAS[e.banda] + '</span></td>' +
+    '<td class="inter-cell"><b>' + e.inter + '</b>' + miniFraseHTML(e) + '<div class="sub-line">' + e.id + '</div></td>' +
+    '<td><span class="actor-chips"><b>' + e.aP + '</b><span class="vs">vs</span>' + e.aS + '</span></td>' +
+    '<td>' + e.fecha + ' · ' + e.hora + '</td>' +
+    '<td>' + FRANJAS[e.franja] + '</td>' +
+    '<td>' + videoHTML(e) + '</td>' +
+    '<td>' + starHTML(e) + '</td></tr>';
+}
+
+function tarjeta(e, i, compacta){
+  return '<div class="card-big k-' + e.banda + '" data-ev="' + e.id + '" role="button" tabindex="0">' +
+    '<span class="rank">' + (i + 1) + '</span>' +
+    '<div class="pet-block" data-anno="PET titular" data-tip="PET — tiempo que faltó para una colisión. Entre más pequeño, más cerca estuvo el accidente. ' + BANDAS[e.banda] + ': banda ' + (e.banda === 'critico' ? 'menos de 1 s' : e.banda === 'alto' ? '1 a 3 s' : '3 a 5 s') + '.">' +
+      '<span class="pet-num p-' + e.banda + '">' + petTxt(e.pet) + '</span>' +
+      '<span class="banda b-' + e.banda + '"><span class="dot"></span>' + BANDAS[e.banda] + '</span>' +
+    '</div>' +
+    '<div class="info">' +
+      '<span class="inter">' + e.inter + '</span>' +
+      '<span class="actor-chips"><b>' + e.aP + '</b><span class="vs">vs</span>' + e.aS + '</span>' +
+      '<span class="meta">' + e.fecha + ' · ' + e.hora + ' · ' + FRANJAS[e.franja] + ' · ' + videoHTML(e) + ' · ' + e.id + '</span>' +
+      miniFraseHTML(e).replace('mini-frase', compacta ? 'mini-frase' : 'criterio-chip') +
+    '</div>' +
+    '<div class="right">' + starHTML(e) + '</div></div>';
+}
+
+function emptyHTML(tipo){
+  if (tipo === 'bd') return '<div class="icon">📡</div><h3>No se han presentado eventos en las intersecciones</h3>' +
+    '<p>Verifique que la base de datos esté correctamente enlazada y cargada.</p>' +
+    '<button onclick="toast(\'Ir a /admin (demo)\')">Ir a administración</button>';
+  return '<div class="icon">🔍</div><h3>Ningún evento coincide con los filtros</h3>' +
+    '<p>Pruebe con otro mes, otra franja horaria o quite los filtros activos.</p>' +
+    '<button class="ghost" onclick="limpiarFiltros()">Limpiar filtros</button>';
+}
+
+function render(){
+  const lista = filtrados();
+  const hayFiltros = $('#f-inter').value !== 'todas' || $('#f-franja').value !== 'todas' || $('#f-moto').checked || $('#f-fijas').checked;
+
+  $('#tbody-a').innerHTML = lista.map(filaTabla).join('');
+  $('#cards-b').innerHTML = lista.map((e,i) => tarjeta(e,i,false)).join('');
+  $('#tbody-c').innerHTML = lista.map(filaTabla).join('');
+  $('#cards-c').innerHTML = lista.map((e,i) => tarjeta(e,i,true)).join('');
+
+  [['a','#empty-a'],['b','#empty-b'],['c','#empty-c']].forEach(([v,sel]) => {
+    const el = $(sel);
+    if (!vacio && lista.length === 0){ el.innerHTML = emptyHTML('filtros'); el.classList.remove('hidden'); }
+    else if (vacio){ el.innerHTML = emptyHTML('bd'); el.classList.remove('hidden'); }
+    else el.classList.add('hidden');
+  });
+
+  $('#fijas-count').textContent = fijadas.length ? '(' + fijadas.length + ')' : '';
+}
+
+/* ---------- Interacción ---------- */
+function showVariant(id, btn){
+  document.querySelectorAll('.variant').forEach(v => v.classList.add('hidden'));
+  document.getElementById('variant-' + id).classList.remove('hidden');
+  document.querySelectorAll('#variant-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+document.addEventListener('click', e => {
+  const star = e.target.closest('[data-star]');
+  if (star){
+    const id = star.dataset.star;
+    fijadas = fijadas.includes(id) ? fijadas.filter(x => x !== id) : [...fijadas, id];
+    localStorage.setItem('cp-fijadas-sk001', JSON.stringify(fijadas));
+    const ev = EVENTOS.find(x => x.id === id);
+    toast(fijadas.includes(id) ? 'Intersección fijada: ' + ev.inter : 'Fijación quitada: ' + ev.inter);
+    render();
+    return;
+  }
+  const row = e.target.closest('[data-ev]');
+  if (row) abrirDrawer(row.dataset.ev);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-ev]')) abrirDrawer(e.target.dataset.ev);
+  if (e.key === 'Escape') cerrarDrawer();
+});
+
+function abrirDrawer(id){
+  const e = EVENTOS.find(x => x.id === id); if (!e) return;
+  $('#d-id').textContent = e.id;
+  $('#d-inter').textContent = e.inter;
+  const p = $('#d-pet'); p.textContent = petTxt(e.pet); p.className = 'pet-num p-' + e.banda;
+  const b = $('#d-banda'); b.className = 'banda b-' + e.banda;
+  b.innerHTML = '<span class="dot"></span>' + BANDAS[e.banda] + ' (PET ' + petTxt(e.pet) + ')';
+  const v = $('#d-video');
+  if (e.video){ v.className = 'video-box'; v.innerHTML = '<div class="play">▶</div><div class="wm">CLIP DE DEMOSTRACIÓN</div>'; }
+  else { v.className = 'video-box nodisp'; v.innerHTML = '<span>🎬</span><span>Video no disponible para este evento</span>'; }
+  $('#d-periodo').textContent = $('#sel-mes').value.charAt(0).toUpperCase() + $('#sel-mes').value.slice(1);
+  $('#d-criterio').textContent = 'Recurrencia en el periodo: ' + e.rec + ' evento(s) en ' + e.inter + '.';
+  $('#drawer').classList.add('open'); $('#overlay').classList.add('open'); $('#drawer').setAttribute('aria-hidden','false');
+}
+function cerrarDrawer(){
+  $('#drawer').classList.remove('open'); $('#overlay').classList.remove('open'); $('#drawer').setAttribute('aria-hidden','true');
+}
+
+function cambiarMes(sel){
+  $('#titulo-mes').textContent = 'Prioridades — ' + sel.value;
+  $('#franja-txt').textContent = 'Franja más crítica: ' + FRANJA_MES[sel.value];
+  toast('Mostrando ' + sel.value + ' (datos de demostración)');
+}
+function toggleMini(){
+  miniFrase = !miniFrase;
+  const b = $('#btn-mini');
+  b.classList.toggle('on', miniFrase);
+  b.textContent = 'Mini-frase de criterio: ' + (miniFrase ? 'SÍ' : 'NO');
+  render();
+}
+function toggleVacio(){
+  vacio = !vacio;
+  $('#btn-vacio').classList.toggle('on', vacio);
+  render();
+}
+function limpiarFijadas(){
+  fijadas = []; localStorage.removeItem('cp-fijadas-sk001');
+  toast('Fijaciones restablecidas'); render();
+}
+function limpiarFiltros(){
+  $('#f-inter').value = 'todas'; $('#f-franja').value = 'todas';
+  $('#f-moto').checked = false; $('#f-fijas').checked = false;
+  render();
+}
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- Toolbar ---------- */
+function vp(w, btn){
+  document.querySelectorAll('#sketch-tools button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  $('#stage').style.maxWidth = w ? w + 'px' : '1180px';
+}
+function vpTo(w){
+  const btns = document.querySelectorAll('#sketch-tools button');
+  vp(w, w === 375 ? btns[0] : w === 768 ? btns[1] : btns[2]);
+}
+/* Tooltips educativos */
+const tipbox = $('#tipbox');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+  if (!el){ tipbox.style.display = 'none'; return; }
+  tipbox.textContent = el.dataset.tip;
+  tipbox.style.display = 'block';
+  const r = el.getBoundingClientRect();
+  tipbox.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 296)) + 'px';
+  tipbox.style.top = Math.min(window.innerHeight - 120, r.bottom + 8) + 'px';
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest && e.target.closest('[data-tip]')) tipbox.style.display = 'none';
+});
+let anno = false;
+function toggleAnno(){
+  anno = !anno;
+  document.body.classList.toggle('anno', anno);
+  $('#btn-anno').classList.toggle('on', anno);
+}
+document.addEventListener('mousemove', e => {
+  const tip = $('#anno-tip');
+  if (!anno){ tip.style.display = 'none'; return; }
+  const el = e.target.closest('[data-anno]');
+  if (el){
+    const cs = getComputedStyle(el);
+    tip.textContent = el.textContent.trim().slice(0, 24) + ' · ' + cs.fontFamily.split(',')[0] + ' ' + cs.fontSize + ' · ' + cs.color;
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px';
+  } else tip.style.display = 'none';
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 002 · Explicación de la prioridad — Tablero · Cali Previene</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;}
+  button,select,input{font-family:inherit;}
+  button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px;}
+
+  #variant-nav{position:fixed;top:0;left:0;right:0;z-index:9998;background:var(--color-text);display:flex;gap:8px;align-items:center;padding:8px 16px;box-shadow:var(--shadow-md);}
+  #variant-nav .vtitle{font-family:var(--font-mono);font-size:11px;color:#9fb2cc;margin-right:8px;white-space:nowrap;}
+  #variant-nav button{border:none;background:rgba(255,255,255,.08);color:#cbd8ea;padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s ease;}
+  #variant-nav button.active{background:#fff;color:var(--color-text);}
+  #variant-nav button:not(.active):hover{color:#fff;background:rgba(255,255,255,.16);}
+
+  .page{max-width:1180px;margin:0 auto;padding:64px 24px 90px;transition:max-width .25s ease;}
+  .variant-caption{font-size:12.5px;color:var(--color-text-muted);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:9px 14px;margin-bottom:18px;}
+  .variant-caption b{color:var(--color-text);}
+
+  .demo-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-bottom:10px;}
+  .demo-strip .dlabel{font-family:var(--font-mono);font-size:10.5px;color:var(--color-text-soft);margin-right:auto;}
+  .demo-strip button{border:1px dashed var(--color-border);background:transparent;color:var(--color-text-muted);font-size:11.5px;padding:5px 10px;border-radius:var(--radius-full);cursor:pointer;transition:all .15s ease;}
+  .demo-strip button:hover{border-color:var(--color-primary);color:var(--color-primary);}
+  .demo-strip button.on{border-style:solid;background:var(--color-primary-soft);border-color:var(--color-primary);color:var(--color-primary);}
+
+  .board-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px;}
+  .board-head h1{font-family:var(--font-display);font-size:21px;font-weight:600;margin:0;}
+  .mes-wrap{display:flex;align-items:center;gap:8px;}
+  .mes-wrap label{font-size:12px;color:var(--color-text-muted);font-weight:600;}
+  select.mes{border:2px solid var(--color-primary);background:var(--color-surface);border-radius:var(--radius-md);padding:9px 12px;font-size:14px;font-weight:600;color:var(--color-primary);cursor:pointer;box-shadow:var(--shadow-sm);}
+
+  /* ===== Semáforo ===== */
+  .banda{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:var(--radius-full);letter-spacing:.02em;white-space:nowrap;}
+  .banda .dot{width:7px;height:7px;border-radius:50%;}
+  .b-critico{background:var(--color-danger-soft);color:var(--color-danger);}
+  .b-critico .dot{background:var(--color-danger);}
+  .b-alto{background:var(--color-warning-soft);color:var(--color-warning);}
+  .b-alto .dot{background:var(--color-warning);}
+  .b-moderado{background:var(--color-accent-soft);color:var(--color-accent);}
+  .b-moderado .dot{background:var(--color-accent);}
+  .pet-num{font-family:var(--font-display);font-weight:700;line-height:1;white-space:nowrap;}
+  .p-critico{color:var(--color-danger);}
+  .p-alto{color:var(--color-warning);}
+  .p-moderado{color:var(--color-accent);}
+  .rank{font-family:var(--font-mono);font-size:12px;color:var(--color-text-soft);}
+  .star{border:none;background:transparent;font-size:17px;color:var(--color-text-soft);cursor:pointer;padding:4px 6px;border-radius:var(--radius-sm);line-height:1;}
+  .star.fija{color:var(--color-pin);}
+
+  /* ===== Tabla base (ganadora de 001) ===== */
+  .table-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-md);}
+  table{width:100%;border-collapse:collapse;}
+  thead th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-soft);font-weight:600;padding:12px 14px;border-bottom:1px solid var(--color-border);background:#fafbfd;white-space:nowrap;}
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--color-border);font-size:13.5px;vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.ev{cursor:pointer;transition:background .12s;}
+  tbody tr.ev:hover{background:#f7f9fc;}
+  tbody tr.exp-row td{background:#fafbfd;padding:0 14px;border-bottom:1px solid var(--color-border);}
+  tbody tr.exp-row:hover{background:#fafbfd !important;}
+  .mini-frase{font-size:12px;color:var(--color-text-muted);}
+  .mini-frase b{font-weight:600;color:var(--color-text);}
+
+  /* ===== Variante A: acordeón por fila ===== */
+  .exp-panel{display:none;padding:14px 6px;}
+  tr.open + .exp-row .exp-panel{display:block;}
+  .exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;font-size:13px;color:var(--color-text-muted);}
+  .exp-grid .full{grid-column:1/-1;}
+  .exp-grid b{color:var(--color-text);font-weight:600;}
+  .sim-tag{display:inline-block;font-family:var(--font-mono);font-size:10.5px;color:var(--color-accent);border:1px solid #ecd9a0;background:var(--color-accent-soft);border-radius:var(--radius-full);padding:3px 9px;margin-bottom:6px;}
+  .chev{display:inline-block;transition:transform .15s ease;font-size:11px;color:var(--color-text-soft);margin-left:6px;}
+  tr.open .chev{transform:rotate(90deg);}
+  .exp-toggle{border:none;background:transparent;color:var(--color-primary);font-size:12.5px;font-weight:600;cursor:pointer;padding:2px 4px;border-radius:var(--radius-sm);}
+  .exp-toggle:hover{background:var(--color-primary-soft);}
+
+  /* ===== Variante B: bloque siempre visible ===== */
+  .exp-inline{display:block;padding:12px 6px 14px;}
+  .exp-inline .exp-grid{grid-template-columns:1fr 1fr 1fr;}
+
+  /* ===== Variante C: panel lateral fijo ===== */
+  .split{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start;}
+  .side-panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-md);padding:16px;position:sticky;top:70px;}
+  .side-panel h3{font-family:var(--font-display);font-size:14px;margin:0 0 4px;}
+  .side-panel .sp-id{font-family:var(--font-mono);font-size:11px;color:var(--color-text-soft);}
+  .side-panel .sp-pet{display:flex;align-items:baseline;gap:10px;margin:10px 0 12px;}
+  .side-panel .sp-pet .pet-num{font-size:30px;}
+  .side-panel .exp-grid{grid-template-columns:1fr;}
+  .side-panel .placeholder{font-size:12.5px;color:var(--color-text-soft);text-align:center;padding:30px 10px;}
+  .sp-video{border:1px solid var(--color-border);border-radius:var(--radius-md);background:#0f2340;min-height:110px;display:flex;align-items:center;justify-content:center;position:relative;margin-top:12px;}
+  .sp-video .wm{position:absolute;inset:auto 6px 6px 6px;text-align:center;font-family:var(--font-mono);font-size:9.5px;color:#ffd9d2;background:rgba(199,64,47,.85);border-radius:var(--radius-full);padding:2px 8px;}
+  .sp-video .play{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--color-text);}
+
+  /* ===== Mini-resumen franja crítica (S-05) ===== */
+  .franja-strip{display:inline-flex;align-items:center;gap:8px;background:var(--color-accent-soft);color:var(--color-accent);border:1px solid #ecd9a0;border-radius:var(--radius-md);padding:8px 14px;font-size:13px;font-weight:600;margin-bottom:16px;transition:all .15s ease;}
+  .franja-strip:hover{box-shadow:var(--shadow-sm);}
+  .franja-strip .clock{font-size:15px;line-height:1;}
+  .franja-strip[data-tip]{cursor:help;text-decoration:underline dotted;text-underline-offset:3px;}
+
+  #tipbox{position:fixed;z-index:9997;background:var(--color-text);color:#fff;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;box-shadow:var(--shadow-lg);max-width:280px;pointer-events:none;display:none;}
+
+  #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--color-text);color:#fff;font-size:13px;padding:10px 18px;border-radius:var(--radius-full);opacity:0;pointer-events:none;transition:all .2s ease;z-index:9995;box-shadow:var(--shadow-lg);}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  #sketch-tools{position:fixed;bottom:12px;right:12px;z-index:9999;font-family:system-ui;font-size:12px;background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:8px;opacity:.4;transition:opacity .2s;display:flex;gap:10px;align-items:center;}
+  #sketch-tools:hover{opacity:1;}
+  #sketch-tools select{font-size:11px;border-radius:4px;border:none;padding:3px;}
+  #sketch-tools button{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:11px;padding:4px 8px;border-radius:4px;cursor:pointer;}
+  #sketch-tools button.on{background:#fff;color:#111;}
+
+  .hidden{display:none !important;}
+
+  /* ===== Variante D: máscara de pantalla + panel centrado (síntesis A+C) ===== */
+  .mask-table{position:fixed;inset:0;z-index:20;background:rgba(15,35,64,.5);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:20px;}
+  .mask-table.open{display:flex;}
+  .mask-card{background:var(--color-surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);width:min(680px,94vw);max-height:92vh;padding:18px 22px;position:relative;overflow-y:auto;animation:maskIn .18s ease;display:flex;flex-direction:column;gap:10px;}
+  @keyframes maskIn{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}
+  .mask-card .mc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .mask-card .mc-id{font-family:var(--font-mono);font-size:11px;color:var(--color-text-soft);}
+  .mask-card h3{font-family:var(--font-display);font-size:16px;margin:2px 0 0;}
+  .mask-card .mc-pet{display:flex;align-items:baseline;gap:10px;}
+  .mask-card .mc-pet .pet-num{font-size:32px;}
+  .mc-body{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start;}
+  .mask-card .exp-grid{font-size:12.5px;gap:8px 14px;}
+  .mask-close{border:none;background:var(--color-bg);color:var(--color-text-muted);width:28px;height:28px;border-radius:var(--radius-full);cursor:pointer;font-size:13px;flex:none;transition:all .15s ease;}
+  .mask-close:hover{background:var(--color-danger-soft);color:var(--color-danger);}
+  .mask-card .sp-video{min-height:120px;margin:0;}
+  .mask-hint{font-size:11px;color:var(--color-text-soft);text-align:center;}
+  @media (max-width:640px){.mc-body{grid-template-columns:1fr;}}
+
+  /* ===== Affordances para indicar el clic ===== */
+  .ver-cell{text-align:center;color:var(--color-primary);font-size:15px;font-weight:700;}
+  tr.ev:hover .ver-cell{transform:translateX(2px);}
+  .ver-cell span{display:inline-block;transition:transform .15s ease;}
+  #coachmark{display:none;align-items:flex-start;gap:10px;background:var(--color-primary-soft);border:1px solid var(--color-primary);border-radius:var(--radius-md);padding:10px 14px;margin-bottom:12px;font-size:13px;color:var(--color-primary);position:relative;}
+  #coachmark.visible{display:flex;animation:maskIn .2s ease;}
+  #coachmark .cm-arrow{position:absolute;top:100%;left:64px;border:9px solid transparent;border-top-color:var(--color-primary);}
+  #coachmark button{margin-left:auto;border:none;background:var(--color-primary);color:#fff;border-radius:var(--radius-full);padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;flex:none;transition:all .15s ease;}
+  #coachmark button:hover{background:var(--color-primary-hover);}
+</style>
+</head>
+<body>
+
+<nav id="variant-nav">
+  <span class="vtitle">SKETCH 002 · EXPLICACIÓN DE LA PRIORIDAD</span>
+  <button onclick="showVariant('a',this)">A: Acordeón por fila</button>
+  <button onclick="showVariant('b',this)">B: Siempre visible</button>
+  <button onclick="showVariant('c',this)">C: Panel lateral fijo</button>
+  <button class="active" onclick="showVariant('d',this)">D: Síntesis A+C (máscara) ★</button>
+</nav>
+
+<div class="page" id="stage">
+
+  <div class="demo-strip">
+    <span class="dlabel">¿cómo indicar que hay que hacer clic? (active y combine)</span>
+    <button id="btn-hint-texto" class="on" onclick="toggleHintTexto()">1 · Texto de ayuda: SÍ</button>
+    <button id="btn-hint-flecha" class="on" onclick="toggleHintFlecha()">2 · Flecha en la fila: SÍ</button>
+    <button onclick="mostrarCoach()">3 · Coach-mark primera visita</button>
+  </div>
+
+  <header class="board-head">
+    <div>
+      <h1 id="titulo-mes">Prioridades — octubre 2026</h1>
+      <p class="sub" id="hint-texto" style="font-size:13px;color:var(--color-text-muted);margin-top:3px;">Haga clic en cualquier evento para ver por qué es prioritaria y su video. Cada prioridad explica su criterio: fuente, periodo, regla aplicada y honestidad sobre los datos.</p>
+    </div>
+    <div class="mes-wrap">
+      <label for="sel-mes">Mes</label>
+      <select id="sel-mes" class="mes" onchange="cambiarMesSel(this)">
+        <option>febrero 2026</option><option>marzo 2026</option><option>abril 2026</option>
+        <option>mayo 2026</option><option>junio 2026</option><option>julio 2026</option>
+        <option>agosto 2026</option><option>septiembre 2026</option><option selected>octubre 2026</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="franja-strip" data-tip="La franja horaria con más casi-accidentes en el periodo o filtro actual. Cambia al elegir otro mes o aplicar filtros.">
+    <span class="clock">🕐</span><span id="franja-txt">Franja más crítica: tarde (14–18 h)</span>
+  </div>
+
+  <!-- ================= VARIANTE A: ACORDEÓN ================= -->
+  <section id="variant-a" class="variant hidden">
+    <div class="variant-caption"><b>Variante A — Acordeón por fila:</b> la tabla queda limpia; cada fila tiene un botón <b>"¿Por qué es prioritaria?"</b> que despliega la explicación debajo de la fila. Solo una abierta a la vez.</div>
+    <div class="table-card">
+      <table>
+        <thead><tr>
+          <th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th>
+          <th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th>
+          <th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th>
+          <th>Intersección</th><th>Actores</th>
+          <th>Fecha · hora</th>
+          <th>¿Por qué?</th>
+          <th class="th-ver" data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th>
+          <th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th>
+        </tr></thead>
+        <tbody id="tbody-a"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= VARIANTE B: SIEMPRE VISIBLE ================= -->
+  <section id="variant-b" class="variant hidden">
+    <div class="variant-caption"><b>Variante B — Explicación siempre visible:</b> cada evento lleva su explicación desplegada debajo, sin clics. Transparencia máxima (PRIOR-02 a la vista), a costa de densidad: se ven menos eventos por pantalla.</div>
+    <div class="table-card">
+      <table>
+        <thead><tr>
+          <th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th>
+          <th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th>
+          <th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th>
+          <th>Intersección</th><th>Actores</th>
+          <th>Fecha · hora</th>
+          <th class="th-ver" data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th>
+          <th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th>        </tr></thead>
+        <tbody id="tbody-b"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= VARIANTE C: PANEL LATERAL ================= -->
+  <section id="variant-c" class="variant hidden">
+    <div class="variant-caption"><b>Variante C — Panel lateral fijo:</b> la tabla queda pura; al hacer clic en una fila, el panel de la derecha muestra la explicación completa + vista previa del video. El panel sigue visible al hacer scroll (sticky).</div>
+    <div class="split">
+      <div class="table-card">
+        <table>
+          <thead><tr>
+            <th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th>
+            <th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th>
+            <th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th>
+            <th>Intersección</th><th>Actores</th>
+            <th>Fecha · hora</th>
+            <th class="th-ver" data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th>
+            <th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th>
+          </tr></thead>
+          <tbody id="tbody-c"></tbody>
+        </table>
+      </div>
+      <aside class="side-panel" id="panel-c">
+        <div class="placeholder">Haga clic en un evento<br>para ver aquí su explicación completa.</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= VARIANTE D: SÍNTESIS A+C (MÁSCARA) ================= -->
+  <section id="variant-d" class="variant">
+    <div class="variant-caption"><b>Variante D — GANADORA · Síntesis A+C (máscara + panel centrado):</b> la tabla queda limpia como en A; al hacer <b>clic en el registro</b>, una capa cubre la pantalla y aparece <b>centrado</b> el panel con la explicación completa de C — video al costado, todo <b>cabe en pantalla sin hacer scroll</b>. Se cierra con la ✕, con <b>Esc</b> o haciendo clic sobre la capa. Incluye la combinación ganadora de ayudas de clic (texto + flecha + coach-mark).</div>
+    <div class="table-card mask-host">
+      <div id="coachmark" role="status">
+        <span>💡</span>
+        <span><b>Haga clic en cualquier evento</b> para ver aquí por qué es prioritaria y el video de la cámara.</span>
+        <button onclick="cerrarCoach()">Entendido</button>
+        <span class="cm-arrow"></span>
+      </div>
+      <table>
+        <thead><tr>
+          <th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th>
+          <th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th>
+          <th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th>
+          <th>Intersección</th><th>Actores</th>
+          <th>Fecha · hora</th>
+          <th class="th-ver" data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th>
+          <th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th>
+        </tr></thead>
+        <tbody id="tbody-d"></tbody>
+      </table>
+      <div class="mask-table" id="mask-d">
+        <div class="mask-card" id="mask-card-d" role="dialog" aria-modal="true"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="toast"></div>
+
+<div id="sketch-tools">
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: institucional cálido</option>
+    <option value="pmv">Tema: PMV original</option>
+  </select>
+  <button onclick="vp(375,this)">Teléfono</button>
+  <button onclick="vp(768,this)">Tablet</button>
+  <button class="on" onclick="vp(0,this)">Escritorio</button>
+</div>
+<div id="tipbox"></div>
+
+<script>
+const EVENTOS = [
+  {id:'EV-2026-0912', pet:0.74, banda:'critico', aP:'Motociclista', aS:'Automóvil', inter:'Carrera 56 - Calle 9', fecha:'12 oct 2026', hora:'17:42', rec:3},
+  {id:'EV-2026-0897', pet:0.81, banda:'critico', aP:'Motociclista', aS:'Bus', inter:'Calle 9 - Carrera 50', fecha:'03 oct 2026', hora:'08:15', rec:2},
+  {id:'EV-2026-0754', pet:0.95, banda:'critico', aP:'Motociclista', aS:'Automóvil', inter:'Carrera 56 - Calle 9', fecha:'27 sep 2026', hora:'18:03', rec:3},
+  {id:'EV-2026-0958', pet:1.20, banda:'alto', aP:'Motociclista', aS:'Camión', inter:'Calle 9 - Carrera 50', fecha:'15 oct 2026', hora:'07:58', rec:1},
+  {id:'EV-2026-0866', pet:2.60, banda:'alto', aP:'Motociclista', aS:'Automóvil', inter:'Calle 9 - Carrera 50', fecha:'08 oct 2026', hora:'16:20', rec:2},
+  {id:'EV-2026-0901', pet:3.80, banda:'moderado', aP:'Motociclista', aS:'Automóvil', inter:'Avenida 6N - Calle 10', fecha:'02 oct 2026', hora:'13:12', rec:1},
+  {id:'EV-2026-0701', pet:1.40, banda:'alto', aP:'Automovilista', aS:'Automovilista', inter:'Carrera 56 - Calle 9', fecha:'21 sep 2026', hora:'12:30', rec:1},
+  {id:'EV-2026-0688', pet:3.20, banda:'moderado', aP:'Automovilista', aS:'Automovilista', inter:'Carrera 56 - Calle 9', fecha:'14 sep 2026', hora:'09:05', rec:1},
+  {id:'EV-2026-0621', pet:4.80, banda:'moderado', aP:'Automovilista', aS:'Automovilista', inter:'Calle 9 - Carrera 50', fecha:'30 sep 2026', hora:'21:40', rec:1}
+];
+const BANDAS = {critico:'Crítico', alto:'Alto', moderado:'Moderado'};
+const FRANJA_MES = {
+  'febrero 2026':'mañana (6–12 h)','marzo 2026':'tarde (14–18 h)','abril 2026':'tarde (14–18 h)',
+  'mayo 2026':'noche (18–6 h)','junio 2026':'mañana (6–12 h)','julio 2026':'tarde (14–18 h)',
+  'agosto 2026':'tarde (14–18 h)','septiembre 2026':'mañana (6–12 h)','octubre 2026':'tarde (14–18 h)'
+};
+const MESES = Object.keys(FRANJA_MES);
+const $ = s => document.querySelector(s);
+const petTxt = p => p.toFixed(2).replace('.', ',') + ' s';
+
+function miniFrase(e){
+  return e.aP === 'Motociclista'
+    ? 'Prioritario: <b>motociclista</b> · PET ' + petTxt(e.pet)
+    : 'Prioritario: PET ' + petTxt(e.pet) + ' (sin motociclista)';
+}
+
+/* Explicación completa (D-13): fuente + periodo + criterio + "Datos simulados" + recurrencia */
+function explicacionHTML(e){
+  return '<div class="exp-grid">' +
+    '<div class="full"><span class="sim-tag">DATOS SIMULADOS</span></div>' +
+    '<div><b>Fuente:</b> Plataforma central CGM Cali y analítica de tráfico (simulada)</div>' +
+    '<div><b>Periodo:</b> ' + $('#sel-mes').value.charAt(0).toUpperCase() + $('#sel-mes').value.slice(1) + '</div>' +
+    '<div class="full"><b>Criterio aplicado:</b> ' + miniFrase(e) + ' — la regla pone primero a los motociclistas (actor prioritario del piloto) y dentro de cada grupo ordena por PET, del más pequeño al más grande.</div>' +
+    '<div><b>Recurrencia:</b> ' + e.rec + ' evento(s) en ' + e.inter + ' en el periodo</div>' +
+    '<div><b>Limitación:</b> datos de demostración; cobertura de cámaras limitada a las intersecciones del piloto</div>' +
+  '</div>';
+}
+
+function filaBase(e, i){
+  return '<td class="rank">' + (i + 1) + '</td>' +
+    '<td><span class="pet-num p-' + e.banda + '">' + petTxt(e.pet) + '</span></td>' +
+    '<td><span class="banda b-' + e.banda + '"><span class="dot"></span>' + BANDAS[e.banda] + '</span></td>' +
+    '<td><b>' + e.inter + '</b><div class="mini-frase">' + miniFrase(e) + '</div></td>' +
+    '<td>' + e.aP + ' vs ' + e.aS + '</td>' +
+    '<td>' + e.fecha + ' · ' + e.hora + '</td>';
+}
+
+/* Columna "Ver" (chevron): solo cuando la ayuda 2 está activa; SIEMPRE después de Fijar */
+function verCellHTML(){
+  return chevronOn ? '<td class="ver-cell" data-tip="Ver la explicación completa y el video de este evento."><span>›</span></td>' : '';
+}
+
+function render(){
+  /* A: acordeón */
+  $('#tbody-a').innerHTML = EVENTOS.map((e, i) =>
+    '<tr class="ev" data-ev="' + e.id + '">' + filaBase(e, i) +
+    '<td><button class="exp-toggle" data-expa="' + e.id + '">¿Por qué es prioritaria?<span class="chev">▸</span></button></td>' +
+    verCellHTML() +
+    '<td>' + starHTML(e.id) + '</td></tr>' +
+    '<tr class="exp-row"><td colspan="8"><div class="exp-panel" id="expa-' + e.id + '">' + explicacionHTML(e) + '</div></td></tr>'
+  ).join('');
+
+  /* B: siempre visible */
+  $('#tbody-b').innerHTML = EVENTOS.map((e, i) =>
+    '<tr class="ev" data-ev="' + e.id + '" style="cursor:default">' + filaBase(e, i) +
+    verCellHTML() +
+    '<td>' + starHTML(e.id) + '</td></tr>' +
+    '<tr class="exp-row"><td colspan="7"><div class="exp-inline">' + explicacionHTML(e) + '</div></td></tr>'
+  ).join('');
+
+  /* C: panel lateral */
+  $('#tbody-c').innerHTML = EVENTOS.map((e, i) =>
+    '<tr class="ev" data-ev="' + e.id + '">' + filaBase(e, i) +
+    verCellHTML() +
+    '<td>' + starHTML(e.id) + '</td></tr>'
+  ).join('');
+
+  /* D: máscara (síntesis A+C) */
+  $('#tbody-d').innerHTML = EVENTOS.map((e, i) =>
+    '<tr class="ev" data-ev="' + e.id + '">' + filaBase(e, i) +
+    verCellHTML() +
+    '<td>' + starHTML(e.id) + '</td></tr>'
+  ).join('');
+
+  document.querySelectorAll('.th-ver').forEach(th => th.classList.toggle('hidden', !chevronOn));
+}
+
+function starHTML(id){
+  return '<button class="star" data-star="' + id + '" title="Fijar intersección">☆</button>';
+}
+
+/* ---------- Interacción ---------- */
+document.addEventListener('click', e => {
+  const expBtn = e.target.closest('[data-expa]');
+  if (expBtn){
+    e.stopPropagation();
+    const id = expBtn.dataset.expa;
+    const row = expBtn.closest('tr');
+    const abierto = row.classList.contains('open');
+    document.querySelectorAll('#tbody-a tr.open').forEach(r => r.classList.remove('open'));
+    if (!abierto) row.classList.add('open');
+    return;
+  }
+  const star = e.target.closest('[data-star]');
+  if (star){
+    e.stopPropagation();
+    star.classList.toggle('fija');
+    star.textContent = star.classList.contains('fija') ? '★' : '☆';
+    toast(star.classList.contains('fija') ? 'Intersección fijada (demo)' : 'Fijación quitada (demo)');
+    return;
+  }
+  const row = e.target.closest('#tbody-c tr.ev, #tbody-d tr.ev');
+  if (row){
+    const ev = EVENTOS.find(x => x.id === row.dataset.ev);
+    const detalle =
+      '<span class="sp-id">' + ev.id + '</span>' +
+      '<h3>' + ev.inter + '</h3>' +
+      '<div class="sp-pet"><span class="pet-num p-' + ev.banda + '">' + petTxt(ev.pet) + '</span>' +
+      '<span class="banda b-' + ev.banda + '"><span class="dot"></span>' + BANDAS[ev.banda] + '</span></div>' +
+      explicacionHTML(ev) +
+      '<div class="sp-video"><div class="play">▶</div><div class="wm">CLIP DE DEMOSTRACIÓN</div></div>' +
+      '<div class="mask-hint">Cierre con la ✕, la tecla Esc o haciendo clic sobre la capa.</div>';
+    if (row.closest('#tbody-c')){
+      $('#panel-c').innerHTML = detalle;
+    } else {
+      $('#mask-card-d').innerHTML =
+        '<div class="mc-head"><div><span class="mc-id">' + ev.id + '</span><h3>' + ev.inter + '</h3></div>' +
+        '<button class="mask-close" data-maskclose aria-label="Cerrar">✕</button></div>' +
+        '<div class="mc-pet"><span class="pet-num p-' + ev.banda + '">' + petTxt(ev.pet) + '</span>' +
+        '<span class="banda b-' + ev.banda + '"><span class="dot"></span>' + BANDAS[ev.banda] + '</span></div>' +
+        '<div class="mc-body">' +
+        '<div class="sp-video"><div class="play">▶</div><div class="wm">CLIP DE DEMOSTRACIÓN</div></div>' +
+        explicacionHTML(ev) +
+        '</div>' +
+        '<div class="mask-hint">Cierre con la ✕, la tecla Esc o haciendo clic sobre la capa.</div>';
+      $('#mask-d').classList.add('open');
+    }
+    return;
+  }
+  if (e.target.closest('[data-maskclose]') || e.target.id === 'mask-d'){
+    $('#mask-d').classList.remove('open');
+    return;
+  }
+  const rowA = e.target.closest('#tbody-a tr.ev');
+  if (rowA){
+    /* Comportamiento acordeón consistente: abrir una cierra las demás */
+    const estabaAbierta = rowA.classList.contains('open');
+    document.querySelectorAll('#tbody-a tr.open').forEach(r => r.classList.remove('open'));
+    if (!estabaAbierta) rowA.classList.add('open');
+  }
+});
+
+function showVariant(id, btn){
+  document.querySelectorAll('.variant').forEach(v => v.classList.add('hidden'));
+  document.getElementById('variant-' + id).classList.remove('hidden');
+  document.querySelectorAll('#variant-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+let idxMes = 8;
+function cambiarMes(){
+  idxMes = (idxMes + 1) % MESES.length;
+  const mes = MESES[idxMes];
+  $('#sel-mes').value = mes;
+  aplicarMes(mes);
+}
+function cambiarMesSel(sel){ aplicarMes(sel.value); }
+function aplicarMes(mes){
+  $('#titulo-mes').textContent = 'Prioridades — ' + mes;
+  $('#franja-txt').textContent = 'Franja más crítica: ' + FRANJA_MES[mes];
+  /* La explicación incluye el periodo: re-render para que quede coherente */
+  render();
+  if (!$('#variant-c').classList.contains('hidden')) $('#panel-c').innerHTML = '<div class="placeholder">Haga clic en un evento<br>para ver aquí su explicación completa.</div>';
+  toast('Mostrando ' + mes + ' — franja crítica: ' + FRANJA_MES[mes]);
+}
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function vp(w, btn){
+  document.querySelectorAll('#sketch-tools button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  $('#stage').style.maxWidth = w ? w + 'px' : '1180px';
+}
+/* Tooltips */
+const tipbox = $('#tipbox');
+
+/* ---------- Affordances del clic ---------- */
+let hintTextoOn = true, chevronOn = true;
+function toggleHintTexto(){
+  hintTextoOn = !hintTextoOn;
+  $('#btn-hint-texto').classList.toggle('on', hintTextoOn);
+  $('#btn-hint-texto').textContent = '1 · Texto de ayuda: ' + (hintTextoOn ? 'SÍ' : 'NO');
+  $('#hint-texto').innerHTML = hintTextoOn
+    ? 'Haga clic en cualquier evento para ver por qué es prioritaria y su video. Cada prioridad explica su criterio: fuente, periodo, regla aplicada y honestidad sobre los datos.'
+    : 'Cada prioridad explica su criterio: fuente, periodo, regla aplicada y honestidad sobre los datos.';
+}
+function toggleHintFlecha(){
+  chevronOn = !chevronOn;
+  $('#btn-hint-flecha').classList.toggle('on', chevronOn);
+  $('#btn-hint-flecha').textContent = '2 · Flecha en la fila: ' + (chevronOn ? 'SÍ' : 'NO');
+  render();
+}
+function mostrarCoach(){ $('#coachmark').classList.add('visible'); }
+function cerrarCoach(){
+  $('#coachmark').classList.remove('visible');
+  toast('En la aplicación real no vuelve a aparecer (se guarda en el navegador). Use el botón 3 de la barra para volver a verlo.');
+}
+/* Sketch: el coach-mark se muestra en cada carga para poder evaluar la combinación ganadora */
+try { localStorage.removeItem('cp-coachmark-002'); } catch(e) {}
+$('#coachmark').classList.add('visible');
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $('#mask-d').classList.remove('open');
+});
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+  if (!el){ tipbox.style.display = 'none'; return; }
+  tipbox.textContent = el.dataset.tip;
+  tipbox.style.display = 'block';
+  const r = el.getBoundingClientRect();
+  tipbox.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 296)) + 'px';
+  tipbox.style.top = Math.min(window.innerHeight - 120, r.bottom + 8) + 'px';
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest && e.target.closest('[data-tip]')) tipbox.style.display = 'none';
+});
+
+render();
+</script>
+</body>
+</html>

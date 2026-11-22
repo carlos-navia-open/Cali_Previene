@@ -32,7 +32,9 @@ import random
 import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
+from app.config import BACKEND_ROOT, get_settings
 from app.schemas.proveedor import AgregadoDTO, EventoDTO
 
 # Supuesto A1: calibra el PROMEDIO de eventos por intersección y mes.
@@ -89,6 +91,36 @@ def slug_interseccion(nombre: str) -> str:
     return "".join(caracteres).strip("-")
 
 
+# WR-01: extensiones reales de los clips. Wikimedia sirve .ogv (Theora) y
+# .webm (VP8/VP9); .mp4 solo llega por el plan B --desde-carpeta. Orden de
+# preferencia al elegir el archivo presente en la carpeta de clips.
+_EXTENSIONES_CLIP = (".ogv", ".webm", ".mp4")
+
+
+def _carpeta_clips() -> Path:
+    """Carpeta de clips (D-23) resuelta contra BACKEND_ROOT, nunca contra el CWD."""
+    carpeta = Path(get_settings().clips_dir)
+    if not carpeta.is_absolute():
+        carpeta = BACKEND_ROOT / carpeta
+    return carpeta
+
+
+def _video_url(slug: str) -> str:
+    """URL del clip por referencia (D-22/D-23) con la extensión REAL del archivo.
+
+    WR-01: servir contenido Ogg/WebM con nombre .mp4 declara un MIME falso y
+    rompe la reproducción en el navegador (el MIME declarado manda). Se usa la
+    primera extensión con archivo presente en la carpeta de clips; si aún no
+    hay clips (tests, descarga pendiente) se conserva .mp4 por compatibilidad
+    con el contrato de nombres.
+    """
+    carpeta = _carpeta_clips()
+    for extension in _EXTENSIONES_CLIP:
+        if (carpeta / f"{slug}{extension}").is_file():
+            return f"/media/clips/{slug}{extension}"
+    return f"/media/clips/{slug}.mp4"
+
+
 @dataclass(frozen=True)
 class _Unidad:
     """Una unidad de generación: ventana de fechas + patrón (P1/P2)."""
@@ -141,17 +173,14 @@ class GeneradorCalibrado:
 
         intersecciones = sorted({a.interseccion for a in celdas})
         # Peso de cada intersección: proporcional a su total_near_misses
-        # acumulado en los periodos reales (no promedio).
+        # acumulado en TODAS las ventanas reales (WR-03: no asumir exactamente
+        # dos — con una sola ventana suma esa; con tres o más, las suma todas).
+        ventanas_reales = set(periodos_reales)
         tnm_por_interseccion = {
             inter: sum(
                 a.total_near_misses
                 for a in celdas
-                if a.interseccion == inter and (a.fecha_inicio, a.fecha_fin) == periodos_reales[0]
-            )
-            + sum(
-                a.total_near_misses
-                for a in celdas
-                if a.interseccion == inter and (a.fecha_inicio, a.fecha_fin) == periodos_reales[1]
+                if a.interseccion == inter and (a.fecha_inicio, a.fecha_fin) in ventanas_reales
             )
             for inter in intersecciones
         }
@@ -160,6 +189,12 @@ class GeneradorCalibrado:
             if tnm_por_interseccion
             else 1
         ) or 1
+
+        # WR-01: la extensión de video_url se resuelve una vez por intersección
+        # según el archivo real presente en la carpeta de clips.
+        video_por_interseccion = {
+            inter: _video_url(slug_interseccion(inter)) for inter in intersecciones
+        }
 
         # Índice de celdas: (interseccion, fecha_inicio del patrón) → filas por actor.
         celdas_por_patron: dict[tuple[str, date], list[AgregadoDTO]] = {}
@@ -199,7 +234,15 @@ class GeneradorCalibrado:
 
                 for fila, n_actor in zip(elegibles, base):
                     eventos.extend(
-                        self._generar_eventos_actor(rng, inter, fila, n_actor, unidad, fuente)
+                        self._generar_eventos_actor(
+                            rng,
+                            inter,
+                            fila,
+                            n_actor,
+                            unidad,
+                            fuente,
+                            video_por_interseccion[inter],
+                        )
                     )
         return eventos
 
@@ -211,12 +254,12 @@ class GeneradorCalibrado:
         n: int,
         unidad: _Unidad,
         fuente: str,
+        video_url: str,
     ) -> list[EventoDTO]:
         media = fila.ttc_segundos
         assert media is not None and media > 0  # garantizado por el filtro de elegibles
         mu_ln = math.log(media) - SIGMA_LOGNORMAL**2 / 2
         n_dias = (unidad.fecha_fin - unidad.fecha_inicio).days + 1
-        video_url = f"/media/clips/{slug_interseccion(interseccion)}.mp4"
         eventos: list[EventoDTO] = []
         for _ in range(n):
             fecha = unidad.fecha_inicio + timedelta(days=rng.randrange(n_dias))

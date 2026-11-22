@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 003 · KPIs y encabezado — Tablero · Cali Previene</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;}
+  button,select,input{font-family:inherit;}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px;}
+
+  #variant-nav{position:fixed;top:0;left:0;right:0;z-index:9998;background:var(--color-text);display:flex;gap:8px;align-items:center;padding:8px 16px;box-shadow:var(--shadow-md);flex-wrap:wrap;}
+  #variant-nav .vtitle{font-family:var(--font-mono);font-size:11px;color:#9fb2cc;margin-right:8px;white-space:nowrap;}
+  #variant-nav button{border:none;background:rgba(255,255,255,.08);color:#cbd8ea;padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s ease;}
+  #variant-nav button.active{background:#fff;color:var(--color-text);}
+  #variant-nav button:not(.active):hover{color:#fff;background:rgba(255,255,255,.16);}
+
+  .page{max-width:1180px;margin:0 auto;padding:64px 24px 90px;transition:max-width .25s ease;}
+  .variant-caption{font-size:12.5px;color:var(--color-text-muted);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:9px 14px;margin-bottom:18px;}
+  .variant-caption b{color:var(--color-text);}
+
+  /* ===== Controles de demo ===== */
+  .demo-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-bottom:10px;}
+  .demo-strip .dlabel{font-family:var(--font-mono);font-size:10.5px;color:var(--color-text-soft);margin-right:auto;}
+  .demo-strip button{border:1px dashed var(--color-border);background:transparent;color:var(--color-text-muted);font-size:11.5px;padding:5px 10px;border-radius:var(--radius-full);cursor:pointer;transition:all .15s ease;}
+  .demo-strip button:hover{border-color:var(--color-primary);color:var(--color-primary);}
+  .demo-strip button.on{border-style:solid;background:var(--color-primary-soft);border-color:var(--color-primary);color:var(--color-primary);}
+
+  /* ===== Semáforo ===== */
+  .banda{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:var(--radius-full);white-space:nowrap;}
+  .banda .dot{width:7px;height:7px;border-radius:50%;}
+  .b-critico{background:var(--color-danger-soft);color:var(--color-danger);}
+  .b-critico .dot{background:var(--color-danger);}
+  .pet-num{font-family:var(--font-display);font-weight:700;color:var(--color-danger);}
+
+  /* ===== Elementos comunes del encabezado ===== */
+  .brand-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2b6cb0,#12406b);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:12px;color:#fff;flex:none;}
+  .brand-row .bt{font-family:var(--font-display);font-weight:600;font-size:14px;}
+  .brand-row .bt small{display:block;font-family:var(--font-sans);font-weight:400;font-size:10.5px;color:var(--color-text-soft);}
+  .mes-wrap{display:flex;align-items:center;gap:8px;}
+  .mes-wrap label{font-size:12px;color:var(--color-text-muted);font-weight:600;}
+  select.mes{border:2px solid var(--color-primary);background:var(--color-surface);border-radius:var(--radius-md);padding:9px 12px;font-size:14px;font-weight:600;color:var(--color-primary);cursor:pointer;box-shadow:var(--shadow-sm);}
+  .franja-strip{display:inline-flex;align-items:center;gap:8px;background:var(--color-accent-soft);color:var(--color-accent);border:1px solid #ecd9a0;border-radius:var(--radius-md);padding:8px 14px;font-size:13px;font-weight:600;}
+  .franja-strip .clock{font-size:15px;line-height:1;}
+  .franja-strip[data-tip]{cursor:help;text-decoration:underline dotted;text-underline-offset:3px;}
+
+  /* ===== Tabla (ganadora 001) ===== */
+  .table-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-md);}
+  table{width:100%;border-collapse:collapse;}
+  thead th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-soft);font-weight:600;padding:11px 14px;border-bottom:1px solid var(--color-border);background:#fafbfd;white-space:nowrap;}
+  tbody td{padding:11px 14px;border-bottom:1px solid var(--color-border);font-size:13.5px;vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.ev{cursor:pointer;transition:background .12s;}
+  tbody tr.ev:hover{background:#f7f9fc;}
+  .rank{font-family:var(--font-mono);font-size:12px;color:var(--color-text-soft);}
+  .mini-frase{font-size:12px;color:var(--color-text-muted);}
+  .mini-frase b{font-weight:600;color:var(--color-text);}
+  .ver-cell{text-align:center;color:var(--color-primary);font-weight:700;font-size:15px;}
+  .ver-cell span{display:inline-block;transition:transform .15s ease;}
+  tr.ev:hover .ver-cell span{transform:translateX(2px);}
+  .star{border:none;background:transparent;font-size:17px;color:var(--color-text-soft);cursor:pointer;padding:4px 6px;border-radius:var(--radius-sm);line-height:1;}
+
+  /* ===== Variante A: fila de tarjetas KPI ===== */
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+  .kpi{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:14px 16px;box-shadow:var(--shadow-sm);position:relative;transition:all .15s ease;}
+  .kpi:hover{box-shadow:var(--shadow-md);}
+  .kpi .num{font-family:var(--font-display);font-size:27px;font-weight:700;line-height:1;}
+  .kpi .label{font-size:11.5px;color:var(--color-text-muted);margin-top:5px;}
+  .kpi .ico{position:absolute;top:12px;right:14px;font-size:16px;opacity:.55;}
+  .kpi.k-crit .num{color:var(--color-danger);}
+  .kpi.k-pet .num{color:var(--color-danger);}
+  .kpi .unit{font-size:.55em;font-weight:500;}
+  .kpi-title{font-family:var(--font-display);font-size:13.5px;font-weight:600;color:var(--color-text-muted);margin:0 0 8px;display:flex;align-items:center;gap:6px;}
+  .kpi-title .mes-tag{font-family:var(--font-mono);font-size:10.5px;color:var(--color-primary);background:var(--color-primary-soft);border-radius:var(--radius-full);padding:2px 9px;font-weight:500;}
+
+  /* ===== Variante B: banda compacta integrada ===== */
+  .kpi-band{display:flex;align-items:stretch;gap:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);margin-bottom:18px;overflow-x:auto;}
+  .kpi-b{flex:1;min-width:150px;padding:12px 16px;border-right:1px solid var(--color-border);display:flex;flex-direction:column;gap:2px;justify-content:center;}
+  .kpi-b:last-child{border-right:none;}
+  .kpi-b .num{font-family:var(--font-display);font-size:21px;font-weight:700;line-height:1.1;}
+  .kpi-b .label{font-size:10.5px;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.03em;}
+  .kpi-b.k-crit .num{color:var(--color-danger);}
+
+  /* ===== Variante C: columna lateral ===== */
+  .layout-c{display:grid;grid-template-columns:1fr 250px;gap:16px;align-items:start;}
+  .side-kpis{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);padding:14px 16px;position:sticky;top:70px;display:flex;flex-direction:column;gap:14px;}
+  .side-kpis h3{font-family:var(--font-display);font-size:13px;margin:0 0 -4px;color:var(--color-text-muted);font-weight:600;}
+  .sk{display:flex;flex-direction:column;gap:1px;}
+  .sk .num{font-family:var(--font-display);font-size:23px;font-weight:700;line-height:1.1;}
+  .sk .label{font-size:11px;color:var(--color-text-muted);}
+  .sk.k-crit .num{color:var(--color-danger);}
+  .sk + .sk{border-top:1px dashed var(--color-border);padding-top:12px;}
+
+  #tipbox{position:fixed;z-index:9997;background:var(--color-text);color:#fff;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;box-shadow:var(--shadow-lg);max-width:280px;pointer-events:none;display:none;}
+  #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--color-text);color:#fff;font-size:13px;padding:10px 18px;border-radius:var(--radius-full);opacity:0;pointer-events:none;transition:all .2s ease;z-index:9995;box-shadow:var(--shadow-lg);}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  #sketch-tools{position:fixed;bottom:12px;right:12px;z-index:9999;font-family:system-ui;font-size:12px;background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:8px;opacity:.4;transition:opacity .2s;display:flex;gap:10px;align-items:center;}
+  #sketch-tools:hover{opacity:1;}
+  #sketch-tools select{font-size:11px;border-radius:4px;border:none;padding:3px;}
+  #sketch-tools button{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:11px;padding:4px 8px;border-radius:4px;cursor:pointer;}
+  #sketch-tools button.on{background:#fff;color:#111;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<nav id="variant-nav">
+  <span class="vtitle">SKETCH 003 · KPIs Y ENCABEZADO</span>
+  <button class="active" onclick="showVariant('a',this)">A: Fila de tarjetas ★</button>
+  <button onclick="showVariant('b',this)">B: Banda compacta</button>
+  <button onclick="showVariant('c',this)">C: Columna lateral</button>
+</nav>
+
+<div class="page" id="stage">
+
+  <div class="demo-strip">
+    <span class="dlabel">herramientas de demo (no son del producto)</span>
+    <button onclick="cambiarMes()">Cambiar mes (KPIs y franja cambian)</button>
+  </div>
+
+  <!-- ================= VARIANTE A: FILA DE TARJETAS ================= -->
+  <section id="variant-a" class="variant">
+    <div class="variant-caption"><b>Variante A — Fila de tarjetas KPI (estilo PMV):</b> los 4 KPIs como tarjetas independientes sobre la tabla, como en el PMV. Cifra grande + etiqueta; el mes y la franja crítica arriba.</div>
+
+    <div class="brand-row">
+      <div class="brand-mark">CP</div>
+      <div class="bt">Cali Previene<small>Secretaría de Movilidad de Cali · datos de demostración</small></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px;">
+      <div>
+        <h1 id="titulo-a" style="font-family:var(--font-display);font-size:21px;font-weight:600;margin:0;">Prioridades — octubre 2026</h1>
+        <p style="font-size:13px;color:var(--color-text-muted);margin-top:3px;">Haga clic en cualquier evento para ver por qué es prioritaria y su video.</p>
+      </div>
+      <div class="mes-wrap">
+        <label>Mes</label>
+        <select class="mes" onchange="cambiarMesSel(this)"><option>septiembre 2026</option><option selected>octubre 2026</option></select>
+      </div>
+    </div>
+
+    <div class="kpi-title">Resumen de indicadores del mes <span class="mes-tag" id="mes-tag">octubre 2026</span></div>
+    <div class="kpi-row">
+      <div class="kpi k-crit" data-tip="Casi-accidentes con PET menor a 1 segundo en el mes seleccionado."><span class="ico">🚨</span><div class="num" id="a-crit">3</div><div class="label">Eventos críticos del mes (PET &lt; 1 s)</div></div>
+      <div class="kpi k-pet" data-tip="El PET más pequeño del mes: el momento en que más cerca estuvo un accidente."><span class="ico">⏱️</span><div class="num" id="a-pet">0,74<span class="unit"> s</span></div><div class="label">PET mínimo del mes</div></div>
+      <div class="kpi" data-tip="La intersección con más eventos críticos en el mes."><span class="ico">📍</span><div class="num" style="font-size:17px;" id="a-inter">Carrera 56 - Calle 9</div><div class="label">Intersección más crítica</div></div>
+      <div class="kpi" data-tip="Eventos del mes donde participó un motociclista, actor prioritario del piloto."><span class="ico">🏍️</span><div class="num" id="a-moto">5</div><div class="label">Eventos con motociclista</div></div>
+    </div>
+
+    <div style="margin-bottom:16px;"><span class="franja-strip" data-tip="La franja horaria con más casi-accidentes en el periodo o filtro actual."><span class="clock">🕐</span>Franja más crítica: tarde (14–18 h)</span></div>
+
+    <div class="table-card">
+      <table>
+        <thead><tr><th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th><th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th><th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th><th>Intersección</th><th>Actores</th><th>Fecha · hora</th><th data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th><th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th></tr></thead>
+        <tbody id="tbody-a"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= VARIANTE B: BANDA COMPACTA ================= -->
+  <section id="variant-b" class="variant hidden">
+    <div class="variant-caption"><b>Variante B — Banda compacta integrada:</b> los 4 KPIs en una sola banda horizontal unida, integrada con el selector de mes y la franja crítica. Menos protagonismo que las tarjetas; todo el contexto en una franja.</div>
+
+    <div class="brand-row">
+      <div class="brand-mark">CP</div>
+      <div class="bt">Cali Previene<small>Secretaría de Movilidad de Cali · datos de demostración</small></div>
+    </div>
+
+    <div class="kpi-band">
+      <div class="kpi-b" style="min-width:190px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="font-size:12px;color:var(--color-text-muted);font-weight:600;">Mes</label>
+          <select class="mes" style="padding:6px 10px;font-size:13px;" onchange="cambiarMesSel(this)"><option>septiembre 2026</option><option selected>octubre 2026</option></select>
+        </div>
+        <div class="label" style="text-transform:none;letter-spacing:0;margin-top:4px;" id="titulo-b">Prioridades — octubre 2026</div>
+      </div>
+      <div class="kpi-b k-crit" data-tip="Casi-accidentes con PET menor a 1 segundo en el mes seleccionado."><div class="num" id="b-crit">3</div><div class="label">Críticos (&lt; 1 s)</div></div>
+      <div class="kpi-b" data-tip="El PET más pequeño del mes: el momento en que más cerca estuvo un accidente."><div class="num" id="b-pet">0,74 s</div><div class="label">PET mínimo</div></div>
+      <div class="kpi-b" data-tip="La intersección con más eventos críticos en el mes."><div class="num" style="font-size:15px;" id="b-inter">Carrera 56 - Calle 9</div><div class="label">Intersección más crítica</div></div>
+      <div class="kpi-b" data-tip="Eventos del mes donde participó un motociclista, actor prioritario del piloto."><div class="num" id="b-moto">5</div><div class="label">Con motociclista</div></div>
+      <div class="kpi-b" style="background:var(--color-accent-soft);" data-tip="La franja horaria con más casi-accidentes en el periodo o filtro actual."><div class="num" style="font-size:15px;color:var(--color-accent);">Tarde (14–18 h)</div><div class="label" style="color:var(--color-accent);">Franja más crítica</div></div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead><tr><th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th><th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th><th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th><th>Intersección</th><th>Actores</th><th>Fecha · hora</th><th data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th><th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th></tr></thead>
+        <tbody id="tbody-b"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= VARIANTE C: COLUMNA LATERAL ================= -->
+  <section id="variant-c" class="variant hidden">
+    <div class="variant-caption"><b>Variante C — Columna lateral de cifras:</b> los KPIs viven en una tarjeta lateral fija (sticky) a la derecha; la tabla ocupa el ancho restante. El mes y la franja quedan arriba. Pruebe hacer scroll: los KPIs acompañan.</div>
+
+    <div class="brand-row">
+      <div class="brand-mark">CP</div>
+      <div class="bt">Cali Previene<small>Secretaría de Movilidad de Cali · datos de demostración</small></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
+      <div>
+        <h1 id="titulo-c" style="font-family:var(--font-display);font-size:21px;font-weight:600;margin:0;">Prioridades — octubre 2026</h1>
+        <p style="font-size:13px;color:var(--color-text-muted);margin-top:3px;">Haga clic en cualquier evento para ver por qué es prioritaria y su video.</p>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <span class="franja-strip" data-tip="La franja horaria con más casi-accidentes en el periodo o filtro actual."><span class="clock">🕐</span>Franja más crítica: tarde (14–18 h)</span>
+        <div class="mes-wrap">
+          <label>Mes</label>
+          <select class="mes" onchange="cambiarMesSel(this)"><option>septiembre 2026</option><option selected>octubre 2026</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout-c">
+      <div class="table-card">
+        <table>
+          <thead><tr><th data-tip="Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.">#</th><th data-tip="PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.">PET</th><th data-tip="Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 a 5 s.">Severidad</th><th>Intersección</th><th>Actores</th><th>Fecha · hora</th><th data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th><th data-tip="Fijar: el tablero muestra solo esta intersección. La fijación se guarda en este navegador.">Fijar</th></tr></thead>
+          <tbody id="tbody-c"></tbody>
+        </table>
+      </div>
+      <aside class="side-kpis">
+        <h3>Octubre 2026 en cifras</h3>
+        <div class="sk k-crit" data-tip="Casi-accidentes con PET menor a 1 segundo en el mes seleccionado."><span class="num" id="c-crit">3</span><span class="label">Eventos críticos (PET &lt; 1 s)</span></div>
+        <div class="sk" data-tip="El PET más pequeño del mes: el momento en que más cerca estuvo un accidente."><span class="num" id="c-pet">0,74 s</span><span class="label">PET mínimo del mes</span></div>
+        <div class="sk" data-tip="La intersección con más eventos críticos en el mes."><span class="num" style="font-size:15px;" id="c-inter">Carrera 56 - Calle 9</span><span class="label">Intersección más crítica</span></div>
+        <div class="sk" data-tip="Eventos del mes donde participó un motociclista, actor prioritario del piloto."><span class="num" id="c-moto">5</span><span class="label">Eventos con motociclista</span></div>
+      </aside>
+    </div>
+  </section>
+
+</div>
+
+<div id="toast"></div>
+
+<div id="sketch-tools">
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: institucional cálido</option>
+    <option value="pmv">Tema: PMV original</option>
+  </select>
+  <button onclick="vp(375,this)">Teléfono</button>
+  <button onclick="vp(768,this)">Tablet</button>
+  <button class="on" onclick="vp(0,this)">Escritorio</button>
+</div>
+<div id="tipbox"></div>
+
+<script>
+const EVENTOS = [
+  {pet:0.74, banda:'critico', aP:'Motociclista', aS:'Automóvil', inter:'Carrera 56 - Calle 9', fecha:'12 oct', hora:'17:42'},
+  {pet:0.81, banda:'critico', aP:'Motociclista', aS:'Bus', inter:'Calle 9 - Carrera 50', fecha:'03 oct', hora:'08:15'},
+  {pet:0.95, banda:'critico', aP:'Motociclista', aS:'Automóvil', inter:'Carrera 56 - Calle 9', fecha:'27 sep', hora:'18:03'},
+  {pet:1.20, banda:'alto', aP:'Motociclista', aS:'Camión', inter:'Calle 9 - Carrera 50', fecha:'15 oct', hora:'07:58'},
+  {pet:2.60, banda:'alto', aP:'Motociclista', aS:'Automóvil', inter:'Calle 9 - Carrera 50', fecha:'08 oct', hora:'16:20'},
+  {pet:3.80, banda:'moderado', aP:'Motociclista', aS:'Automóvil', inter:'Avenida 6N - Calle 10', fecha:'02 oct', hora:'13:12'},
+  {pet:1.40, banda:'alto', aP:'Automovilista', aS:'Automovilista', inter:'Carrera 56 - Calle 9', fecha:'21 sep', hora:'12:30'}
+];
+const FRANJA_MES = {'septiembre 2026':'mañana (6–12 h)','octubre 2026':'tarde (14–18 h)'};
+const KPIS_MES = {
+  'octubre 2026':{crit:3, pet:'0,74', inter:'Carrera 56 - Calle 9', moto:5},
+  'septiembre 2026':{crit:5, pet:'0,62', inter:'Calle 9 - Carrera 50', moto:7}
+};
+const $ = s => document.querySelector(s);
+const petTxt = p => p.toFixed(2).replace('.', ',') + ' s';
+
+function filaBase(e, i){
+  return '<td class="rank">' + (i + 1) + '</td>' +
+    '<td><span class="pet-num" style="font-size:19px;">' + petTxt(e.pet) + '</span></td>' +
+    '<td><span class="banda b-' + e.banda + '"><span class="dot"></span>' + (e.banda === 'critico' ? 'Crítico' : e.banda === 'alto' ? 'Alto' : 'Moderado') + '</span></td>' +
+    '<td><b>' + e.inter + '</b><div class="mini-frase">Prioritario: <b>' + e.aP.toLowerCase() + '</b> · PET ' + petTxt(e.pet) + '</div></td>' +
+    '<td>' + e.aP + ' vs ' + e.aS + '</td>' +
+    '<td>' + e.fecha + ' · ' + e.hora + '</td>' +
+    '<td class="ver-cell" data-tip="Ver la explicación completa y el video de este evento."><span>›</span></td>' +
+    '<td><button class="star" title="Fijar intersección">☆</button></td>';
+}
+
+function render(){
+  $('#tbody-a').innerHTML = EVENTOS.map((e, i) => '<tr class="ev" data-ev="' + i + '">' + filaBase(e, i) + '</tr>').join('');
+  $('#tbody-b').innerHTML = EVENTOS.map((e, i) => '<tr class="ev" data-ev="' + i + '">' + filaBase(e, i) + '</tr>').join('');
+  $('#tbody-c').innerHTML = EVENTOS.map((e, i) => '<tr class="ev" data-ev="' + i + '">' + filaBase(e, i) + '</tr>').join('');
+}
+
+function showVariant(id, btn){
+  document.querySelectorAll('.variant').forEach(v => v.classList.add('hidden'));
+  document.getElementById('variant-' + id).classList.remove('hidden');
+  document.querySelectorAll('#variant-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function mesActual(){ return document.querySelector('.variant:not(.hidden) select.mes').value; }
+
+function cambiarMes(){
+  const sel = document.querySelector('.variant:not(.hidden) select.mes');
+  sel.value = sel.value === 'octubre 2026' ? 'septiembre 2026' : 'octubre 2026';
+  aplicarMes(sel.value);
+}
+function cambiarMesSel(sel){ aplicarMes(sel.value); }
+function aplicarMes(mes){
+  const k = KPIS_MES[mes];
+  document.querySelectorAll('.mes-tag').forEach(t => t.textContent = mes);
+  ['a','b','c'].forEach(p => {
+    $(('#' + p + '-crit')).textContent = k.crit;
+    $(('#' + p + '-pet')).innerHTML = k.pet + '<span class="unit"> s</span>';
+    $(('#' + p + '-inter')).textContent = k.inter;
+    $(('#' + p + '-moto')).textContent = k.moto;
+  });
+  $('#b-pet').textContent = k.pet + ' s';
+  $('#c-pet').textContent = k.pet + ' s';
+  $('#titulo-a').textContent = 'Prioridades — ' + mes;
+  $('#titulo-b').textContent = 'Prioridades — ' + mes;
+  $('#titulo-c').textContent = 'Prioridades — ' + mes;
+  $('#b-inter').textContent = k.inter;
+  toast('Mostrando ' + mes + ' — los KPIs se recalculan');
+}
+function vp(w, btn){
+  document.querySelectorAll('#sketch-tools button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  $('#stage').style.maxWidth = w ? w + 'px' : '1180px';
+}
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('.star')){ e.target.classList.toggle('fija'); e.target.textContent = e.target.classList.contains('fija') ? '★' : '☆'; }
+});
+/* Tooltips */
+const tipbox = $('#tipbox');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+  if (!el){ tipbox.style.display = 'none'; return; }
+  tipbox.textContent = el.dataset.tip;
+  tipbox.style.display = 'block';
+  const r = el.getBoundingClientRect();
+  tipbox.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 296)) + 'px';
+  tipbox.style.top = Math.min(window.innerHeight - 120, r.bottom + 8) + 'px';
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest && e.target.closest('[data-tip]')) tipbox.style.display = 'none';
+});
+
+render();
+</script>
+</body>
+</html>

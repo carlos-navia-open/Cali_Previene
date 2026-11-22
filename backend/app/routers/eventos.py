@@ -5,10 +5,10 @@ solo_actor_principal, rango fecha_desde/fecha_hasta; paginación
 offset/limit con total (patrón del tutorial oficial de FastAPI).
 Pydantic valida los query params; SQLAlchemy parametriza (T-1-05).
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -28,8 +28,8 @@ class EventoAPIDTO(BaseModel):
     es_simulado: bool
     video_url: str | None = None
 
-    class Config:
-        from_attributes = True
+    # IN-03: estilo Pydantic v2 (class Config es deprecado desde la 2.0).
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PaginaEventosDTO(BaseModel):
@@ -65,7 +65,16 @@ def listar_eventos(
     if fecha_desde is not None:
         consulta = consulta.where(EventoNearness.fecha_hora >= fecha_desde)
     if fecha_hasta is not None:
-        consulta = consulta.where(EventoNearness.fecha_hora <= fecha_hasta)
+        # IN-08: un límite sin hora ("2026-10-31", que Pydantic interpreta como
+        # medianoche) es INCLUSIVO hasta el fin de ese día — el tablero de
+        # Fase 2 que filtre "hasta el 31 de octubre" espera los eventos de ese
+        # día completo. Con hora explícita distinta de medianoche se respeta
+        # tal cual (<=).
+        if fecha_hasta.time() == datetime.min.time():
+            medianoche_siguiente = fecha_hasta + timedelta(days=1)
+            consulta = consulta.where(EventoNearness.fecha_hora < medianoche_siguiente)
+        else:
+            consulta = consulta.where(EventoNearness.fecha_hora <= fecha_hasta)
 
     total = int(session.scalar(select(func.count()).select_from(consulta.subquery())) or 0)
     eventos = session.scalars(

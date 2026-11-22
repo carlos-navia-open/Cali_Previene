@@ -27,6 +27,11 @@ class PeriodoAgregado(Base):
     # Pitfall 3: el periodo "Promedio" se conserva como agregado derivado
     # pero NUNCA genera eventos.
     es_promedio: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # WR-02: fuente que cargó el periodo (misma convención que RegistroIngesta
+    # y EventoNearness.fuente). La purga de datos simulados borra SOLO los
+    # periodos/agregados de la fuente simulada — los de una fuente real
+    # (ADR 0003) sobreviven, igual que sus eventos (D-11).
+    fuente: Mapped[str] = mapped_column(String(100))
 
 
 class AgregadoActor(Base):

@@ -6,18 +6,15 @@
 - Sirve frontend/dist si existe: demo de un solo proceso sin Node (A6).
 """
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db as db_module
-from app.config import BACKEND_ROOT, get_settings
+from app.config import BACKEND_ROOT
 from app.db import Base, asegurar_directorios_runtime
-from app.routers import admin_ingesta, catalogos, eventos
-
-settings = get_settings()
+from app.routers import admin_ingesta, catalogos, eventos, prioridades
 
 
 @asynccontextmanager
@@ -47,13 +44,18 @@ def salud() -> dict:
 app.include_router(admin_ingesta.router, prefix="/api")
 app.include_router(catalogos.router, prefix="/api")
 app.include_router(eventos.router, prefix="/api")
+app.include_router(prioridades.router, prefix="/api")
 
-# D-23: clips servidos desde la carpeta estática del backend por referencia.
-_clips = Path(settings.clips_dir)
-if not _clips.is_absolute():
-    _clips = BACKEND_ROOT / settings.clips_dir
-_clips.mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=_clips), name="clips")
+# D-22/D-23, cierre de G-01-13: contrato ÚNICO de URL de clips — el árbol de
+# URLs espeja el árbol de disco: /media/clips/{slug}{extensión} se sirve desde
+# backend/static/clips/{slug}{extensión}. El montaje apunta a la raíz estática
+# (backend/static), NO a la carpeta de clips: así el segmento "clips" de la
+# URL corresponde con la carpeta real y no queda duplicado (tener dos rutas
+# para el mismo archivo era la ambigüedad que produjo el 404 del UAT).
+# El guard del catch-all del SPA sigue excluyendo media/ (Pitfall 6).
+raiz_static = BACKEND_ROOT / "static"
+(raiz_static / "clips").mkdir(parents=True, exist_ok=True)
+app.mount("/media", StaticFiles(directory=raiz_static), name="media")
 
 # SPA de producción (demo sin Node): montaje condicional para que dev y los
 # tests de pytest no revienten al importar main.py antes del primer build
@@ -71,7 +73,10 @@ if _DIST.exists():
             from fastapi import HTTPException
 
             raise HTTPException(status_code=404, detail="Recurso no encontrado")
-        candidato = _DIST / ruta
-        if ruta and candidato.is_file():
+        # CR-01: resolver y validar que el candidato quede DENTRO de _DIST.
+        # Uvicorn hace unquote del path: una ruta tipo /%2e%2e/%2e%2e produce
+        # "../../..." y serviría archivos fuera del SPA (lectura arbitraria).
+        candidato = (_DIST / ruta).resolve()
+        if ruta and candidato.is_file() and candidato.is_relative_to(_DIST.resolve()):
             return FileResponse(candidato)
         return FileResponse(_DIST / "index.html")

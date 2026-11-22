@@ -135,3 +135,46 @@ def test_eventos_filtro_por_actor_principal_y_rango_fechas(
     )
     sin_filtro = cliente_con_datos.get("/api/eventos", params={"limit": 1})
     assert completo.json()["total"] == sin_filtro.json()["total"]
+
+
+# ---------------------------------------------------------------- guardia de contrato cronológico (Fase 2)
+def test_eventos_contrato_cronologico_intacto_tras_motor_prioridades(
+    cliente_con_datos: TestClient,
+) -> None:
+    """Guardia: /api/eventos conserva su contrato EXACTO tras crear el motor.
+
+    El modo prioritario vive completo en /api/prioridades (routers/prioridades.py);
+    este endpoint NO cambia: mismo shape de fila, orden por fecha ascendente y
+    paginación estable (hallazgo HIGH de revisión — contradicción de endpoints).
+    """
+    primera = cliente_con_datos.get("/api/eventos", params={"offset": 0, "limit": 50})
+    assert primera.status_code == 200
+    cuerpo = primera.json()
+
+    # Shape EXACTO de EventoAPIDTO: sin campos del modo prioritario (rank,
+    # banda, es_actor_prioritario, recurrencia, criterio, fuente, periodo...).
+    campos_esperados = {
+        "id", "interseccion_id", "fecha_hora", "pet_segundos",
+        "actor_principal_id", "actor_secundario_id", "es_simulado", "video_url",
+    }
+    for evento in cuerpo["eventos"]:
+        assert set(evento.keys()) == campos_esperados
+
+    # Orden cronológico: fecha ascendente (con id como clave de desempate).
+    claves = [(e["fecha_hora"], e["id"]) for e in cuerpo["eventos"]]
+    assert claves == sorted(claves)
+
+    # Contrato de paginación intacto.
+    assert cuerpo["offset"] == 0 and cuerpo["limit"] == 50
+    segunda = cliente_con_datos.get("/api/eventos", params={"offset": 50, "limit": 50})
+    ids1 = {e["id"] for e in cuerpo["eventos"]}
+    ids2 = {e["id"] for e in segunda.json()["eventos"]}
+    assert not ids1 & ids2
+    assert cuerpo["total"] == segunda.json()["total"]
+
+    # Sin parámetro de orden: el endpoint no acepta modo prioridad.
+    con_orden = cliente_con_datos.get(
+        "/api/eventos", params={"orden": "prioridad", "limit": 5}
+    )
+    assert con_orden.status_code == 200  # FastAPI ignora params desconocidos
+    assert set(con_orden.json()["eventos"][0].keys()) == campos_esperados

@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from app.config import get_settings
-from app.providers.base import ProveedorEventos
+from app.providers.base import FuenteNoDisponible, ProveedorEventos
 from app.schemas.proveedor import (
     ActorVialDTO,
     AgregadoDTO,
@@ -49,8 +49,15 @@ class ProveedorSimuladoCGM(ProveedorEventos):
         semilla: int = SEMILLA_POR_DEFECTO,
     ) -> None:
         self._ruta = Path(ruta_json) if ruta_json else RUTA_JSON_DEFAULT
-        with self._ruta.open(encoding="utf-8") as archivo:
-            self._datos = json.load(archivo)
+        try:
+            with self._ruta.open(encoding="utf-8") as archivo:
+                self._datos = json.load(archivo)
+        except (OSError, json.JSONDecodeError) as error:
+            # WR-06: fallo de instalación con mensaje operable, no traceback crudo.
+            raise FuenteNoDisponible(
+                "No se pudo leer el archivo de datos de la fuente simulada: "
+                f"{self._ruta}. Verifique la instalación del repositorio."
+            ) from error
         self._generador = GeneradorCalibrado(semilla=semilla)
 
     def nombre(self) -> str:

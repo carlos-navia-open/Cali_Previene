@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 002b · Opciones para informar el clic — Cali Previene</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;}
+  button{font-family:inherit;}
+  button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px;}
+
+  .page{max-width:1280px;margin:0 auto;padding:28px 24px 60px;}
+  h1{font-family:var(--font-display);font-size:20px;font-weight:600;margin:0 0 4px;}
+  .lead{font-size:13.5px;color:var(--color-text-muted);margin:0 0 22px;max-width:820px;}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;}
+  @media (max-width:980px){.grid{grid-template-columns:1fr;}}
+
+  .opcion{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);overflow:hidden;display:flex;flex-direction:column;}
+  .opcion .op-head{padding:14px 18px 10px;border-bottom:1px solid var(--color-border);}
+  .opcion .op-head .num{font-family:var(--font-mono);font-size:11px;color:var(--color-primary);font-weight:600;letter-spacing:.06em;}
+  .opcion .op-head h2{font-family:var(--font-display);font-size:15px;margin:3px 0 2px;}
+  .opcion .op-head p{font-size:12.5px;color:var(--color-text-muted);margin:0;}
+  .opcion .demo{padding:16px 18px 18px;background:#fafbfd;flex:1;display:flex;flex-direction:column;justify-content:center;}
+  .opcion .pros{padding:10px 18px 14px;font-size:12px;color:var(--color-text-muted);border-top:1px dashed var(--color-border);}
+  .opcion .pros b{color:var(--color-text);}
+
+  /* Mini tablero común */
+  .mini h3{font-family:var(--font-display);font-size:14px;margin:0;}
+  .mini .sub{font-size:11.5px;color:var(--color-text-muted);margin:2px 0 10px;}
+  .mini table{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);overflow:hidden;}
+  .mini th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-soft);font-weight:600;padding:7px 9px;border-bottom:1px solid var(--color-border);background:#fafbfd;}
+  .mini td{padding:8px 9px;border-bottom:1px solid var(--color-border);font-size:11.5px;}
+  .mini tr:last-child td{border-bottom:none;}
+  .mini tr.ev{cursor:pointer;transition:background .12s;}
+  .mini tr.ev:hover{background:#f0f4f9;}
+  .pet{font-family:var(--font-display);font-weight:700;color:var(--color-danger);}
+  .banda{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:var(--radius-full);background:var(--color-danger-soft);color:var(--color-danger);}
+  .banda .dot{width:5px;height:5px;border-radius:50%;background:var(--color-danger);}
+  .ver-cell{text-align:center;color:var(--color-primary);font-weight:700;font-size:13px;}
+  .ver-cell span{display:inline-block;transition:transform .15s ease;}
+  .mini tr.ev:hover .ver-cell span{transform:translateX(2px);}
+  [data-tip]{cursor:help;}
+
+  /* Opción 1: texto */
+  .hint1{font-size:11.5px;color:var(--color-text-muted);background:var(--color-primary-soft);border-left:3px solid var(--color-primary);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:7px 10px;margin-bottom:10px;}
+  .hint1 b{color:var(--color-primary);}
+
+  /* Opción 3: coach-mark */
+  .coach{position:relative;background:var(--color-primary-soft);border:1px solid var(--color-primary);border-radius:var(--radius-md);padding:8px 12px;font-size:11.5px;color:var(--color-primary);display:flex;gap:8px;align-items:center;margin-bottom:14px;}
+  .coach .cm-arrow{position:absolute;top:100%;left:46px;border:8px solid transparent;border-top-color:var(--color-primary);}
+  .coach button{margin-left:auto;border:none;background:var(--color-primary);color:#fff;border-radius:var(--radius-full);padding:4px 10px;font-size:10.5px;font-weight:600;cursor:pointer;flex:none;}
+  .coach button:hover{background:var(--color-primary-hover);}
+
+  /* Opción 4: combinadas */
+  .op4 .demo{background:#f2f7f4;border:2px solid var(--color-primary);}
+
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--color-text);color:#fff;font-size:13px;padding:10px 18px;border-radius:var(--radius-full);opacity:0;pointer-events:none;transition:all .2s ease;z-index:9995;box-shadow:var(--shadow-lg);}
+  #toast.show{opacity:1;}
+  #tipbox{position:fixed;z-index:9997;background:var(--color-text);color:#fff;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;box-shadow:var(--shadow-lg);max-width:280px;pointer-events:none;display:none;}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <h1>¿Cómo informar que hay que hacer clic en un evento?</h1>
+  <p class="lead">Las tres opciones funcionan por separado y son combinables. La fila de la tabla reacciona al cursor en todas — pruebe pasar el cursor. Debajo de cada opción: sus pros y contras.</p>
+
+  <div class="grid">
+
+    <!-- OPCIÓN 1 -->
+    <div class="opcion">
+      <div class="op-head">
+        <span class="num">OPCIÓN 1</span>
+        <h2>Texto de ayuda bajo el título</h2>
+        <p>Línea persistente que acompaña siempre al tablero.</p>
+      </div>
+      <div class="demo mini">
+        <h3>Prioridades — octubre 2026</h3>
+        <div class="hint1"><b>💡 Haga clic en cualquier evento</b> para ver por qué es prioritaria y el video de la cámara.</div>
+        <table>
+          <thead><tr><th>PET</th><th>Severidad</th><th>Intersección</th><th>Fecha · hora</th></tr></thead>
+          <tbody>
+            <tr class="ev"><td><span class="pet">0,74 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Carrera 56 - Calle 9</td><td>12 oct · 17:42</td></tr>
+            <tr class="ev"><td><span class="pet">0,81 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Calle 9 - Carrera 50</td><td>03 oct · 08:15</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pros"><b>Pros:</b> explica el qué y el para qué con palabras; visible desde el primer segundo.<br><b>Contras:</b> ocupa una línea permanente; el usuario puede dejar de verla con los días.</div>
+    </div>
+
+    <!-- OPCIÓN 2 -->
+    <div class="opcion">
+      <div class="op-head">
+        <span class="num">OPCIÓN 2</span>
+        <h2>Flecha "Ver" en cada fila</h2>
+        <p>Affordance permanente fila por fila. Pase el cursor sobre una fila.</p>
+      </div>
+      <div class="demo mini">
+        <h3>Prioridades — octubre 2026</h3>
+        <table>
+          <thead><tr><th>PET</th><th>Severidad</th><th>Intersección</th><th>Fecha · hora</th><th data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th></tr></thead>
+          <tbody>
+            <tr class="ev"><td><span class="pet">0,74 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Carrera 56 - Calle 9</td><td>12 oct · 17:42</td><td class="ver-cell"><span>›</span></td></tr>
+            <tr class="ev"><td><span class="pet">0,81 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Calle 9 - Carrera 50</td><td>03 oct · 08:15</td><td class="ver-cell"><span>›</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pros"><b>Pros:</b> la invitación está junto a cada registro; la animación al hover refuerza que es clicable.<br><b>Contras:</b> no explica QUÉ aparece al clic (una flecha dice "hay más", no "qué hay").</div>
+    </div>
+
+    <!-- OPCIÓN 3 -->
+    <div class="opcion">
+      <div class="op-head">
+        <span class="num">OPCIÓN 3</span>
+        <h2>Coach-mark de primera visita</h2>
+        <p>Aviso con flecha que aparece una sola vez. Clic en "Entendido" para cerrarlo.</p>
+      </div>
+      <div class="demo mini">
+        <h3>Prioridades — octubre 2026</h3>
+        <div class="coach" id="coach3">
+          <span>💡</span>
+          <span><b>Haga clic en cualquier evento</b> para ver por qué es prioritaria y el video.</span>
+          <button onclick="cerrarCoach3()">Entendido</button>
+          <span class="cm-arrow"></span>
+        </div>
+        <table>
+          <thead><tr><th>PET</th><th>Severidad</th><th>Intersección</th><th>Fecha · hora</th></tr></thead>
+          <tbody>
+            <tr class="ev"><td><span class="pet">0,74 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Carrera 56 - Calle 9</td><td>12 oct · 17:42</td></tr>
+            <tr class="ev"><td><span class="pet">0,81 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Calle 9 - Carrera 50</td><td>03 oct · 08:15</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pros"><b>Pros:</b> muy visible al inicio; enseña una vez y desaparece (no ensucia el uso diario).<br><b>Contras:</b> si se cierra sin leer, no hay segunda oportunidad; no ayuda a quien entra por primera vez desde otro navegador.</div>
+    </div>
+
+    <!-- OPCIÓN 4: COMBINACIÓN -->
+    <div class="opcion op4">
+      <div class="op-head">
+        <span class="num">RECOMENDADA · 1 + 2 + 3 COMBINADAS</span>
+        <h2>Enseñar una vez, recordar siempre</h2>
+        <p>El coach-mark enseña al inicio; la flecha y el texto quedan como recuerdo permanente.</p>
+      </div>
+      <div class="demo mini">
+        <h3>Prioridades — octubre 2026</h3>
+        <div class="hint1"><b>💡 Haga clic en cualquier evento</b> para ver por qué es prioritaria y el video de la cámara.</div>
+        <div class="coach" id="coach4" style="display:none;">
+          <span>💡</span>
+          <span><b>Haga clic en cualquier evento</b> para ver por qué es prioritaria y el video.</span>
+          <button onclick="cerrarCoach4()">Entendido</button>
+          <span class="cm-arrow"></span>
+        </div>
+        <table>
+          <thead><tr><th>PET</th><th>Severidad</th><th>Intersección</th><th>Fecha · hora</th><th data-tip="Haga clic en la fila para ver la explicación completa y el video.">Ver</th></tr></thead>
+          <tbody>
+            <tr class="ev"><td><span class="pet">0,74 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Carrera 56 - Calle 9</td><td>12 oct · 17:42</td><td class="ver-cell"><span>›</span></td></tr>
+            <tr class="ev"><td><span class="pet">0,81 s</span></td><td><span class="banda"><span class="dot"></span>Crítico</span></td><td>Calle 9 - Carrera 50</td><td>03 oct · 08:15</td><td class="ver-cell"><span>›</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pros"><b>Por qué funciona:</b> el coach-mark da la bienvenida explicando el gesto (1 vez); la flecha lo recuerda en cada fila sin texto; el texto queda como red de seguridad para quien llegó tarde al coach-mark. Cobertura total sin saturar.</div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="tipbox"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+function cerrarCoach3(){
+  document.getElementById('coach3').style.display = 'none';
+  toast('Así se ve al cerrarlo: desaparece y no vuelve (localStorage). Vuelva a cargar la página para verlo otra vez.');
+}
+function cerrarCoach4(){
+  document.getElementById('coach4').style.display = 'none';
+  toast('Combinación: el coach se va, quedan la flecha y el texto.');
+}
+let t;
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(t); t = setTimeout(() => el.classList.remove('show'), 3000);
+}
+/* Tooltips */
+const tipbox = $('#tipbox');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+  if (!el){ tipbox.style.display = 'none'; return; }
+  tipbox.textContent = el.dataset.tip;
+  tipbox.style.display = 'block';
+  const r = el.getBoundingClientRect();
+  tipbox.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 296)) + 'px';
+  tipbox.style.top = Math.min(window.innerHeight - 120, r.bottom + 8) + 'px';
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest && e.target.closest('[data-tip]')) tipbox.style.display = 'none';
+});
+</script>
+</body>
+</html>

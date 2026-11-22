@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 01
-current_phase_name: Base técnica y modelo de datos por evento
-status: executing
-stopped_at: Completado 01-02-PLAN.md (ingesta operable y defendible)
-last_updated: "2026-11-18T01:40:20.236Z"
-last_activity: 2026-11-17
-last_activity_desc: Phase 01 execution started
-state_head: efbf83e6fa1784fb31be4fc8db305ae8969a66fa
+current_phase: 3
+current_phase_name: "Flujo del usuario: video, recomendaciones y decisión"
+status: planning
+stopped_at: Phase 3 UI-SPEC approved
+last_updated: "2026-11-22T01:13:43.722Z"
+last_activity: 2026-11-21
+last_activity_desc: Phase 02 complete, transitioned to Phase 3
+state_head: 6141466bdc227d483e598f874b28038fb5d582f9
 progress:
   total_phases: 5
-  completed_phases: 0
-  total_plans: 4
-  completed_plans: 3
-  percent: 0
+  completed_phases: 1
+  total_plans: 9
+  completed_plans: 9
+  percent: 20
 ---
 
 # Project State
@@ -23,22 +23,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** Que un funcionario identifique sin ayuda qué casi-accidente atender primero, entienda por qué y decida con una recomendación explicada — para prevenir accidentes antes de que ocurran.
-**Current focus:** Phase 01 — Base técnica y modelo de datos por evento
+**Current focus:** Phase 02 — Motor de priorización y tablero
 
 ## Current Position
 
-Phase: 01 (Base técnica y modelo de datos por evento) — EXECUTING
-Plan: 4 of 4
-Status: Ready to execute
-Total Plans in Phase: 4
-Last activity: 2026-11-17 — Phase 01 execution started
+Phase: 3 — Flujo del usuario: video, recomendaciones y decisión
+Plan: Not started
+Status: Ready to plan
+Total Plans in Phase: 3
+Last activity: 2026-11-21 — Phase 02 complete, transitioned to Phase 3
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
+- Total plans completed: 9
 - Average duration: —
 - Total execution time: 0 hours
 
@@ -46,7 +46,8 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01 | 5 | - | - |
+| 02 | 4 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: —
@@ -60,6 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | 45 min | 2 tasks | 32 files |
 | Phase 01 P02 | 55 min | 3 tasks | 10 files |
 | Phase 01 P03 | 40 min | 2 tasks | 9 files |
+| Phase 01 P04 | 50 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -80,6 +82,6 @@ None yet.
 
 ## Session
 
-**Last session:** 2026-11-18T01:28:37.702Z
-**Stopped at:** Completado 01-02-PLAN.md (ingesta operable y defendible)
-**Resume file:** None
+**Last session:** 2026-11-22T01:13:42.749Z
+**Stopped at:** Phase 3 UI-SPEC approved
+**Resume file:** C:/Users/cenavia/Documents/IA/Movial/.planning/phases/03-flujo-del-usuario-video-recomendaciones-y-decisi-n/03-UI-SPEC.md

@@ -17,9 +17,9 @@ import sys
 
 from sqlalchemy.orm import sessionmaker
 
-from app import db as db_module
 from app.config import get_settings
-from app.db import Base, asegurar_directorios_runtime
+from app.db import Base, asegurar_directorios_runtime, crear_engine
+from app.providers.base import FuenteNoDisponible
 from app.services.ingesta import FuenteYaCargada, ServicioIngesta
 
 USO = "uso: python -m app.cli_ingesta cargar|purgar|recargar"
@@ -34,6 +34,18 @@ def _resumen_texto(estado: dict) -> str:
 
 
 def main(argumentos: list[str] | None = None) -> int:
+    # G-01-12: el resumen imprime → (U+2192) y · (U+00B7); en consolas/pipes
+    # Windows cp1252 el print lanzaba UnicodeEncodeError y el proceso salía
+    # en 1 con traceback crudo. Se reconfigura SIEMPRE (no solo Windows) la
+    # salida estándar y de errores a UTF-8 tolerante (errors="replace") antes
+    # del primer print. La guarda cubre streams de prueba (captura de pytest)
+    # o redirecciones que no admiten reconfigure.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError, AttributeError):
+            pass
+
     orden = (argumentos or sys.argv[1:])
     if len(orden) != 1 or orden[0] not in {"cargar", "purgar", "recargar"}:
         print(USO, file=sys.stderr)
@@ -46,13 +58,17 @@ def main(argumentos: list[str] | None = None) -> int:
     get_settings.cache_clear()
     settings = get_settings()
     asegurar_directorios_runtime()
-    engine = db_module._crear_engine(settings.database_url)
+    engine = crear_engine(settings.database_url)  # IN-04: API pública de app.db
     SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     Base.metadata.create_all(engine)
 
     operacion = orden[0]
     with SessionLocal() as session:
-        servicio = ServicioIngesta(session)
+        try:
+            servicio = ServicioIngesta(session)
+        except FuenteNoDisponible as error:  # WR-06: mismo mensaje operable que la API
+            print(f"⚠ {error}", file=sys.stderr)
+            return 2
         try:
             if operacion == "cargar":
                 servicio.cargar()

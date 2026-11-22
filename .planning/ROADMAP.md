@@ -12,8 +12,8 @@ Pasar del PMV con datos simulados a una **aplicación piloto funcional** que con
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Base técnica y modelo de datos por evento** - Backend, base de datos, modelo de evento nearness y carga de datos simulados marcados
-- [ ] **Phase 2: Motor de priorización y tablero** - Regla cascada (motociclista primero en piloto → PET → recurrencia) con explicación transparente y vista completa con filtros
+- [x] **Phase 1: Base técnica y modelo de datos por evento** - Backend, base de datos, modelo de evento nearness y carga de datos simulados marcados
+- [x] **Phase 2: Motor de priorización y tablero** - Regla cascada (motociclista primero en piloto → PET → recurrencia) con explicación transparente y vista completa con filtros (completed 2026-11-21)
 - [ ] **Phase 3: Flujo del usuario: video, recomendaciones y decisión** - Pantallas 2–5 del flujo con reproductor embebido, catálogo de recomendaciones y registro de decisión
 - [ ] **Phase 4: Ejecución, seguimiento y comparativo antes/después** - Registro de ejecución con evidencia por el ejecutor, memoria de decisión y comparativo por bandas
 - [ ] **Phase 5: Roles, seguridad y exportación** - Autenticación con 4 roles, cumplimiento Ley 1581 y documentos de salida para comités
@@ -21,7 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ## Phase Details
 
 ### Phase 1: Base técnica y modelo de datos por evento
-**Goal**: Aplicación web con backend y base de datos operando con datos simulados marcados, modelando el evento nearness (intersección, fecha/hora, PET, actores, video_url) con fuente intercambiable.
+**Goal**: As a funcionario de la Secretaría de Movilidad, I want to cargar, recargar y consultar los eventos nearness simulados desde la aplicación web (pantalla de administración y API de consulta), so that la base técnica quede lista para priorizar casi-accidentes y decidir con datos marcados como simulados.
 **Mode**: mvp
 **Depends on**: Nothing (first phase)
 **Requirements**: DATA-01, DATA-02, DATA-03
@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. Existe una aplicación web servida por un backend con base de datos (no HTML estático).
   2. La base de datos contiene eventos nearness simulados, claramente marcados como simulados, para 3–5 intersecciones.
   3. Cambiar la fuente de datos (simulada → real) no requiere cambios de interfaz.
-**Plans**: 3/4 plans executed
+**Plans**: 5/5 plans complete (4 ejecutados + 1 de cierre de brechas UAT)
 
 Plans:
 **Wave 1**
@@ -40,10 +40,13 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [x] 01-03-PLAN.md — Página /admin completa y cascarón pulido con pruebas de frontend
-- [ ] 01-04-PLAN.md — Clips de demostración y documentación (operación, generador, ADRs, manuales)
+- [x] 01-04-PLAN.md — Clips de demostración y documentación (operación, generador, ADRs, manuales)
+
+**Wave 5** *(cierre de brechas UAT — G-01-12, G-01-13)*
+- [x] 01-05-PLAN.md — Cierre de brechas: contrato único de video /media/clips y CLI a prueba de cp1252
 
 ### Phase 2: Motor de priorización y tablero
-**Goal**: El tablero (pantalla 1) muestra el top de eventos priorizados con la regla cascada confirmada y cada prioridad explica su criterio; vista completa con filtros simples y opción de fijar intersecciones.
+**Goal**: As a funcionario de la Secretaría de Movilidad, I want to ver el tablero con el top de eventos priorizados por la regla cascada, con su explicación, filtros y fijar intersecciones, so that puedo decidir qué casi-accidente atender primero y entender por qué.
 **Mode**: mvp
 **Depends on**: Phase 1
 **Requirements**: PRIOR-01, PRIOR-02, PRIOR-03, PRIOR-04
@@ -52,10 +55,13 @@ Plans:
   2. Cada prioridad muestra fuente, periodo, criterio, nivel de confianza y limitaciones.
   3. Un usuario nuevo identifica la prioridad principal sin ayuda y explica por qué.
 **UI hint**: yes — primera interfaz visible: pantalla 1 (tablero de prioridades con filtros y KPIs)
-**Plans**: TBD
+**Plans**: 4/4 plans complete
 
 Plans:
-- [ ] 02-01: TBD
+- [x] 02-02-PLAN.md
+- [x] 02-03-PLAN.md
+- [x] 02-04-PLAN.md
+- [x] 02-01: TBD
 
 ### Phase 3: Flujo del usuario: video, recomendaciones y decisión
 **Goal**: Pantallas 2–5 completas: detalle del evento, evidencia con video embebido (clips demo marcados), recomendación sugerida del catálogo (ajustable/texto libre) y registro persistente de decisión con responsable y fecha.

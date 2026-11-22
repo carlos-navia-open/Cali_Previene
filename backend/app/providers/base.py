@@ -13,6 +13,14 @@ from app.schemas.proveedor import (
 )
 
 
+class FuenteNoDisponible(RuntimeError):
+    """La fuente configurada no está operable (archivo faltante, ilegible o inválido).
+
+    WR-06: el router la traduce a 503 con detalle en español en lugar de dejar
+    un 500 con traceback crudo en inglés ante el usuario no técnico.
+    """
+
+
 class ProveedorEventos(ABC):
     """Frontera única de ingesta. Cambiar de fuente no toca interfaz ni API."""
 

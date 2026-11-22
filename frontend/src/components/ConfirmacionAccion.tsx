@@ -16,7 +16,10 @@ interface ConfirmacionAccionProps {
  * Componente de confirmación PROPIO con clases de modal de Bootstrap —
  * apertura y cierre controlados por estado de React, SIN depender del
  * bundle JS imperativo de Bootstrap (hallazgo de revisión del plan 01-03).
- * Cierra con Escape y devuelve el foco al botón que lo abrió (accesibilidad).
+ * Cierra con Escape (el Modal de react-bootstrap lo maneja vía onHide) y
+ * devuelve el foco al botón que lo abrió SOLO cuando el diálogo cierra de
+ * verdad (WR-03: el efecto depende únicamente de `abierto`, así que un
+ * re-render del padre con el modal abierto no roba el foco del diálogo).
  */
 export default function ConfirmacionAccion({
   titulo,
@@ -31,19 +34,13 @@ export default function ConfirmacionAccion({
   const botonQueAbrio = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (abierto) {
-      botonQueAbrio.current = document.activeElement as HTMLElement;
-      const alPresionar = (evento: KeyboardEvent) => {
-        if (evento.key === "Escape") enCancelar();
-      };
-      document.addEventListener("keydown", alPresionar);
-      return () => {
-        document.removeEventListener("keydown", alPresionar);
-        // Devolver el foco al botón que abrió el modal.
-        botonQueAbrio.current?.focus();
-      };
-    }
-  }, [abierto, enCancelar]);
+    if (!abierto) return;
+    botonQueAbrio.current = document.activeElement as HTMLElement;
+    return () => {
+      // Devolver el foco al botón que abrió el modal, solo al cerrar.
+      botonQueAbrio.current?.focus();
+    };
+  }, [abierto]);
 
   return (
     <Modal show={abierto} onHide={enCancelar} centered aria-labelledby="titulo-confirmacion">

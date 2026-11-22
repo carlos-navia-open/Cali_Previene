@@ -9,16 +9,16 @@ Requisitos de la aplicación piloto funcional con datos reales (o simulados marc
 
 ### Ingesta y modelo de datos
 
-- [ ] **DATA-01**: El sistema ingiere eventos nearness (intersección, fecha/hora, PET en segundos, actores viales involucrados) desde la Plataforma CGM para los corredores piloto. Mecanismo [POR CONFIRMAR]: API, exportación CSV/Excel periódica o carga manual asistida.
-- [ ] **DATA-02**: El modelo de datos nace del **evento nearness** (no del "corredor" genérico del PMV): intersección, fecha/hora, PET, actores involucrados, video_url.
-- [ ] **DATA-03**: Mientras llegue el acceso autorizado, el sistema funciona con datos simulados claramente marcados, con fuente intercambiable (sin rehacer interfaz al cambiar a datos reales).
+- [x] **DATA-01**: El sistema ingiere eventos nearness (intersección, fecha/hora, PET en segundos, actores viales involucrados) desde la Plataforma CGM para los corredores piloto. Mecanismo [POR CONFIRMAR]: API, exportación CSV/Excel periódica o carga manual asistida.
+- [x] **DATA-02**: El modelo de datos nace del **evento nearness** (no del "corredor" genérico del PMV): intersección, fecha/hora, PET, actores involucrados, video_url.
+- [x] **DATA-03**: Mientras llegue el acceso autorizado, el sistema funciona con datos simulados claramente marcados, con fuente intercambiable (sin rehacer interfaz al cambiar a datos reales).
 
 ### Priorización y presentación
 
-- [ ] **PRIOR-01**: El tablero ordena en cascada: (1) eventos con el actor prioritario al tope — en el piloto: **motociclista** (el Excel CGM no incluye peatones; al llegar datos de peatón, el actor prioritario vuelve a ser el peatón); (2) dentro de cada grupo, PET ascendente (más cercano a 0 s = más urgente); (3) desempate por recurrencia (intersección que acumula más eventos críticos PET < 1 s en el periodo).
-- [ ] **PRIOR-02**: Cada prioridad explica su criterio de forma transparente (no es caja negra): fuente, periodo, criterio, nivel de confianza y limitaciones.
-- [ ] **PRIOR-03**: El agente entra por defecto a la vista completa de intersecciones piloto priorizada, con filtros grandes y simples (intersección, actor vial, periodo) y opción de "fijar" intersecciones de interés.
-- [ ] **PRIOR-04**: El usuario identifica la prioridad principal sin ayuda y explica por qué es prioritaria.
+- [x] **PRIOR-01**: El tablero ordena en cascada: (1) eventos con el actor prioritario al tope — en el piloto: **motociclista** (el Excel CGM no incluye peatones; al llegar datos de peatón, el actor prioritario vuelve a ser el peatón); (2) dentro de cada grupo, PET ascendente (más cercano a 0 s = más urgente); (3) desempate por recurrencia (intersección que acumula más eventos críticos PET < 1 s en el periodo).
+- [x] **PRIOR-02**: Cada prioridad explica su criterio de forma transparente (no es caja negra): fuente, periodo, criterio, nivel de confianza y limitaciones.
+- [x] **PRIOR-03**: El agente entra por defecto a la vista completa de intersecciones piloto priorizada, con filtros grandes y simples (intersección, actor vial, periodo) y opción de "fijar" intersecciones de interés.
+- [x] **PRIOR-04**: El usuario identifica la prioridad principal sin ayuda y explica por qué es prioritaria.
 
 ### Evidencia y video
 
@@ -91,7 +91,7 @@ Qué fases cubren qué requisitos. Se actualiza durante la creación del roadmap
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATA-01..03 | Phase 1 | Pending |
+| DATA-01..03 | Phase 1 | Complete (2026-11-18) |
 | PRIOR-01..04 | Phase 2 | Pending |
 | VIDEO-01..03 | Phase 3 | Pending |
 | REC-01..04 | Phase 3 | Pending |

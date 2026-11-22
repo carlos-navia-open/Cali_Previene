@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKETCH Opción 1 — Pantalla dedicada del evento (Fase 3)</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --tinta:#0F2340; --fondo:#F4F6F9; --superficie:#fff; --borde:#DFE5EE;
+    --critico:#C7402F; --alto:#C2571A; --moderado:#9A7B0A;
+    --accion:#146356; --accion-hover:#0F5246; --foco:#1A73E8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;background:var(--fondo);color:var(--tinta);font-size:14px;line-height:1.45;}
+  .sketch-banner{background:#1a1a2e;color:#ffd166;font-family:'IBM Plex Mono',monospace;font-size:11px;
+    text-align:center;padding:6px 12px;letter-spacing:.4px;}
+  .topbar{background:var(--tinta);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;}
+  .brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;letter-spacing:.2px;}
+  .brand small{display:block;font-family:'Inter',sans-serif;font-weight:400;font-size:10.5px;opacity:.75;letter-spacing:.3px;}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 24px 60px;}
+
+  .volver{display:inline-flex;align-items:center;gap:7px;color:var(--tinta);text-decoration:none;font-weight:600;
+    font-size:13px;background:var(--superficie);border:1px solid var(--borde);border-radius:10px;padding:7px 14px;
+    margin-bottom:14px;box-shadow:0 1px 3px rgba(15,35,64,.06);cursor:pointer;}
+  .volver:hover{border-color:var(--tinta);}
+  .crumb{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5a6b85;margin-bottom:6px;}
+
+  .card{background:var(--superficie);border:1px solid var(--borde);border-radius:14px;
+    box-shadow:0 2px 10px rgba(15,35,64,.07);padding:18px 22px;margin-bottom:16px;}
+  .card h2{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;margin-bottom:12px;
+    display:flex;align-items:center;gap:8px;}
+  .paso{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+    background:var(--tinta);color:#fff;font-size:12px;font-weight:700;font-family:'Space Grotesk',sans-serif;}
+
+  .ev-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;}
+  .ev-id{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5a6b85;}
+  .ev-inter{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;margin:2px 0 4px;}
+  .ev-meta{color:#5a6b85;font-size:13px;}
+  .ev-meta b{color:var(--tinta);}
+  .pet-box{text-align:right;}
+  .pet-num{font-family:'Space Grotesk',sans-serif;font-size:44px;font-weight:700;color:var(--critico);line-height:1;}
+  .pet-num small{font-size:20px;}
+  .pet-label{font-size:11px;color:#5a6b85;letter-spacing:.4px;text-transform:uppercase;margin-top:2px;}
+  .banda{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:4px 12px;font-size:12px;font-weight:700;margin-top:8px;}
+  .banda .dot{width:8px;height:8px;border-radius:50%;background:currentColor;}
+  .b-critico{color:var(--critico);background:#fae5e1;border:1px solid #efc4bd;}
+  .sim-tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--moderado);
+    border:1px solid #ecd9a0;background:#faf3d9;border-radius:9999px;padding:3px 9px;}
+
+  .dos-col{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start;}
+  @media(max-width:760px){.dos-col{grid-template-columns:1fr;}}
+  .video-box{position:relative;background:#101826;border-radius:10px;aspect-ratio:16/9;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;}
+  .play{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--tinta);
+    display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+  .video-wm{position:absolute;left:0;right:0;bottom:0;background:rgba(15,35,64,.78);color:#ffd166;
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-align:center;padding:6px 4px;letter-spacing:.5px;}
+  .video-note{font-size:11.5px;color:#5a6b85;margin-top:7px;}
+  .video-note b{color:var(--tinta);}
+  .ctrl-lenta{margin-top:8px;display:flex;gap:6px;align-items:center;font-size:12px;color:#5a6b85;}
+  .ctrl-lenta button{border:1px solid var(--borde);background:#fff;border-radius:8px;padding:4px 10px;
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;cursor:pointer;color:var(--tinta);}
+  .ctrl-lenta button.activa{background:var(--tinta);color:#fff;border-color:var(--tinta);}
+
+  .exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:13px;}
+  .exp-grid .full{grid-column:1/-1;}
+  .exp-grid b{font-weight:600;}
+
+  .recs{display:flex;flex-direction:column;gap:10px;}
+  .rec{border:1.5px solid var(--borde);border-radius:10px;padding:12px 14px;cursor:pointer;transition:border-color .12s, box-shadow .12s;}
+  .rec:hover{border-color:#9fb0c9;}
+  .rec.sel{border-color:var(--accion);box-shadow:0 0 0 3px rgba(20,99,86,.12);}
+  .rec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;}
+  .rec-tipo{font-weight:700;font-size:13.5px;}
+  .rec-match{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accion);background:#e3f0ed;
+    border:1px solid #bcd8d2;border-radius:9999px;padding:2px 8px;white-space:nowrap;}
+  .rec-desc{font-size:13px;color:#33455f;margin-bottom:8px;}
+  .rec-datos{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#5a6b85;}
+  .rec-datos b{color:var(--tinta);font-weight:600;}
+  .ajustar{margin-top:12px;border-top:1px dashed var(--borde);padding-top:12px;}
+  textarea{width:100%;border:1px solid var(--borde);border-radius:10px;padding:10px 12px;font-family:'Inter',sans-serif;
+    font-size:13px;resize:vertical;min-height:64px;color:var(--tinta);}
+  textarea:focus{outline:2px solid var(--foco);outline-offset:1px;}
+  .hint{font-size:11.5px;color:#5a6b85;margin-top:5px;}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;}
+  @media(max-width:640px){.form-grid{grid-template-columns:1fr;}}
+  label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;}
+  input[type=text],input[type=date],select{width:100%;border:1px solid var(--borde);border-radius:10px;padding:9px 12px;
+    font-family:'Inter',sans-serif;font-size:13.5px;color:var(--tinta);background:#fff;}
+  input:focus,select:focus{outline:2px solid var(--foco);outline-offset:1px;}
+  .acciones{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;align-items:center;}
+  .btn-sec{border:1px solid var(--borde);background:#fff;color:var(--tinta);border-radius:10px;padding:9px 16px;
+    font-weight:600;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;}
+  .btn-pri{background:var(--accion);color:#fff;border:none;border-radius:10px;padding:10px 20px;
+    font-weight:700;font-size:13.5px;cursor:pointer;font-family:'Inter',sans-serif;box-shadow:0 2px 8px rgba(20,99,86,.25);}
+  .btn-pri:hover{background:var(--accion-hover);}
+  .estado-pill{display:inline-flex;align-items:center;gap:6px;background:#e3f0ed;color:var(--accion);
+    border:1px solid #bcd8d2;border-radius:9999px;padding:4px 12px;font-size:12px;font-weight:700;}
+
+  /* Etiquetas de aclaración: qué ya existe (Fase 2) vs qué es nuevo (Fase 3) */
+  .fase-badge{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:3px 10px;
+    font-size:10.5px;font-weight:700;letter-spacing:.3px;margin-left:10px;vertical-align:middle;}
+  .fb-existe{color:#5a6b85;background:#eef1f6;border:1px solid var(--borde);}
+  .fb-nuevo{color:var(--accion);background:#e3f0ed;border:1px solid #bcd8d2;}
+  .leyenda{background:#fff;border:1px dashed #9fb0c9;border-radius:10px;padding:10px 14px;margin-bottom:14px;
+    font-size:12.5px;color:#33455f;}
+  .leyenda b{color:var(--tinta);}
+</style>
+</head>
+<body>
+<div class="sketch-banner">SKETCH DESECHABLE — Opción 1: pantalla dedicada /evento/:id · Fase 3 · datos de ejemplo</div>
+
+<header class="topbar">
+  <div class="brand">Cali Previene<small>Secretaría de Movilidad de Santiago de Cali</small></div>
+</header>
+
+<div class="wrap">
+  <div class="leyenda">
+    <b>¿Qué cambia respecto a la Fase 2?</b> El panel que ya existe en el tablero (máscara con explicación + video pequeño, sin scroll) <b>sigue igual y queda como vista previa rápida</b> — desde él saldría el botón <b>“Decidir este caso”</b> que abre esta pantalla. Lo nuevo de la Fase 3 es el <b>flujo completo de decisión</b>: recomendaciones del catálogo y registro persistente, que no caben en el panel sin scroll.
+  </div>
+  <a class="volver">← Volver al tablero</a>
+  <div class="crumb">Tablero / Detalle del evento</div>
+
+  <!-- ENCABEZADO DEL EVENTO -->
+  <section class="card">
+    <div class="ev-head"><!-- ya existe en el panel de Fase 2, aquí en tamaño completo -->
+      <div>
+        <div class="ev-id">EV-2026-0912</div>
+        <div class="ev-inter">Carrera 56 - Calle 9</div>
+        <div class="ev-meta"><b>12 oct 2026 · 17:42</b> · franja tarde · <b>Motociclista</b> ↔ Automóvil</div>
+        <div style="margin-top:8px;"><span class="sim-tag">DATOS SIMULADOS</span></div>
+      </div>
+      <div class="pet-box">
+        <div class="pet-num">0,74<small> s</small></div>
+        <div class="pet-label">PET — casi-accidente</div>
+        <span class="banda b-critico"><span class="dot"></span>Crítico</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASO 1: EVIDENCIA -->
+  <section class="card">
+    <h2><span class="paso">1</span> Evidencia en video
+      <span class="fase-badge fb-existe">YA EXISTE en el panel de Fase 2 (vista previa) — aquí en tamaño completo</span></h2>
+    <div class="dos-col">
+      <div>
+        <div class="video-box">
+          <div class="play">▶</div>
+          <div class="video-wm">CLIP DE DEMOSTRACIÓN — no corresponde al evento real</div>
+        </div>
+        <div class="ctrl-lenta">
+          Velocidad:
+          <button>1×</button>
+          <button class="activa">0,5×</button>
+          <button>cuadro a cuadro</button>
+        </div>
+        <div class="video-note">El clip muestra los <b>~10 segundos anteriores</b> al casi-accidente para evidenciar la posible causa.</div>
+      </div>
+      <div>
+        <div class="exp-grid">
+          <div class="full"><b>Fuente:</b> Plataforma central CGM Cali y analítica de tráfico (simulada)</div>
+          <div><b>Periodo:</b> Octubre 2026</div>
+          <div><b>Recurrencia:</b> 3 eventos críticos en el periodo</div>
+          <div class="full"><b>Criterio aplicado:</b> motociclista prioritario → PET ascendente → recurrencia</div>
+          <div class="full"><b>Limitación:</b> cobertura de cámaras limitada a las intersecciones del piloto</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASO 2: RECOMENDACIÓN -->
+  <section class="card">
+    <h2><span class="paso">2</span> Recomendación sugerida
+      <span class="fase-badge fb-nuevo">NUEVO · Fase 3</span>
+      <span class="rec-match" style="margin-left:4px;">según patrón: motociclista · tarde · intersección crítica</span></h2>
+    <div class="recs">
+      <div class="rec sel" onclick="selRec(this)">
+        <div class="rec-head">
+          <div class="rec-tipo">Señalización vertical de advertencia</div>
+          <div class="rec-match">Sugerencia 1 de 3</div>
+        </div>
+        <div class="rec-desc">Instalar señales de advertencia de cruce de motocicletas en los accesos a la intersección, visibles para la franja de mayor conflicto.</div>
+        <div class="rec-datos">
+          <span><b>Patrón que ataca:</b> velocidad de aproximación en cruce</span>
+          <span><b>Responsable típico:</b> Agente de tránsito</span>
+          <span><b>Plazo típico:</b> 15 días</span>
+          <span><b>Prerrequisitos:</b> disponibilidad presupuestal, validación en campo</span>
+        </div>
+      </div>
+      <div class="rec" onclick="selRec(this)">
+        <div class="rec-head">
+          <div class="rec-tipo">Operativo de control en franja crítica</div>
+          <div class="rec-match">Sugerencia 2 de 3</div>
+        </div>
+        <div class="rec-desc">Programar operativos diarios de control de velocidad y respeto de prioridades entre las 14:00 y las 18:00.</div>
+        <div class="rec-datos">
+          <span><b>Patrón que ataca:</b> infracciones en hora pico</span>
+          <span><b>Responsable típico:</b> Agente de tránsito</span>
+          <span><b>Plazo típico:</b> 7 días</span>
+          <span><b>Prerrequisitos:</b> asignación de cuadrante</span>
+        </div>
+      </div>
+      <div class="rec" onclick="selRec(this)">
+        <div class="rec-head">
+          <div class="rec-tipo">Ajuste de tiempos semafóricos</div>
+          <div class="rec-match">Sugerencia 3 de 3</div>
+        </div>
+        <div class="rec-desc">Solicitar a la autoridad competente la revisión de tiempos de despeje del cruce para reducir conflictos.</div>
+        <div class="rec-datos">
+          <span><b>Patrón que ataca:</b> despeje insuficiente del cruce</span>
+          <span><b>Responsable típico:</b> Secretaría de Movilidad</span>
+          <span><b>Plazo típico:</b> 30 días</span>
+          <span><b>Prerrequisitos:</b> coordinación con operador semafórico</span>
+        </div>
+      </div>
+    </div>
+    <div class="ajustar">
+      <label for="aj">Ajustar la recomendación elegida o escribir una libre</label>
+      <textarea id="aj" placeholder="Ej.: Instalar la señalización en el acceso norte y coordinar con el cuadrante 12 un operativo piloto la primera semana…"></textarea>
+      <div class="hint">La sugerencia llega prellenada aquí para que la ajustes con libertad; también puedes borrarla y escribir una recomendación completamente nueva.</div>
+    </div>
+  </section>
+
+  <!-- PASO 3: DECISIÓN -->
+  <section class="card">
+    <h2><span class="paso">3</span> Registrar decisión
+      <span class="fase-badge fb-nuevo">NUEVO · Fase 3</span></h2>
+    <div class="form-grid">
+      <div>
+        <label for="resp">Responsable de la ejecución</label>
+        <input type="text" id="resp" value="Agente de tránsito — Cuadrante 12" list="responsables">
+        <datalist id="responsables">
+          <option value="Agente de tránsito — Cuadrante 12"></option>
+          <option value="Secretaría de Movilidad — Infraestructura"></option>
+          <option value="ENRUTA — Operación cámaras"></option>
+        </datalist>
+        <div class="hint">Sugerido por el catálogo; puedes cambiarlo.</div>
+      </div>
+      <div>
+        <label for="fecha">Fecha objetivo</label>
+        <input type="date" id="fecha" value="2026-11-05">
+        <div class="hint">Sugerida: fecha de hoy + plazo típico (15 días).</div>
+      </div>
+      <div>
+        <label for="decide">Decisión registrada por</label>
+        <input type="text" id="decide" value="Melissa Ceballos" list="decisores">
+        <datalist id="decisores">
+          <option value="Melissa Ceballos"></option>
+          <option value="Observatorio de Movilidad"></option>
+        </datalist>
+        <div class="hint">Queda memoria de quién decidió y cuándo.</div>
+      </div>
+      <div>
+        <label>Estado inicial</label>
+        <span class="estado-pill" style="margin-top:6px;">● Decidida — pendiente de ejecución</span>
+        <div class="hint" style="margin-top:7px;">El seguimiento y el cierre del caso se registran en la fase de ejecución.</div>
+      </div>
+    </div>
+    <div class="acciones">
+      <button class="btn-sec">Cancelar</button>
+      <button class="btn-pri">Registrar decisión</button>
+    </div>
+  </section>
+</div>
+
+<script>
+  function selRec(el){
+    document.querySelectorAll('.rec').forEach(r=>r.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+</script>
+</body>
+</html>
