@@ -395,31 +395,18 @@ function ChipDecision({ estado }: { estado: EstadoDecision | null }) {
 | A2 | La regla de sugerencia de causa para el proveedor simulado (actor/franja → causa) es una heurística demostrativa documentada, no un algoritmo validado | Pattern 3, Open Questions | Bajo: es marca simulada; la calibración real llega con la plataforma CGM |
 | A3 | "Anular" crea una versión nueva con estado `anulada` (no borra ni muta) | Pitfall 8 | Si la usuaria esperaba borrado, cambiaría la semántica del chip — confirmar en UAT |
 | A4 | El contenido semilla del catálogo (6–8 causas × 2–3 ítems) se propone en el plan y se valida con Melissa ANTES de congelarse en código | Pattern 5, D-12 | Rework del seed si Melissa pide cambios; bajo costo (solo datos) |
-| A5 | La purga con decisiones existentes debe responder 409 (guardia de servicio) y preservar la memoria de decisión | Pitfall 2, Open Questions | Si el producto prefiere "purgar todo", la guardia sobra — decisión de producto pendiente |
+| A5 | La purga con decisiones existentes debe responder 409 (guardia de servicio) y preservar la memoria de decisión | Pitfall 2, Open Questions (Q1 — RESOLVED → 03-03 Task 2) | Resuelto: la guardia 409 está planificada y probada; sin riesgo abierto |
 | A6 | `decision_resumen` (sub-línea del chip) usa el título de la recomendación del catálogo o el primer corte del texto libre | Pattern 4 | Cosmético; ajustable en UI sin tocar modelo |
 | A7 | SQLite sigue siendo el motor del piloto (ADR 0001) y no se necesita Alembic aún (patrón create_all de Fase 1) | Todo | Si ENRUTA impone PostgreSQL, cambian los tipos pero no el modelo — absorbible |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **¿Qué pasa con las decisiones cuando se purgan los eventos simulados?**
-   - What we know: la purga borra eventos `es_simulado=TRUE`; las decisiones referencian eventos; SQLite no impone FK sin pragma.
-   - What's unclear: ¿la memoria de decisión sobrevive a la purga (guardia 409) o se purga junto con los eventos?
-   - Recommendation: guardia 409 con mensaje operable (conserva trabajo del usuario, es reversible a futuro); confirmarlo con la usuaria en el plan o UAT.
+> Todas las preguntas quedaron resueltas en la planificación (2026-11-22) — se conserva la pregunta por trazabilidad.
 
-2. **¿La causa sugerida se calcula en el backend por regla o se almacena en el evento?**
-   - What we know: D-11 dice "la causa marcada en el evento" — implica almacenada; el proveedor simulado puede sembrarla.
-   - What's unclear: si la usuaria quiere ver/re-marcar la causa sugerida para eventos futuros reales (depende de qué entregue la plataforma CGM).
-   - Recommendation: columna almacenada + sembrada por el proveedor (Pattern 3); el cálculo por regla queda como detalle interno del proveedor, intercambiable (DATA-03).
-
-3. **¿Una sola tabla `Persona` con rol, o dos catálogos (decisores / ejecutores)?**
-   - What we know: D-09 define dos listas con roles distintos; Fase 5 traerá usuarios reales.
-   - What's unclear: si una persona puede ser a la vez decisor y ejecutor.
-   - Recommendation: una tabla `Persona` con columna `rol` (`decision` | `ejecucion`) — si una persona puede tener ambos roles, dos filas (simple, sin tabla puente para el piloto).
-
-4. **¿El campo `texto_final` de la decisión es obligatorio?**
-   - What we know: D-06 admite "ítem del catálogo y/o texto final"; REC-03 permite recomendación libre.
-   - What's unclear: ¿se puede registrar decisión sin elegir ítem del catálogo (solo texto libre)? ¿Y viceversa (solo ítem, sin ajustar texto)?
-   - Recommendation: XOR suave — al menos una de las dos fuentes debe existir (validación de Pydantic: `recomendacion_id` o `texto_final` no vacío).
+1. **¿Qué pasa con las decisiones cuando se purgan los eventos simulados?** — **(RESOLVED → 03-03 Task 2):** guardia 409 a nivel servicio: los eventos con decisión NO se pueden purgar en el piloto; se exige gestión/anulación previa. `DecisionesBloqueanPurga` en `purgar()`/`recargar()`, probada en `test_ingesta.py`.
+2. **¿La causa sugerida se calcula en el backend por regla o se almacena en el evento?** — **(RESOLVED → 03-02 Task 1):** columna almacenada (`EventoNearness.causa_probable_id`) sembrada por el proveedor simulado vía regla demostrativa determinista documentada en `docs/datos/generador.md` (DATA-03).
+3. **¿Una sola tabla `Persona` con rol, o dos catálogos (decisores / ejecutores)?** — **(RESOLVED → 03-01 Task 1):** una tabla `Persona` con columna `rol` (`decision` | `ejecucion`); una persona con ambos roles = dos filas (sin tabla puente para el piloto).
+4. **¿El campo `texto_final` de la decisión es obligatorio?** — **(RESOLVED → 03-01 Task 1):** XOR suave en `DecisionNuevaDTO` (`model_validator`): al menos una de `recomendacion_id` o `texto_final` debe estar presente; ambas pueden coexistir.
 
 ## Environment Availability
 
