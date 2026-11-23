@@ -1,5 +1,6 @@
 import { OverlayTrigger, Table, Tooltip } from "react-bootstrap";
 import type { Prioridad } from "../api/cliente";
+import ChipDecision from "./ChipDecision";
 import { claseBanda, formatoFechaHora, formatoPet, textoBanda } from "../utils/formato";
 
 interface TablaPrioridadesProps {
@@ -108,9 +109,22 @@ export default function TablaPrioridades({
                   </span>
                 </td>
                 <td>
+                  {/* D-16 (sketch 005): chip ANTES del nombre, MISMA celda —
+                      sin columnas nuevas; la leyenda al pie refuerza. */}
+                  <ChipDecision estado={p.estado_decision} version={p.decision_version} eventoId={p.id} />
                   <div className="fw-semibold">{nombreInterseccion}</div>
                   {/* PRIOR-02: mini-frase de criterio SIEMPRE visible. */}
                   <div className="text-muted small">{p.criterio}</div>
+                  {/* Sub-línea de la decisión vigente (D-16/D-07): resumen ·
+                      v{n}; truncado con elipsis + title (backstop long-text). */}
+                  {p.estado_decision !== null && p.decision_resumen !== null && (
+                    <div
+                      className="cp-sublinea text-muted small"
+                      title={`${p.decision_resumen} · v${p.decision_version}`}
+                    >
+                      {p.decision_resumen} · v{p.decision_version}
+                    </div>
+                  )}
                 </td>
                 <td>
                   {nombresActores[p.actor_principal_id] ?? `Actor ${p.actor_principal_id}`}

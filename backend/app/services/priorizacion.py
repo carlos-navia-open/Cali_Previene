@@ -207,13 +207,22 @@ class ServicioPriorizacion:
         interseccion_id: int | None = None,
         actor_id: int | None = None,
         franja: str | None = None,
+        solo_sin_decision: bool = False,
         offset: int = 0,
         limit: int = 100,
     ) -> PaginaPrioridadesDTO:
         """Lista paginada de prioridades ordenada por la cascada (PRIOR-01).
 
         Los filtros (D-02) definen qué se ve; el orden interno SIEMPRE es la
-        cascada dentro del resultado filtrado.
+        cascada dentro del resultado filtrado. Con `solo_sin_decision=True`
+        (D-17) se excluyen las filas con decisión vigente — la condición se
+        aplica a filas Y conteo (paginación honesta, hallazgo de revisión).
+
+        Chip de decisión embebido (D-16, Pattern 4): UNA sola consulta por
+        página trae también la decisión VIGENTE (max version por evento, LEFT
+        JOIN) y el título de su recomendación del catálogo (segundo LEFT
+        JOIN) — NUNCA una consulta por fila ni una segunda query para el
+        resumen (Pitfall 4).
         """
         id_prioritario = self._id_actor_prioritario()
 
@@ -227,10 +236,39 @@ class ServicioPriorizacion:
             (evento_ext.actor_principal_id == id_prioritario, 0), else_=1
         )
 
-        consulta = select(evento_ext, recurrencia.label("recurrencia_critica"))
+        # Decisión VIGENTE por evento: max(version) agrupado por evento_id
+        # (misma técnica de subconsulta correlacionada de _recurrencia_critica).
+        vigente = aliased(Decision)
+        recomendacion_vigente = aliased(RecomendacionCatalogo)
+        ultima_version = (
+            select(func.max(Decision.version))
+            .where(Decision.evento_id == evento_ext.id)
+            .correlate(evento_ext)
+            .scalar_subquery()
+        )
+        consulta = (
+            select(
+                evento_ext,
+                recurrencia.label("recurrencia_critica"),
+                vigente.id,
+                vigente.version,
+                vigente.estado,
+                vigente.texto_final,
+                recomendacion_vigente.titulo,
+            )
+            .select_from(evento_ext)
+            .outerjoin(vigente, (vigente.evento_id == evento_ext.id) & (vigente.version == ultima_version))
+            .outerjoin(
+                recomendacion_vigente,
+                vigente.recomendacion_id == recomendacion_vigente.id,
+            )
+        )
         consulta = self._aplicar_filtros(
             consulta, evento_ext, inicio, fin, interseccion_id, actor_id, franja
         )
+        if solo_sin_decision:
+            # D-17: solo filas SIN decisión vigente — espejado en el conteo abajo.
+            consulta = consulta.where(vigente.id.is_(None))
         consulta = consulta.order_by(
             es_prioritario.asc(),                      # 1) actor prioritario primero
             evento_ext.pet_segundos.asc(),             # 2) PET ascendente
@@ -238,24 +276,42 @@ class ServicioPriorizacion:
             evento_ext.id.asc(),                       # 4) orden total estable
         )
 
-        conteo = select(func.count(evento_ext.id))
+        conteo = select(func.count(evento_ext.id)).select_from(evento_ext)
+        conteo = conteo.outerjoin(
+            vigente, (vigente.evento_id == evento_ext.id) & (vigente.version == ultima_version)
+        )
         conteo = self._aplicar_filtros(
             conteo, evento_ext, inicio, fin, interseccion_id, actor_id, franja
         )
+        if solo_sin_decision:
+            conteo = conteo.where(vigente.id.is_(None))  # espejo del filtro de filas
         total = int(self.session.scalar(conteo) or 0)
         filas = self.session.execute(consulta.offset(offset).limit(limit)).all()
 
         periodo = periodo_etiqueta(anio, mes) if anio is not None and mes is not None else ""
-        prioridades = [
-            self._dto(
+        prioridades = []
+        for posicion, fila in enumerate(filas):
+            (
+                evento,
+                recurrencia_valor,
+                decision_id,
+                decision_version,
+                decision_estado,
+                decision_texto,
+                decision_titulo,
+            ) = fila
+            dto = self._dto(
                 evento,
                 rank=offset + posicion + 1,
                 recurrencia_critica=int(recurrencia_valor or 0),
                 id_prioritario=id_prioritario,
                 periodo=periodo,
             )
-            for posicion, (evento, recurrencia_valor) in enumerate(filas)
-        ]
+            # Chip embebido (D-16): resumen = texto final o título del catálogo.
+            dto.estado_decision = decision_estado
+            dto.decision_version = decision_version
+            dto.decision_resumen = decision_texto or decision_titulo
+            prioridades.append(dto)
         return PaginaPrioridadesDTO(
             total=total, offset=offset, limit=limit, prioridades=prioridades
         )

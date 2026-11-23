@@ -25,6 +25,7 @@ def listar_prioridades(
     interseccion_id: int | None = None,
     actor_id: int | None = None,
     franja: Franja | None = None,
+    solo_sin_decision: bool = False,
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     session: Session = Depends(get_session),
@@ -33,6 +34,8 @@ def listar_prioridades(
 
     `anio` y `mes` van juntos: uno sin el otro es un parámetro inválido (422).
     Los filtros definen qué se ve; el orden interno SIEMPRE es la cascada (D-02).
+    `solo_sin_decision` (D-17): solo casos sin decisión vigente — filtro rápido
+    de pendientes, aplicado a filas Y conteo (paginación honesta).
     """
     if (anio is None) != (mes is None):
         raise HTTPException(
@@ -45,6 +48,7 @@ def listar_prioridades(
         interseccion_id=interseccion_id,
         actor_id=actor_id,
         franja=franja,
+        solo_sin_decision=solo_sin_decision,
         offset=offset,
         limit=limit,
     )

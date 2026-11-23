@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Col, Container, Form, Pagination, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Card, Col, Container, Form, Pagination, Row } from "react-bootstrap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -27,6 +27,8 @@ interface Filtros {
   interseccionId: number | null;
   actorId: number | null;
   franja: FranjaValor | null;
+  /** D-17: filtro rápido de pendientes (03-05). */
+  soloSinDecision: boolean;
   /** WR-02: paginación offset/limit del contrato del endpoint (UI-SPEC paso 8). */
   offset: number;
 }
@@ -37,6 +39,7 @@ const FILTROS_INICIALES: Filtros = {
   interseccionId: null,
   actorId: null,
   franja: null,
+  soloSinDecision: false,
   offset: 0,
 };
 
@@ -152,6 +155,7 @@ export default function Tablero() {
       interseccion_id: filtros.interseccionId ?? undefined,
       actor_id: filtros.actorId ?? undefined,
       franja: filtros.franja ?? undefined,
+      solo_sin_decision: filtros.soloSinDecision ? true : undefined,
       offset: filtros.offset,
       limit: EVENTOS_POR_PAGINA,
     };
@@ -295,16 +299,12 @@ export default function Tablero() {
         interseccionId={filtros.interseccionId}
         actorId={filtros.actorId}
         franja={filtros.franja}
+        soloSinDecision={filtros.soloSinDecision}
         onInterseccion={(id) => setFiltros((f) => ({ ...f, interseccionId: id, offset: 0 }))}
         onActor={(id) => setFiltros((f) => ({ ...f, actorId: id, offset: 0 }))}
         onFranja={(franja) => setFiltros((f) => ({ ...f, franja, offset: 0 }))}
+        onSoloSinDecision={(activo) => setFiltros((f) => ({ ...f, soloSinDecision: activo, offset: 0 }))}
       />
-
-      {prioridades === null && error === null && (
-        <div role="status" className="text-center my-4">
-          <Spinner animation="border" size="sm" /> Cargando eventos…
-        </div>
-      )}
 
       {prioridades !== null && prioridades.length === 0 && (
         <Alert variant="light" className="border" data-testid="estado-vacio">
@@ -356,6 +356,10 @@ export default function Tablero() {
               enAbrirDetalle={setSeleccionada}
               enAlternarFijado={alternarFijado}
             />
+            {/* D-16 (sketch 005): leyenda de chips al pie de la tabla — copy bloqueado. */}
+            <p className="text-muted small mb-0 mt-2" data-testid="leyenda-chips">
+              ✓ Decidida · ✕ Anulada · ○ Sin decisión — El estado se registra desde el detalle del evento.
+            </p>
             {totalPaginas > 1 && (
               <>
                 <p className="text-muted small mb-1 mt-2">

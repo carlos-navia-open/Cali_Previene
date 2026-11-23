@@ -43,6 +43,9 @@ function paginaConPrioridades(): PaginaPrioridades {
         periodo: "octubre 2026",
         criterio: "Prioritario: motociclista · PET 0,74 s",
         limitaciones: "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
+        estado_decision: null,
+        decision_version: null,
+        decision_resumen: null,
       },
       {
         id: 87,
@@ -61,6 +64,9 @@ function paginaConPrioridades(): PaginaPrioridades {
         periodo: "octubre 2026",
         criterio: "Prioritario: otro actor vial · PET 1,40 s",
         limitaciones: "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
+        estado_decision: null,
+        decision_version: null,
+        decision_resumen: null,
       },
     ],
   };

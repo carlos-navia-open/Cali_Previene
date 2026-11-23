@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Base técnica y modelo de datos por evento** - Backend, base de datos, modelo de evento nearness y carga de datos simulados marcados
 - [x] **Phase 2: Motor de priorización y tablero** - Regla cascada (motociclista primero en piloto → PET → recurrencia) con explicación transparente y vista completa con filtros (completed 2026-11-21)
-- [ ] **Phase 3: Flujo del usuario: video, recomendaciones y decisión** - Pantallas 2–5 del flujo con reproductor embebido, catálogo de recomendaciones y registro de decisión
+- [x] **Phase 3: Flujo del usuario: video, recomendaciones y decisión** - Pantallas 2–5 del flujo con reproductor embebido, catálogo de recomendaciones y registro de decisión (completed 2026-11-23)
 - [ ] **Phase 4: Ejecución, seguimiento y comparativo antes/después** - Registro de ejecución con evidencia por el ejecutor, memoria de decisión y comparativo por bandas
 - [ ] **Phase 5: Roles, seguridad y exportación** - Autenticación con 4 roles, cumplimiento Ley 1581 y documentos de salida para comités
 
@@ -73,21 +73,21 @@ Plans:
   2. El sistema sugiere recomendaciones del catálogo según el patrón y permite ajustarlas o escribirlas libres.
   3. Una decisión registrada persiste (sobrevive reinicios) con responsable, fecha y estado.
 **UI hint**: yes — pantallas 2–5 (detalle del evento, evidencia con video embebido, recomendación, registro de decisión)
-**Plans**: 5 plans
+**Plans**: 5/5 plans complete
 
 Plans:
 **Wave 1**
-- [ ] 03-01-PLAN.md — Modelo de decisión con historial append-only, catálogo semilla aprobado por la usuaria y API de decisiones
+- [x] 03-01-PLAN.md — Modelo de decisión con historial append-only, catálogo semilla aprobado por la usuaria y API de decisiones
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 03-02-PLAN.md — Pipeline de causa simulada (generador → BD) y detalle del evento con recomendaciones por causa (?causa_id) + catálogos de causas/personas
+- [x] 03-02-PLAN.md — Pipeline de causa simulada (generador → BD) y detalle del evento con recomendaciones por causa (?causa_id) + catálogos de causas/personas
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 03-03-PLAN.md — Chip de decisión embebido en prioridades con filtro solo_sin_decision y purga segura (409)
-- [ ] 03-04-PLAN.md — Pantalla dedicada /evento/:id: video con velocidades, recomendaciones por causa y registro de decisión
+- [x] 03-03-PLAN.md — Chip de decisión embebido en prioridades con filtro solo_sin_decision y purga segura (409)
+- [x] 03-04-PLAN.md — Pantalla dedicada /evento/:id: video con velocidades, recomendaciones por causa y registro de decisión
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 03-05-PLAN.md — Memoria de decisión /decisiones, chip y filtro rápido en el tablero, y documentación operativa
+- [x] 03-05-PLAN.md — Memoria de decisión /decisiones, chip y filtro rápido en el tablero, y documentación operativa
 
 ### Phase 4: Ejecución, seguimiento y comparativo antes/después
 **Goal**: El ejecutor registra la ejecución con evidencia (fotos, documento, nota) y fecha real; el caso pasa a seguimiento; el comparativo por intersección muestra bandas de severidad (1/3/5 s configurables) y PET mínimo antes vs. después.

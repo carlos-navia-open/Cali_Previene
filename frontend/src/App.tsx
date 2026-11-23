@@ -2,6 +2,8 @@ import { Alert, Col, Container, Row } from "react-bootstrap";
 import { Link, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Admin from "./pages/Admin";
+import Decisiones from "./pages/Decisiones";
+import Evento from "./pages/Evento";
 import Tablero from "./pages/Tablero";
 
 /** IN-06: ruta desconocida — aviso claro en español en vez del layout vacío. */
@@ -28,6 +30,8 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<Tablero />} />
+        <Route path="/evento/:id" element={<Evento />} />
+        <Route path="/decisiones" element={<Decisiones />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<NoEncontrado />} />
       </Routes>

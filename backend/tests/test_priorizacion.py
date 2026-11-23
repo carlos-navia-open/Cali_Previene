@@ -601,3 +601,247 @@ def test_indicadores_respetan_los_mismos_filtros_de_la_lista(
     assert cuerpo["total"] == 4
     criticos_en_lista = sum(1 for p in cuerpo["prioridades"] if p["pet_segundos"] < 1.0)
     assert criticos_en_lista == indicadores["eventos_criticos"]
+
+
+# ---------------------------------------------------------------- chip de decisión embebido (03-03 Task 1)
+def _registrar_decision(
+    cliente: TestClient,
+    evento_id: int,
+    responsable_id: int,
+    registrado_por_id: int,
+    recomendacion_id: int | None = None,
+    texto_final: str | None = None,
+) -> dict:
+    respuesta = cliente.post(
+        f"/api/eventos/{evento_id}/decisiones",
+        json={
+            "estado": "decidida",
+            "recomendacion_id": recomendacion_id,
+            "texto_final": texto_final,
+            "responsable_id": responsable_id,
+            "registrado_por_id": registrado_por_id,
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    return respuesta.json()
+
+
+@pytest.fixture
+def catalogo_decision(sesion_prueba: Session) -> dict[str, int]:
+    """Persona ejecutora, persona decisora y una recomendación del catálogo."""
+    from app.models import Persona, RecomendacionCatalogo
+
+    responsable = Persona(nombre="Agente chip (ejecutor)", rol="ejecucion")
+    registrador = Persona(nombre="Funcionaria chip (decisora)", rol="decision")
+    sesion_prueba.add_all([responsable, registrador])
+    rec = sesion_prueba.query(RecomendacionCatalogo).first()
+    assert rec is not None  # el seed del lifespan ya sembró el catálogo
+    sesion_prueba.commit()
+    return {
+        "responsable": responsable.id,
+        "registrador": registrador.id,
+        "recomendacion": rec.id,
+        "titulo_recomendacion": rec.titulo,
+    }
+
+
+def test_chip_sin_decision_es_null_en_todos_los_campos(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+) -> None:
+    """Test 1: evento sin decisión → los 3 campos del chip van null."""
+    evento = _insertar_evento(
+        sesion_prueba,
+        ids_catalogo["interseccion"],
+        ids_catalogo["Automóvil"],
+        1.2,
+        datetime(2026, 11, 18, 8, 0),
+    )
+    respuesta = cliente_con_datos.get("/api/prioridades", params={"anio": 2026, "mes": 11})
+    por_id = {p["id"]: p for p in respuesta.json()["prioridades"]}
+    fila = por_id[evento.id]
+    assert fila["estado_decision"] is None
+    assert fila["decision_version"] is None
+    assert fila["decision_resumen"] is None
+
+
+def test_chip_con_decision_de_texto(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+    catalogo_decision: dict[str, int],
+) -> None:
+    """Test 2: decisión con texto_final → chip "decidida" v1 con el texto."""
+    evento = _insertar_evento(
+        sesion_prueba,
+        ids_catalogo["interseccion"],
+        ids_catalogo["Automóvil"],
+        1.3,
+        datetime(2026, 11, 18, 9, 0),
+    )
+    _registrar_decision(
+        cliente_con_datos,
+        evento.id,
+        catalogo_decision["responsable"],
+        catalogo_decision["registrador"],
+        texto_final="Operativo de control en la intersección",
+    )
+
+    respuesta = cliente_con_datos.get("/api/prioridades", params={"anio": 2026, "mes": 11})
+    por_id = {p["id"]: p for p in respuesta.json()["prioridades"]}
+    fila = por_id[evento.id]
+    assert fila["estado_decision"] == "decidida"
+    assert fila["decision_version"] == 1
+    assert fila["decision_resumen"] == "Operativo de control en la intersección"
+
+
+def test_chip_con_recomendacion_del_catalogo(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+    catalogo_decision: dict[str, int],
+) -> None:
+    """Test 3: decisión con recomendacion_id → resumen = título del ítem (sketch 005)."""
+    evento = _insertar_evento(
+        sesion_prueba,
+        ids_catalogo["interseccion"],
+        ids_catalogo["Automóvil"],
+        1.4,
+        datetime(2026, 11, 18, 10, 0),
+    )
+    _registrar_decision(
+        cliente_con_datos,
+        evento.id,
+        catalogo_decision["responsable"],
+        catalogo_decision["registrador"],
+        recomendacion_id=catalogo_decision["recomendacion"],
+    )
+
+    respuesta = cliente_con_datos.get("/api/prioridades", params={"anio": 2026, "mes": 11})
+    por_id = {p["id"]: p for p in respuesta.json()["prioridades"]}
+    fila = por_id[evento.id]
+    assert fila["estado_decision"] == "decidida"
+    assert fila["decision_resumen"] == catalogo_decision["titulo_recomendacion"]
+
+
+def test_chip_refleja_la_vigente_tras_anular(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+    catalogo_decision: dict[str, int],
+) -> None:
+    """Test 4: tras anular (v2), el chip muestra "anulada" con versión 2."""
+    evento = _insertar_evento(
+        sesion_prueba,
+        ids_catalogo["interseccion"],
+        ids_catalogo["Automóvil"],
+        1.5,
+        datetime(2026, 11, 18, 11, 0),
+    )
+    _registrar_decision(
+        cliente_con_datos,
+        evento.id,
+        catalogo_decision["responsable"],
+        catalogo_decision["registrador"],
+        texto_final="Primera versión",
+    )
+    anulacion = cliente_con_datos.post(
+        f"/api/eventos/{evento.id}/decisiones", json={"estado": "anulada"}
+    )
+    assert anulacion.status_code == 201
+
+    respuesta = cliente_con_datos.get("/api/prioridades", params={"anio": 2026, "mes": 11})
+    por_id = {p["id"]: p for p in respuesta.json()["prioridades"]}
+    fila = por_id[evento.id]
+    assert fila["estado_decision"] == "anulada"
+    assert fila["decision_version"] == 2
+
+
+def test_filtro_solo_sin_decision_combinado_y_honesto(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+    catalogo_decision: dict[str, int],
+) -> None:
+    """Tests 5 y 7: solo_sin_decision excluye lo decidido (D-17), se combina
+    con interseccion_id y el TOTAL coincide con las filas filtradas."""
+    # 3 eventos en la MISMA intersección: 1 con decisión vigente.
+    con_decision = _insertar_evento(
+        sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Automóvil"], 1.0, datetime(2026, 11, 19, 8, 0)
+    )
+    pendiente_1 = _insertar_evento(
+        sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Automóvil"], 1.1, datetime(2026, 11, 19, 9, 0)
+    )
+    pendiente_2 = _insertar_evento(
+        sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Automóvil"], 1.2, datetime(2026, 11, 19, 10, 0)
+    )
+    _registrar_decision(
+        cliente_con_datos,
+        con_decision.id,
+        catalogo_decision["responsable"],
+        catalogo_decision["registrador"],
+        texto_final="Ya decidido",
+    )
+
+    respuesta = cliente_con_datos.get(
+        "/api/prioridades",
+        params={"anio": 2026, "mes": 11, "solo_sin_decision": True},
+    )
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    ids_filtrados = {p["id"] for p in cuerpo["prioridades"]}
+    # Test 7 (conteo honesto): total == filas filtradas — el filtro también
+    # se aplicó a la consulta de conteo.
+    assert cuerpo["total"] == 2
+    assert len(cuerpo["prioridades"]) == 2
+    assert ids_filtrados == {pendiente_1.id, pendiente_2.id}
+    assert con_decision.id not in ids_filtrados
+
+    # Test 5: se combina con interseccion_id (filtro más).
+    combinado = cliente_con_datos.get(
+        "/api/prioridades",
+        params={
+            "anio": 2026, "mes": 11,
+            "solo_sin_decision": True,
+            "interseccion_id": ids_catalogo["interseccion"],
+        },
+    )
+    assert combinado.json()["total"] == 2
+
+    # Y con una intersección sin eventos pendientes → vacío honesto.
+    otra = cliente_con_datos.get(
+        "/api/prioridades",
+        params={
+            "anio": 2026, "mes": 11,
+            "solo_sin_decision": True,
+            "interseccion_id": ids_catalogo["interseccion"] + 4,
+        },
+    )
+    assert otra.json()["total"] == 0
+    assert otra.json()["prioridades"] == []
+
+
+def test_la_decision_no_reordena_la_cascada(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+    catalogo_decision: dict[str, int],
+) -> None:
+    """Test 6: el orden de la cascada es IDÉNTICO antes y después de decidir."""
+    eventos = [
+        _insertar_evento(sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Motocicleta"], 2.5, datetime(2026, 11, 20, 8, 0)),
+        _insertar_evento(sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Automóvil"], 0.7, datetime(2026, 11, 20, 9, 0)),
+        _insertar_evento(sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Automóvil"], 3.0, datetime(2026, 11, 20, 10, 0)),
+    ]
+    _registrar_decision(
+        cliente_con_datos,
+        eventos[2].id,  # se decide el ÚLTIMO de la cascada
+        catalogo_decision["responsable"],
+        catalogo_decision["registrador"],
+        texto_final="Decisión sobre el último",
+    )
+
+    respuesta = cliente_con_datos.get("/api/prioridades", params={"anio": 2026, "mes": 11})
+    orden = [p["id"] for p in respuesta.json()["prioridades"]]
+    assert orden == [eventos[0].id, eventos[1].id, eventos[2].id]

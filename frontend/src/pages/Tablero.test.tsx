@@ -24,6 +24,9 @@ function prioridadBase(sobre: Partial<Prioridad>): Prioridad {
     criterio: "Prioritario: motociclista · PET 0,74 s",
     limitaciones:
       "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
+    estado_decision: null,
+    decision_version: null,
+    decision_resumen: null,
     ...sobre,
   };
 }
@@ -655,5 +658,106 @@ describe("Panel de explicación, fijar y coach-mark (D-04/D-07/D-17/D-18, 02-03)
     fila.focus();
     await usuario.keyboard("{Enter}");
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("Chip de decisión y filtro rápido (03-05 Task 2, D-16/D-17, sketch 005)", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  test("Test 1: chip '✓ Decidida' ANTES del nombre + sub-línea resumen · v{n} — sin columnas nuevas", async () => {
+    const conDecision: PaginaPrioridades = {
+      ...paginaConPrioridades,
+      prioridades: [
+        prioridadBase({
+          estado_decision: "decidida",
+          decision_version: 1,
+          decision_resumen: "Ajustar el temporizador del semáforo",
+        }),
+      ],
+    };
+    simularApi({ prioridades: conDecision });
+    montar();
+    await screen.findByRole("row", { name: /Prioridad 1/i });
+
+    const chip = screen.getByTestId("chip-decision-evento-91");
+    expect(chip).toHaveTextContent("✓ Decidida");
+    // Sub-línea con resumen y versión bajo el nombre.
+    const celda = chip.closest("td")!;
+    expect(celda).toHaveTextContent(/Ajustar el temporizador del semáforo · v1/);
+    // SIN columnas nuevas: los encabezados de Fase 2 quedan intactos.
+    const encabezados = screen.getAllByTestId("tabla-prioridades")[0].querySelectorAll("thead th");
+    expect(encabezados.length).toBe(8);
+  });
+
+  test("Test 2: '✕ Anulada' y '○ Sin decisión' según el estado servido", async () => {
+    const variantes: PaginaPrioridades = {
+      ...paginaConPrioridades,
+      prioridades: [
+        prioridadBase({ id: 91, estado_decision: "anulada", decision_version: 2, decision_resumen: "Operativo" }),
+        prioridadBase({ id: 87, rank: 2, estado_decision: null, decision_version: null, decision_resumen: null }),
+      ],
+    };
+    simularApi({ prioridades: variantes });
+    montar();
+    await screen.findByRole("row", { name: /Prioridad 1/i });
+
+    expect(screen.getByTestId("chip-decision-evento-91")).toHaveTextContent("✕ Anulada");
+    const chipSin = screen.getByTestId("chip-decision-evento-87");
+    expect(chipSin).toHaveTextContent("○ Sin decisión");
+    // Sin decisión → SIN sub-línea.
+    expect(chipSin.closest("td")!).not.toHaveTextContent("· v");
+  });
+
+  test("Test 3: leyenda al pie de la tabla con el copy bloqueado (D-16)", async () => {
+    simularApi();
+    montar();
+    expect(
+      await screen.findByText(
+        "✓ Decidida · ✕ Anulada · ○ Sin decisión — El estado se registra desde el detalle del evento.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("Test 4: 'Solo sin decisión' consulta con solo_sin_decision=true y marca aria-pressed (D-17)", async () => {
+    const usuario = userEvent.setup();
+    const { urls } = simularApi();
+    montar();
+    await screen.findByRole("row", { name: /Prioridad 1/i });
+
+    urls.length = 0;
+    await usuario.click(screen.getByRole("button", { name: "Solo sin decisión" }));
+    expect(screen.getByRole("button", { name: "Solo sin decisión" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => {
+      const consulta = urls.find((u) => u.startsWith("/api/prioridades"));
+      expect(consulta).toBeDefined();
+      expect(consulta!).toContain("solo_sin_decision=true");
+      // El offset se resetea al alternar el filtro.
+      expect(consulta!).toContain("offset=0");
+    });
+  });
+
+  test("Test 5 (backstop): sub-línea larga se trunca con elipsis + title completo", async () => {
+    const resumenLargo =
+      "Instalar semáforo peatonal con estudio de flujo peatonal previo y respaldo de energía para los bajones — texto largo de prueba del backstop";
+    const conLargo: PaginaPrioridades = {
+      ...paginaConPrioridades,
+      prioridades: [
+        prioridadBase({
+          estado_decision: "decidida",
+          decision_version: 3,
+          decision_resumen: resumenLargo,
+        }),
+      ],
+    };
+    simularApi({ prioridades: conLargo });
+    montar();
+    await screen.findByRole("row", { name: /Prioridad 1/i });
+
+    // El title lleva el texto completo CON la versión (así se renderiza).
+    const sublinea = screen.getByTitle(`${resumenLargo} · v3`);
+    expect(sublinea).toHaveClass("cp-sublinea");
   });
 });

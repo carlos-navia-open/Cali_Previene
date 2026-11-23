@@ -26,6 +26,11 @@ export default function Layout({ children }: LayoutProps) {
               <Nav.Link as={NavLink} to="/" end>
                 Inicio
               </Nav.Link>
+              {/* D-15: memoria de decisión — visible desde Fase 3; el control
+                  por roles llega con el login de Fase 5. */}
+              <Nav.Link as={NavLink} to="/decisiones">
+                Decisiones
+              </Nav.Link>
               <Nav.Link as={NavLink} to="/admin">
                 Administración
               </Nav.Link>

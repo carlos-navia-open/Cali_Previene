@@ -36,3 +36,33 @@
 - **Última ingesta:** cuándo se cargó y cuántos eventos trajo.
 
 *(Por llenar: capturas con leyendas.)*
+
+## Purga con decisiones registradas
+
+**Si hay decisiones registradas sobre eventos de demostración, la purga y la
+recarga se bloquean** con el mensaje: *"Hay decisiones registradas sobre
+eventos de demostración. Gestione o anule esas decisiones antes de purgar,
+o la memoria de decisión quedaría huérfana."* (código HTTP 409).
+
+Qué hacer cuando aparezca:
+
+1. Identifique los eventos con decisión: están marcados con **✓ Decidida**
+   o **✕ Anulada** en el tablero.
+2. Solicite a la funcionaria responsable que **anule** esas decisiones desde
+   el detalle de cada evento (la anulación no borra el historial — ver el
+   manual de consulta).
+3. Vuelva a intentar **Purgar** o **Recargar**: sin decisiones sobre eventos
+   de demostración, la operación funciona con normalidad.
+
+Dos reglas que no cambian:
+
+- **La purga solo borra datos de demostración**: los eventos reales
+  (`es_simulado = FALSE`) y su registro de ingesta sobreviven siempre.
+- **Los catálogos no se purgan**: las causas probables, las recomendaciones
+  del catálogo y las personas son datos de referencia del producto — no se
+  tocan en el ciclo de purga/recarga.
+
+---
+
+*Documento de la Fase 3: guardia de purga con decisiones registradas
+(REC-04, Pitfall 2) — sin login en el piloto (ADR-0002).*

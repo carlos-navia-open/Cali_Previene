@@ -345,3 +345,580 @@ td.cp-pet-titular,
   border-color: var(--cp-aviso-borde) !important;
   color: var(--cp-tinta);
 }
+
+/* ---------------------------------------------------------------- pantalla del evento /evento/:id
+   Sketches 004/004b/006 — valores de espaciado/tipografía BLOQUEADOS
+   (excepciones del UI-SPEC); solo tokens de color existentes. */
+.evento-page {
+  max-width: 980px;
+  padding-top: 24px;
+  padding-bottom: 32px;
+}
+
+/* Migas: botón de regreso + ruta mono (sketch 004). */
+.cp-crumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cp-btn-volver {
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-md);
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--cp-tinta);
+  text-decoration: none;
+}
+
+.cp-btn-volver:hover {
+  color: var(--cp-teal);
+  border-color: var(--cp-teal);
+}
+
+.cp-crumb-ruta {
+  font-family: var(--cp-font-mono);
+  font-size: 11px;
+  color: var(--cp-texto-suave);
+}
+
+/* Tarjetas de sección: padding 18px 22px, radio 14 (sketch 004). */
+.cp-tarjeta {
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-lg);
+  box-shadow: var(--cp-sombra-panel);
+  padding: 18px 22px;
+  margin-bottom: 24px;
+}
+
+.cp-seccion-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--cp-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cp-tinta);
+  margin-bottom: 12px;
+}
+
+.cp-num-paso {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: var(--cp-tinta);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Encabezado del evento: intersección 22px/700, PET titular 44px/700. */
+.ev-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  outline: none;
+}
+
+.ev-id {
+  font-family: var(--cp-font-mono);
+  font-size: 11px;
+  color: var(--cp-texto-suave);
+}
+
+.ev-inter {
+  font-family: var(--cp-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--cp-tinta);
+  margin: 4px 0;
+}
+
+.ev-meta {
+  font-size: 13px;
+  color: var(--cp-texto-secundario);
+  margin-bottom: 8px;
+}
+
+.ev-pet {
+  text-align: right;
+}
+
+.pet-num {
+  font-family: var(--cp-font-display);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  display: block;
+}
+
+.pet-num.p-critico {
+  color: var(--cp-critico);
+}
+
+.pet-num.p-alto {
+  color: var(--cp-alto);
+}
+
+.pet-num.p-moderado {
+  color: var(--cp-moderado);
+}
+
+/* Grid de evidencia: 340px + 1fr, gap 18 (sketch 004; 1 columna ≤ 760px). */
+.ev-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 760px) {
+  .ev-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cp-video-marco.cp-video-grande video {
+  aspect-ratio: 16 / 9;
+  background-color: #101826;
+}
+
+/* Rótulo largo de demostración: franja inferior del reproductor. */
+.cp-video-marca-larga {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 35, 64, 0.78);
+  color: #ffd166;
+  font-size: 11.5px;
+  padding: 4px 10px;
+}
+
+.cp-velocidades {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cp-velocidades-etiqueta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp-texto-secundario);
+}
+
+.cp-velocidad {
+  font-family: var(--cp-font-mono);
+  font-size: 11px;
+  border: 1px solid var(--cp-borde);
+  background-color: var(--cp-superficie);
+  color: var(--cp-tinta);
+  border-radius: var(--cp-radio-sm);
+  padding: 3px 9px;
+  cursor: pointer;
+}
+
+.cp-velocidad[aria-pressed="true"] {
+  background-color: var(--cp-tinta);
+  border-color: var(--cp-tinta);
+  color: #fff;
+}
+
+.cp-nota-video {
+  font-size: 11.5px;
+  color: var(--cp-texto-suave);
+  margin-top: 6px;
+}
+
+.cp-explicacion dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp-texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 8px;
+}
+
+.cp-explicacion dd {
+  margin-bottom: 0;
+  font-size: 13px;
+  color: var(--cp-tinta);
+}
+
+/* Pie del panel de explicación (D-01): borde superior punteado. */
+.cp-panel-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1.5px dashed #b6c0d2;
+  margin-top: 14px;
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--cp-texto-secundario);
+}
+
+.cp-btn-decidir {
+  background-color: var(--cp-teal);
+  border: none;
+  border-radius: var(--cp-radio-md);
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 11px 22px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(20, 99, 86, 0.25);
+}
+
+.cp-btn-decidir:hover {
+  background-color: #0e4d43;
+}
+
+/* ---------------------------------------------------------------- chips de causa (sketch 006) */
+.cp-patron-mono {
+  font-family: var(--cp-font-mono);
+  font-size: 11px;
+  background-color: var(--cp-fondo);
+  border: 1px solid var(--cp-borde);
+  color: var(--cp-texto-secundario);
+  margin-bottom: 10px;
+}
+
+.cp-causas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-cchip {
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--cp-borde);
+  background-color: var(--cp-fondo);
+  color: var(--cp-texto-secundario);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cp-cchip:hover {
+  border-color: var(--cp-teal);
+  color: var(--cp-teal);
+}
+
+.cp-cchip.on {
+  background-color: var(--cp-teal);
+  border-color: var(--cp-teal);
+  color: #fff;
+  font-weight: 600;
+}
+
+.cp-tag-sug {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0e4d43;
+  background-color: var(--cp-teal-fondo);
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-left: 6px;
+}
+
+.cp-cchip.on .cp-tag-sug {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.cp-nota-sug {
+  font-size: 12px;
+  color: var(--cp-texto-suave);
+  margin-top: 12px;
+}
+
+/* ---------------------------------------------------------------- tarjetas de recomendación */
+.cp-sugerencias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.cp-sugcard {
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-lg);
+  box-shadow: var(--cp-sombra-panel);
+  padding: 16px;
+  transition: all 0.15s ease;
+}
+
+.cp-sugcard.sel {
+  border-color: var(--cp-teal);
+  box-shadow: 0 0 0 1px var(--cp-teal), 0 0 0 6px rgba(20, 99, 86, 0.12);
+  background-color: #fbfdfc;
+}
+
+.cp-sugcard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cp-sugcard h3 {
+  font-family: var(--cp-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cp-tinta);
+}
+
+.cp-tipo-intervencion {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cp-texto-suave);
+  border: 1px solid var(--cp-borde);
+  border-radius: 9999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.cp-sugcard-descripcion {
+  font-size: 13px;
+  color: var(--cp-texto-secundario);
+  margin: 8px 0;
+}
+
+.cp-sugcard-datos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.cp-sugcard-datos dt {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cp-texto-suave);
+  display: inline;
+}
+
+.cp-sugcard-datos dd {
+  display: inline;
+  margin: 0 8px 0 4px;
+  font-size: 13px;
+  color: var(--cp-tinta);
+}
+
+.cp-apoyo-externo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp-tinta);
+  background-color: var(--cp-teal-fondo);
+  border-radius: var(--cp-radio-sm);
+  padding: 4px 10px;
+}
+
+.cp-btn-elegir {
+  background-color: transparent;
+  border: 1px solid var(--cp-teal);
+  color: var(--cp-teal);
+  border-radius: var(--cp-radio-sm);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.cp-btn-elegir:hover,
+.cp-btn-elegir[aria-pressed="true"] {
+  background-color: var(--cp-teal);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------- formulario de decisión */
+.cp-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 640px) {
+  .cp-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cp-form-grid label,
+.cp-form-decision > label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp-texto-secundario);
+  margin-bottom: 4px;
+}
+
+.cp-form-grid input,
+.cp-form-decision textarea {
+  width: 100%;
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-md);
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--cp-tinta);
+  background-color: var(--cp-superficie);
+}
+
+.cp-hint {
+  font-size: 11.5px;
+  color: var(--cp-texto-suave);
+  margin: 4px 0 0;
+}
+
+.cp-error-campo {
+  font-size: 12px;
+  color: #c7402f;
+  margin: 4px 0 0;
+}
+
+.cp-estado-inicial {
+  background-color: var(--cp-teal-fondo);
+  border: 1px solid #bcd8d2;
+  color: #0e4d43;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.cp-form-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.cp-btn-registrar {
+  background-color: var(--cp-teal);
+  border: none;
+  border-radius: var(--cp-radio-md);
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 10px 20px;
+  cursor: pointer;
+}
+
+.cp-btn-registrar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Historial de versiones (D-07). */
+.cp-historial-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cp-tinta);
+  margin-top: 12px;
+}
+
+.cp-historial {
+  font-size: 13px;
+  color: var(--cp-texto-secundario);
+  padding-left: 18px;
+  margin-bottom: 4px;
+}
+
+/* ---------------------------------------------------------------- chip de decisión en el tablero
+   Sketch 005 (D-16): icono + palabra en la celda Intersección, sin columnas
+   nuevas. "Sin decisión" = borde punteado (estado normal de trabajo, nunca
+   alerta). Tokens existentes — sin colores nuevos. */
+.cp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  margin-right: 8px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.cp-chip.dec {
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-teal);
+  border-color: #bcd8d2;
+}
+
+.cp-chip.anu {
+  background-color: #eef1f6;
+  color: var(--cp-texto-suave);
+  border-color: var(--cp-borde);
+}
+
+.cp-chip.sin {
+  background-color: transparent;
+  color: var(--cp-texto-suave);
+  border: 1.5px dashed #b6c0d2;
+}
+
+/* Sub-línea de la decisión vigente (backstop long-text: elipsis + title). */
+.cp-sublinea {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Truncado en la tabla de Decisiones (mismo backstop). */
+.cp-texto-truncado {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Filtro rápido "Solo sin decisión" (D-17): chip funcional sobre la tabla. */
+.cp-filtro-rapido {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--cp-borde);
+  background-color: var(--cp-superficie);
+  color: var(--cp-texto-secundario);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cp-filtro-rapido:hover {
+  border-color: var(--cp-teal);
+  color: var(--cp-teal);
+}
+
+.cp-filtro-rapido.on {
+  background-color: var(--cp-tinta);
+  border-color: var(--cp-tinta);
+  color: #fff;
+}
+
+/* Pill de estado Anulada en la memoria (gris, con icono). */
+.cp-chip-anu-pill {
+  background-color: #eef1f6;
+  border: 1px solid var(--cp-borde);
+  color: var(--cp-texto-suave);
+  font-weight: 700;
+}

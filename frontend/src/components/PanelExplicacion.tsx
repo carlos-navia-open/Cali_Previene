@@ -1,5 +1,6 @@
 import { CloseButton, Modal } from "react-bootstrap";
 import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Prioridad } from "../api/cliente";
 import { claseBanda, formatoFechaHora, formatoPet, textoBanda } from "../utils/formato";
 
@@ -31,6 +32,7 @@ export default function PanelExplicacion({
   enCerrar,
 }: PanelExplicacionProps) {
   const filaQueAbrio = useRef<HTMLElement | null>(null);
+  const navegar = useNavigate();
 
   useEffect(() => {
     if (!abierto) return;
@@ -109,6 +111,21 @@ export default function PanelExplicacion({
               Cierre con la ✕, la tecla Esc o haciendo clic sobre la capa.
             </p>
           </div>
+        </div>
+        {/* D-01: ÚNICO punto de entrada al flujo de decisión — pie con borde
+            superior punteado; el panel queda intacto como vista previa rápida. */}
+        <div className="cp-panel-pie">
+          <span>¿Listo para decidir? El flujo completo se abre en una pantalla dedicada.</span>
+          <button
+            type="button"
+            className="cp-btn-decidir"
+            onClick={() => {
+              enCerrar();
+              navegar(`/evento/${prioridad.id}`);
+            }}
+          >
+            Decidir este caso
+          </button>
         </div>
       </Modal.Body>
     </Modal>

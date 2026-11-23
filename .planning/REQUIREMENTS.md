@@ -22,16 +22,16 @@ Requisitos de la aplicación piloto funcional con datos reales (o simulados marc
 
 ### Evidencia y video
 
-- [ ] **VIDEO-01**: La pantalla de evidencia muestra el video del evento en reproductor embebido, sin salir del panel.
-- [ ] **VIDEO-02**: Mientras la plataforma CGM no entregue clips (funcionalidad futura por API), el video_url apunta a clips de demostración claramente marcados como simulados ("CLIP DE DEMOSTRACIÓN — no corresponde al evento real").
-- [ ] **VIDEO-03**: Al llegar la API real de clips, se cambia la fuente sin rehacer la interfaz.
+- [x] **VIDEO-01**: La pantalla de evidencia muestra el video del evento en reproductor embebido, sin salir del panel.
+- [x] **VIDEO-02**: Mientras la plataforma CGM no entregue clips (funcionalidad futura por API), el video_url apunta a clips de demostración claramente marcados como simulados ("CLIP DE DEMOSTRACIÓN — no corresponde al evento real").
+- [x] **VIDEO-03**: Al llegar la API real de clips, se cambia la fuente sin rehacer la interfaz.
 
 ### Recomendaciones y decisión
 
-- [ ] **REC-01**: El sistema sugiere recomendaciones del catálogo según el patrón del evento (actores, franja horaria, tipo de conflicto). Nunca automáticas.
-- [ ] **REC-02**: Cada ítem del catálogo lleva: tipo de intervención, patrón de riesgo que ataca, descripción clara (lenguaje no técnico), responsable típico, plazo típico y prerrequisitos (presupuesto, permisos, validación en campo).
-- [ ] **REC-03**: El formulario de decisión llega prellenado con responsable y fecha objetivo sugeridos por el catálogo; el usuario siempre puede ajustar o escribir una recomendación libre.
-- [ ] **REC-04**: Las decisiones quedan registradas de forma persistente con responsable, fecha y estado, y se pueden consultar después (memoria de decisión).
+- [x] **REC-01**: El sistema sugiere recomendaciones del catálogo según el patrón del evento (actores, franja horaria, tipo de conflicto). Nunca automáticas.
+- [x] **REC-02**: Cada ítem del catálogo lleva: tipo de intervención, patrón de riesgo que ataca, descripción clara (lenguaje no técnico), responsable típico, plazo típico y prerrequisitos (presupuesto, permisos, validación en campo).
+- [x] **REC-03**: El formulario de decisión llega prellenado con responsable y fecha objetivo sugeridos por el catálogo; el usuario siempre puede ajustar o escribir una recomendación libre.
+- [x] **REC-04**: Las decisiones quedan registradas de forma persistente con responsable, fecha y estado, y se pueden consultar después (memoria de decisión).
 
 ### Ejecución y seguimiento
 

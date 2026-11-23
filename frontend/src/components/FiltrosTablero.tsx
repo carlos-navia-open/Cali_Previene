@@ -18,16 +18,20 @@ export interface FiltrosTableroProps {
   interseccionId: number | null;
   actorId: number | null;
   franja: FranjaValor | null;
+  /** D-17: filtro rápido de pendientes (chip funcional, copy bloqueado). */
+  soloSinDecision: boolean;
   onInterseccion: (id: number | null) => void;
   onActor: (id: number | null) => void;
   onFranja: (franja: FranjaValor | null) => void;
+  onSoloSinDecision: (activo: boolean) => void;
 }
 
 /**
  * Filtros grandes y simples del tablero (PRIOR-03, D-10; UI-SPEC paso 5):
- * intersección, actor vial y franja horaria. Al filtrar, el orden interno es
- * SIEMPRE la cascada (D-02). El selector de mes vive en el ENCABEZADO del
- * tablero (UI-SPEC paso 2), no en esta fila.
+ * intersección, actor vial y franja horaria, más el filtro rápido "Solo sin
+ * decisión" (D-17). Al filtrar, el orden interno es SIEMPRE la cascada
+ * (D-02). El selector de mes vive en el ENCABEZADO del tablero (UI-SPEC
+ * paso 2), no en esta fila.
  */
 export default function FiltrosTablero({
   intersecciones,
@@ -35,13 +39,15 @@ export default function FiltrosTablero({
   interseccionId,
   actorId,
   franja,
+  soloSinDecision,
   onInterseccion,
   onActor,
   onFranja,
+  onSoloSinDecision,
 }: FiltrosTableroProps) {
   return (
     <Row className="g-3 mb-3" data-testid="filtros-tablero">
-      <Col md={4}>
+      <Col md={3}>
         <Form.Label className="small fw-semibold" htmlFor="filtro-interseccion">
           Intersección
         </Form.Label>
@@ -58,7 +64,7 @@ export default function FiltrosTablero({
           ))}
         </Form.Select>
       </Col>
-      <Col md={4}>
+      <Col md={3}>
         <Form.Label className="small fw-semibold" htmlFor="filtro-actor">
           Actor vial
         </Form.Label>
@@ -75,7 +81,7 @@ export default function FiltrosTablero({
           ))}
         </Form.Select>
       </Col>
-      <Col md={4}>
+      <Col md={3}>
         <Form.Label className="small fw-semibold" htmlFor="filtro-franja">
           Franja horaria
         </Form.Label>
@@ -91,6 +97,16 @@ export default function FiltrosTablero({
             </option>
           ))}
         </Form.Select>
+      </Col>
+      <Col md={3} className="d-flex align-items-end">
+        <button
+          type="button"
+          className={`cp-filtro-rapido${soloSinDecision ? " on" : ""}`}
+          aria-pressed={soloSinDecision}
+          onClick={() => onSoloSinDecision(!soloSinDecision)}
+        >
+          Solo sin decisión
+        </button>
       </Col>
     </Row>
   );

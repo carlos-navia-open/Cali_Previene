@@ -49,6 +49,13 @@ class PrioridadDTO(BaseModel):
     periodo: str  # "octubre 2026" (es-CO); cadena vacía si no hay periodo
     criterio: str  # mini-frase llana del porqué de la posición (D-14)
     limitaciones: str  # aviso del piloto simulado (cadena vacía si no aplica)
+    # --- Chip de decisión embebido (D-16, sketch 005 — 03-03): estado de la
+    # decisión VIGENTE (max version) del evento, resuelto en el backend con
+    # una sola consulta por página (sin N+1, Pitfall 4). La celda Intersección
+    # del tablero lo pinta; sin columnas nuevas. Null = sin decisión (○).
+    estado_decision: str | None = None  # "decidida" | "anulada" | None (D-08)
+    decision_version: int | None = None  # versión de la vigente (v1, v2…)
+    decision_resumen: str | None = None  # texto_final o título de la recomendación
 
     # IN-03: estilo Pydantic v2 (class Config es deprecado desde la 2.0).
     model_config = ConfigDict(from_attributes=True)

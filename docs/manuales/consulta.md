@@ -122,6 +122,85 @@ El tablero es responsive: la tabla se desplaza horizontalmente, los
 indicadores se acomodan en 2×2 y el panel de explicación pasa a una columna.
 Todos los controles tienen foco visible para navegación por teclado.
 
+## Decidir un caso
+
+El flujo completo de decisión empieza en el tablero y vive en una pantalla
+dedicada:
+
+1. **Abra el panel de explicación** haciendo clic en la fila del evento (es
+   la vista rápida; no cambia).
+2. **Pulse "Decidir este caso"** — el botón de color verde al pie del panel.
+   Es el único punto de entrada al flujo de decisión.
+3. Se abre la **pantalla dedicada del evento** con el recorrido completo:
+   - **Video grande embebido** con controles de velocidad **1× / 0,5× /
+     0,25×** — reproduzca el clip más lento para observar el detalle del
+     casi-accidente. El video lleva siempre el rótulo "CLIP DE DEMOSTRACIÓN
+     — no corresponde al evento real" y la nota de los ~10 segundos previos
+     al casi-accidente. Si el evento no tiene clip, se muestra el aviso
+     "Video no disponible para este evento" y el resto del flujo sigue
+     operativo.
+   - La **explicación completa** del evento (fuente, periodo, recurrencia,
+     criterio aplicado y limitación), igual a la del panel pero en tamaño
+     completo.
+   - **La causa probable**: el sistema sugiere una según el patrón del
+     evento y la trae **ya marcada** con la palabra "Sugerida". Si usted
+     sabe que fue otra, márquela: el resaltado se mueve y las
+     **recomendaciones cambian solas** para mostrar las de esa causa.
+   - **Las tarjetas de recomendación** del catálogo muestran el tipo de
+     intervención, el riesgo que atacan, la descripción, el responsable
+     típico, el plazo típico y los prerrequisitos — **solo como
+     referencia**: el formulario nunca llega prellenado. Pulse "Elegir esta
+     recomendación" en la que prefiera, o escriba una recomendación libre
+     en el campo de texto.
+   - **El formulario de decisión**: responsable de la ejecución (de la
+     lista de ejecutores), fecha objetivo, quién registra la decisión (de
+     la lista de decisores) y **apoyo externo** cuando la solución requiere
+     otra institución (ej.: Secretaría de Infraestructura).
+4. **Pulse "Registrar decisión"**. Verá la confirmación **"Decisión
+   registrada ✓"** y la aplicación lo devuelve sola al tablero, donde la
+   fila queda marcada con el chip **✓ Decidida**.
+5. Si prefiere no registrar nada, use **"Volver sin guardar"**: regresa al
+   tablero y lo escrito no se conserva.
+
+> Los datos del piloto son **Datos simulados**: la marca aparece en la
+> pantalla del evento y desaparece sola cuando se conecte la base real.
+
+## Historial y anulación
+
+- **Cada cambio crea una versión nueva** (v1, v2, v3…): la decisión nunca se
+  borra ni se sobrescribe — "la decisión queda como historial".
+- La pantalla del evento muestra la **decisión vigente** y el bloque
+  **"Historial de decisiones de este evento"** con todas las versiones. La
+  vigente es siempre la última versión.
+- Para revertir un registro erróneo use **"Anular decisión"** (con
+  confirmación): se registra una versión nueva con estado **Anulada** y el
+  caso queda marcado con **✕ Anulada** en el tablero. Anular **no borra
+  nada** — la decisión anulada permanece en el historial.
+
+## Consultar las decisiones
+
+La pantalla **Decisiones** (en la barra superior, entre Inicio y
+Administración) es la memoria de decisión:
+
+- **Filtros grandes y simples** por responsable de la ejecución, estado
+  (Decidida / Anulada) e intersección.
+- Cada fila muestra el evento (intersección y fecha · hora), la decisión
+  con su versión, el responsable, quién la registró, la fecha de registro y
+  el estado.
+- La acción **Ver** abre el detalle del evento, por si necesita revisar el
+  caso antes de actuar.
+- En el tablero, cada fila muestra el **chip de estado** junto a la
+  intersección — ✓ Decidida, ✕ Anulada u ○ Sin decisión (el círculo
+  punteado es el estado normal de trabajo, no un error) — con la leyenda al
+  pie de la tabla.
+- El filtro rápido **"Solo sin decisión"** le permite trabajar solo los
+  casos pendientes; se combina con los demás filtros.
+
+---
+
+*Denominación autorizada de la fuente: "Plataforma central CGM Cali y
+analítica de tráfico". Documento de la Fase 3 (D-01..D-17).*
+
 ---
 
 *Denominación autorizada de la fuente: "Plataforma central CGM Cali y

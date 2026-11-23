@@ -39,6 +39,11 @@ class FuenteYaCargada(ValueError):
     """La fuente ya tiene eventos cargados; se sugiere recargar (409)."""
 
 
+class DecisionesBloqueanPurga(ValueError):
+    """Hay decisiones registradas sobre eventos simulados: purgar las dejaría
+    huérfanas (SQLite no impone FKs sin pragma) — se exige gestión previa (409)."""
+
+
 class ServicioIngesta:
     """Orquesta el proveedor y la persistencia todo-o-nada (D-11)."""
 
@@ -182,6 +187,27 @@ class ServicioIngesta:
         return len(filas)
 
     # ------------------------------------------------------------------ purgar
+    def _guardar_decisiones(self) -> None:
+        """Guardia ANTES de borrar (Pitfall 2, REC-04): si hay decisiones que
+        referencien eventos simulados, la purga las dejaría huérfanas — se
+        bloquea con mensaje operable. La carrera guardia↔registro está cerrada
+        por contrato: `registrar_decision` (03-01) adquiere la MISMA cerradura
+        de proceso (`cerradura_ingesta`), así un registro no puede confirmar
+        entre esta guardia y el borrado (C-3)."""
+        from app.models import Decision
+
+        con_decisiones = self.session.scalar(
+            select(func.count(Decision.id))
+            .join(EventoNearness, Decision.evento_id == EventoNearness.id)
+            .where(EventoNearness.es_simulado.is_(True))
+        )
+        if con_decisiones:
+            raise DecisionesBloqueanPurga(
+                "Hay decisiones registradas sobre eventos de demostración. "
+                "Gestione o anule esas decisiones antes de purgar, o la memoria "
+                "de decisión quedaría huérfana."
+            )
+
     def _purgar_sin_commit(self) -> int:
         """Borra SOLO datos simulados SIN cerrar la transacción (D-11, WR-02).
 
@@ -222,15 +248,18 @@ class ServicioIngesta:
 
         Eventos con es_simulado=TRUE y filas de la fuente simulada en registro
         y agregados (WR-02); los datos reales sobreviven. Catálogos y agregados
-        se recargan. Devuelve el número de eventos eliminados.
+        se recargan. Con decisiones sobre eventos simulados → 409 (Pitfall 2).
+        Devuelve el número de eventos eliminados.
         """
-        try:
-            total = self._purgar_sin_commit()
-            self.session.commit()
-            return total
-        except Exception:
-            self.session.rollback()
-            raise
+        with _cerradura_ingesta:
+            try:
+                self._guardar_decisiones()
+                total = self._purgar_sin_commit()
+                self.session.commit()
+                return total
+            except Exception:
+                self.session.rollback()
+                raise
 
     # ---------------------------------------------------------------- recargar
     def recargar(self) -> int:
@@ -242,6 +271,7 @@ class ServicioIngesta:
         with _cerradura_ingesta:
             fuente = self.proveedor.nombre()
             try:
+                self._guardar_decisiones()  # Pitfall 2: memoria de decisión protegida
                 self._purgar_sin_commit()
                 total = self._persistir_fuente(fuente)
                 self.session.commit()

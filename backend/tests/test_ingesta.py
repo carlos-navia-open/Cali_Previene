@@ -136,6 +136,93 @@ def test_cargar_dos_veces_responde_409_con_sugerencia(cliente_con_datos: TestCli
     assert "recargar" in repetida.json()["detail"].lower()
 
 
+# ------------------------------------------------------------------ purga segura (03-03 Task 2)
+def _decidir_evento_simulado(cliente: TestClient, sesion) -> int:
+    """Registra una decisión sobre el primer evento simulado cargado."""
+    from app.models import Persona
+
+    evento = sesion.query(EventoNearness).filter(EventoNearness.es_simulado.is_(True)).first()
+    assert evento is not None
+    responsable = Persona(nombre="Agente purga (ejecutor)", rol="ejecucion")
+    registrador = Persona(nombre="Funcionaria purga (decisora)", rol="decision")
+    sesion.add_all([responsable, registrador])
+    sesion.commit()
+    respuesta = cliente.post(
+        f"/api/eventos/{evento.id}/decisiones",
+        json={
+            "estado": "decidida",
+            "texto_final": "Decisión que debe sobrevivir a la purga",
+            "responsable_id": responsable.id,
+            "registrado_por_id": registrador.id,
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    return evento.id
+
+
+def test_recargar_con_decisiones_responde_409_y_no_borra_nada(
+    cliente_con_datos: TestClient, sesion_prueba
+) -> None:
+    """Test 1: recargar con decisiones sobre eventos simulados → 409 operable;
+    eventos Y decisiones quedan intactos."""
+    _decidir_evento_simulado(cliente_con_datos, sesion_prueba)
+    eventos_antes = sesion_prueba.query(EventoNearness).count()
+
+    recarga = cliente_con_datos.post("/api/admin/ingesta/recargar")
+    assert recarga.status_code == 409
+    assert "decisiones" in recarga.json()["detail"].lower()
+
+    assert sesion_prueba.query(EventoNearness).count() == eventos_antes
+
+
+def test_purgar_con_decisiones_responde_409_y_no_borra_nada(
+    cliente_con_datos: TestClient, sesion_prueba
+) -> None:
+    """Test 2: purgar con decisiones → 409 y datos intactos."""
+    _decidir_evento_simulado(cliente_con_datos, sesion_prueba)
+    eventos_antes = sesion_prueba.query(EventoNearness).count()
+
+    purga = cliente_con_datos.delete("/api/admin/ingesta")
+    assert purga.status_code == 409
+    assert "decisiones" in purga.json()["detail"].lower()
+
+    assert sesion_prueba.query(EventoNearness).count() == eventos_antes
+
+
+def test_tras_el_409_el_conteo_de_decisiones_no_cambia(
+    cliente_con_datos: TestClient, sesion_prueba
+) -> None:
+    """Test 5 (prueba negativa de la revisión): tras el 409 de purga, la
+    MEMORIA de decisión queda intacta — no solo los eventos."""
+    from app.models import Decision
+
+    _decidir_evento_simulado(cliente_con_datos, sesion_prueba)
+    decisiones_antes = sesion_prueba.query(Decision).count()
+    assert decisiones_antes > 0
+
+    cliente_con_datos.delete("/api/admin/ingesta")  # → 409
+
+    assert sesion_prueba.query(Decision).count() == decisiones_antes
+
+
+def test_recargar_sin_decisiones_preserva_el_catalogo_semilla(
+    cliente_con_datos: TestClient, sesion_prueba
+) -> None:
+    """Test 4: el catálogo semilla sobrevive al ciclo de recarga (datos de
+    referencia del producto, no de la fuente — D-13/Pitfall 7)."""
+    from app.models import CausaProbable, RecomendacionCatalogo
+
+    causas_antes = sesion_prueba.query(CausaProbable).count()
+    recs_antes = sesion_prueba.query(RecomendacionCatalogo).count()
+    assert causas_antes > 0 and recs_antes > 0
+
+    recarga = cliente_con_datos.post("/api/admin/ingesta/recargar")
+    assert recarga.status_code == 200
+
+    assert sesion_prueba.query(CausaProbable).count() == causas_antes
+    assert sesion_prueba.query(RecomendacionCatalogo).count() == recs_antes
+
+
 def test_toda_operacion_queda_en_registro_ingesta(
     cliente_con_datos: TestClient, sesion_prueba
 ) -> None:

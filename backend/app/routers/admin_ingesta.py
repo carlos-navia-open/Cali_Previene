@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.providers.base import FuenteNoDisponible
 from app.schemas.api import EstadoIngestaDTO
-from app.services.ingesta import FuenteYaCargada, ServicioIngesta
+from app.services.ingesta import DecisionesBloqueanPurga, FuenteYaCargada, ServicioIngesta
 
 router = APIRouter(prefix="/admin/ingesta", tags=["administración"])
 
@@ -32,17 +32,25 @@ def cargar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
 @router.delete("", response_model=EstadoIngestaDTO)
 def purgar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
     """Purga los datos simulados (D-11/D-14): eventos es_simulado=TRUE y filas
-    de la fuente simulada en registro y agregados — lo real no se toca (WR-02)."""
+    de la fuente simulada en registro y agregados — lo real no se toca (WR-02).
+    Con decisiones registradas sobre eventos simulados → 409 (Pitfall 2)."""
     servicio = _servicio(session)
-    servicio.purgar()
+    try:
+        servicio.purgar()
+    except DecisionesBloqueanPurga as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     return EstadoIngestaDTO(**servicio.estado())
 
 
 @router.post("/recargar", response_model=EstadoIngestaDTO)
 def recargar_datos(session: Session = Depends(get_session)) -> EstadoIngestaDTO:
-    """Purga + carga en una sola operación (D-11/D-14)."""
+    """Purga + carga en una sola operación (D-11/D-14).
+    Con decisiones registradas sobre eventos simulados → 409 (Pitfall 2)."""
     servicio = _servicio(session)
-    servicio.recargar()
+    try:
+        servicio.recargar()
+    except DecisionesBloqueanPurga as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     return EstadoIngestaDTO(**servicio.estado())
 
 

@@ -1,0 +1,39 @@
+import { OverlayTrigger, Tooltip } from "react-bootstrap";
+
+interface ChipDecisionProps {
+  estado: string | null;
+  version?: number | null;
+  /** Identificador del evento — estabiliza el data-testid de la prueba. */
+  eventoId?: number;
+}
+
+/**
+ * Chip "icono + palabra" del tablero (D-16, sketch 005): SOLO mapea el
+ * estado SERVIDO por el backend a su chip (patrón claseBanda — NUNCA deriva
+ * estados en el navegador). "✓ Decidida" teal suave, "✕ Anulada" gris y
+ * "○ Sin decisión" con borde punteado — estado normal de trabajo, NUNCA
+ * alerta. Informativo: no es botón ni navega (la entrada al flujo es el
+ * panel — D-01).
+ */
+export default function ChipDecision({ estado, version, eventoId }: ChipDecisionProps) {
+  const clase = estado === "decidida" ? "dec" : estado === "anulada" ? "anu" : "sin";
+  const texto = estado === "decidida" ? "✓ Decidida" : estado === "anulada" ? "✕ Anulada" : "○ Sin decisión";
+  return (
+    <OverlayTrigger
+      placement="top"
+      trigger={["hover", "focus"]}
+      overlay={
+        <Tooltip id={`tooltip-chip-${estado ?? "sin"}`}>
+          Estado de la decisión de este evento. Se registra desde el detalle del evento.
+        </Tooltip>
+      }
+    >
+      <span className={`cp-chip ${clase}`} data-testid={`chip-decision-evento-${eventoId ?? "x"}`} tabIndex={0}>
+        {texto}
+        {version !== undefined && version !== null && (
+          <span className="visually-hidden"> — versión {version}</span>
+        )}
+      </span>
+    </OverlayTrigger>
+  );
+}
