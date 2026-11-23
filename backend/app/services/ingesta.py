@@ -79,6 +79,13 @@ class ServicioIngesta:
                 raise
 
     def _persistir_fuente(self, fuente: str) -> int:
+        # WR-04: el dataset se materializa UNA sola vez — cada llamada a
+        # `cargar_eventos()` ejecuta la generación completa (decenas de miles
+        # de DTOs en el simulado) y, con una fuente no determinista, consumirlo
+        # dos veces podría hacer divergir el diccionario de causas de las filas
+        # insertadas (FK nula o causa fantasma).
+        eventos = self.proveedor.cargar_eventos()
+
         # 1. Catálogos (D-15): get-or-create por nombre.
         intersecciones: dict[str, Interseccion] = {}
         for dto in self.proveedor.cargar_intersecciones():
@@ -106,7 +113,7 @@ class ServicioIngesta:
         # nombre — la FK queda íntegra aunque la regla del generador y el seed
         # del lifespan diverjan.
         causas: dict[str, CausaProbable] = {}
-        for dto in self.proveedor.cargar_eventos():
+        for dto in eventos:
             if dto.causa_probable is None or dto.causa_probable in causas:
                 continue
             causa = self.session.scalar(
@@ -150,7 +157,6 @@ class ServicioIngesta:
             )
 
         # 3. Eventos individuales — inserción masiva (Core) por rendimiento.
-        eventos = self.proveedor.cargar_eventos()
         filas = [
             {
                 "interseccion_id": intersecciones[e.interseccion].id,

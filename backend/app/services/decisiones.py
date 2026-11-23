@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Decision, EventoNearness, Persona
+from app.models import Decision, EventoNearness, Persona, RecomendacionCatalogo
 from app.schemas.decisiones import DecisionNuevaDTO
 from app.services.ingesta import cerradura_ingesta
 
@@ -29,6 +29,10 @@ class PersonaNoEncontrada(LookupError):
     """Falta un responsable o no existe en el catálogo de personas (→ 422)."""
 
 
+class RecomendacionNoEncontrada(LookupError):
+    """La recomendación no existe o no pertenece a la causa marcada (→ 422)."""
+
+
 class AnulacionInvalida(ValueError):
     """La anulación no tiene una decisión vigente válida que anular (→ 409)."""
 
@@ -39,9 +43,18 @@ class DecisionDuplicada(RuntimeError):
 
 def _es_conflicto_version(error: IntegrityError) -> bool:
     """Verdadero SOLO si el ORIGEN es la constraint única (evento_id, version)
-    de decision — SQLite reporta la violación por columnas, no por nombre."""
+    de decision.
+
+    IN-01: SQLite reporta la violación por columnas; PostgreSQL la reporta por
+    el NOMBRE de la constraint ("duplicate key value violates unique
+    constraint \"uq_decision_evento_version\""). Comparar contra ambos deja
+    preparada la migración prevista en ADR-0001 sin cambiar el comportamiento
+    actual.
+    """
     origen = f"{error.orig or ''} {error}".lower()
-    return "unique constraint failed" in origen and "decision.evento_id" in origen
+    es_sqlite = "unique constraint failed" in origen and "decision.evento_id" in origen
+    es_postgresql = "uq_decision_evento_version" in origen
+    return es_sqlite or es_postgresql
 
 
 class ServicioDecisiones:
@@ -104,6 +117,9 @@ class ServicioDecisiones:
                 registrado_por_id = vigente.registrado_por_id
             else:
                 responsable_id, registrado_por_id = self._validar_personas(datos)
+                # WR-02/IN-03: la recomendación existe y es coherente con la
+                # causa marcada (o con la sugerida si no se cambió).
+                self._validar_recomendacion(evento, datos)
                 recomendacion_id = datos.recomendacion_id
                 texto_final = datos.texto_final
                 apoyo_externo = datos.apoyo_externo
@@ -153,3 +169,25 @@ class ServicioDecisiones:
             if self.session.get(Persona, persona_id) is None:
                 raise PersonaNoEncontrada(mensaje)
         return datos.responsable_id, datos.registrado_por_id
+
+    def _validar_recomendacion(self, evento: EventoNearness, datos: DecisionNuevaDTO) -> None:
+        """WR-02/IN-03: la recomendación debe EXISTIR (un id fantasma llegaría
+        al commit como IntegrityError ajena → 500 inoperable) y pertenecer a
+        la causa marcada del evento — la que viaja en el cuerpo (`causa_id`)
+        o, si no se cambió de causa, la causa sugerida del propio evento.
+        Falla con 422 operable en ambos casos (patrón de `_validar_personas`).
+        """
+        if datos.recomendacion_id is None:
+            return
+        recomendacion = self.session.get(RecomendacionCatalogo, datos.recomendacion_id)
+        if recomendacion is None:
+            raise RecomendacionNoEncontrada(
+                "La recomendación indicada no existe en el catálogo."
+            )
+        causa_objetivo = (
+            datos.causa_id if datos.causa_id is not None else evento.causa_probable_id
+        )
+        if causa_objetivo is not None and recomendacion.causa_probable_id != causa_objetivo:
+            raise RecomendacionNoEncontrada(
+                "La recomendación indicada no pertenece a la causa marcada del evento."
+            )

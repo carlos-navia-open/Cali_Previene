@@ -585,6 +585,22 @@ class ServicioPriorizacion:
             .order_by(Decision.version)
         ).all()
 
+        # IN-04: títulos de las recomendaciones del historial resueltos en UNA
+        # consulta (C-2 — el cliente nunca resuelve nada).
+        ids_recomendaciones = {
+            d.recomendacion_id for d in decisiones_historial if d.recomendacion_id is not None
+        }
+        titulos_recomendaciones: dict[int, str] = {}
+        if ids_recomendaciones:
+            titulos_recomendaciones = {
+                rec.id: rec.titulo
+                for rec in self.session.scalars(
+                    select(RecomendacionCatalogo).where(
+                        RecomendacionCatalogo.id.in_(ids_recomendaciones)
+                    )
+                ).all()
+            }
+
         # Explicación repetible (D-04): mismas piezas del tablero (PRIOR-02).
         anio, mes = evento.fecha_hora.year, evento.fecha_hora.month
         criterio = (
@@ -633,6 +649,7 @@ class ServicioPriorizacion:
                     estado=d.estado,
                     estado_etiqueta=ETIQUETAS_ESTADO.get(d.estado, d.estado),
                     recomendacion_id=d.recomendacion_id,
+                    recomendacion_titulo=titulos_recomendaciones.get(d.recomendacion_id),
                     texto_final=d.texto_final,
                     responsable_id=d.responsable_id,
                     registrado_por_id=d.registrado_por_id,

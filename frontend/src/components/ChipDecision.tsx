@@ -22,8 +22,10 @@ export default function ChipDecision({ estado, version, eventoId }: ChipDecision
     <OverlayTrigger
       placement="top"
       trigger={["hover", "focus"]}
+      // IN-05: el id incluye el evento — sin ids de tooltip duplicados
+      // entre las ~25 filas del tablero (HTML válido para lectores de pantalla).
       overlay={
-        <Tooltip id={`tooltip-chip-${estado ?? "sin"}`}>
+        <Tooltip id={`tooltip-chip-${eventoId ?? "x"}-${estado ?? "sin"}`}>
           Estado de la decisión de este evento. Se registra desde el detalle del evento.
         </Tooltip>
       }

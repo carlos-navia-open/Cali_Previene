@@ -31,6 +31,7 @@ from app.services.decisiones import (
     DecisionDuplicada,
     EventoNoEncontrado,
     PersonaNoEncontrada,
+    RecomendacionNoEncontrada,
     ServicioDecisiones,
 )
 
@@ -55,8 +56,14 @@ def registrar_decision(
         raise HTTPException(status_code=404, detail=str(error)) from error
     except (AnulacionInvalida, DecisionDuplicada) as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
-    except PersonaNoEncontrada as error:
+    except (PersonaNoEncontrada, RecomendacionNoEncontrada) as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    # IN-04: el título de la recomendación se resuelve aquí (C-2) — la
+    # respuesta del POST trae el contrato completo sin placeholders.
+    titulo_recomendacion = None
+    if decision.recomendacion_id is not None:
+        recomendacion = session.get(RecomendacionCatalogo, decision.recomendacion_id)
+        titulo_recomendacion = recomendacion.titulo if recomendacion else None
     return DecisionDTO(
         id=decision.id,
         evento_id=decision.evento_id,
@@ -64,6 +71,7 @@ def registrar_decision(
         estado=decision.estado,
         estado_etiqueta=etiqueta_estado(decision.estado),
         recomendacion_id=decision.recomendacion_id,
+        recomendacion_titulo=titulo_recomendacion,
         texto_final=decision.texto_final,
         responsable_id=decision.responsable_id,
         registrado_por_id=decision.registrado_por_id,

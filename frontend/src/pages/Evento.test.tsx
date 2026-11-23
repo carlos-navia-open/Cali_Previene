@@ -84,6 +84,8 @@ const detalleConHistorial = detalleBase({
       estado: "decidida",
       estado_etiqueta: "Decidida",
       recomendacion_id: 11,
+      // IN-04: el contrato Decision ahora trae recomendacion_titulo (C-2).
+      recomendacion_titulo: "Ajustar el temporizador del semáforo",
       texto_final: null,
       responsable_id: 1,
       registrado_por_id: 2,
@@ -98,6 +100,7 @@ const detalleConHistorial = detalleBase({
       estado: "anulada",
       estado_etiqueta: "Anulada",
       recomendacion_id: 11,
+      recomendacion_titulo: "Ajustar el temporizador del semáforo",
       texto_final: null,
       responsable_id: 1,
       registrado_por_id: 2,

@@ -17,7 +17,7 @@ import FormularioDecision from "../components/FormularioDecision";
 import ReproductorEvidencia from "../components/ReproductorEvidencia";
 import SelectorCausa from "../components/SelectorCausa";
 import TarjetaRecomendacion from "../components/TarjetaRecomendacion";
-import { claseBanda, formatoFechaHora, formatoPet, textoBanda } from "../utils/formato";
+import { claseBanda, etiquetaFranja, formatoFechaHora, formatoPet, textoBanda } from "../utils/formato";
 
 /**
  * Pantalla dedicada del evento /evento/:id (D-02, sketch 004): página
@@ -47,12 +47,24 @@ export default function Evento() {
   const [enviando, setEnviando] = useState(false);
   const [exito, setExito] = useState(false);
   const [anularAbierto, setAnularAbierto] = useState(false);
+  // WR-03: el fallo del POST de decisión NO es un fallo de carga — se muestra
+  // dentro del paso 3 y el formulario permanece montado (sin perder datos).
+  const [errorRegistro, setErrorRegistro] = useState<string | null>(null);
   const encabezadoRef = useRef<HTMLHeadingElement>(null);
+  // WR-01: el foco va al encabezado SOLO en el primer montaje con datos —
+  // cambiar de causa re-consulta el detalle y no debe robar el foco.
+  const yaEnfocado = useRef(false);
+  // WR-02: identificador de solicitud para descartar respuestas obsoletas de
+  // `cambiarCausa` (patrón solicitudVigente de Tablero/Decisiones).
+  const solicitudVigente = useRef(0);
+  // IN-02: el temporizador de la confirmación se limpia al desmontar.
+  const temporizadorNavegacion = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cargar = useCallback(async () => {
     if (!valido) return;
     const eventoId = Number(id);
     setError(null);
+    setErrorRegistro(null); // WR-03: una recarga limpia también el fallo de registro
     setNoEncontrado(false);
     setDetalle(null);
     try {
@@ -81,11 +93,24 @@ export default function Evento() {
 
   useEffect(() => {
     void cargar();
+    // IN-02: si el usuario navega por su cuenta antes de que venza el
+    // temporizador de la confirmación, este se cancela — nunca un navigate()
+    // desde un componente desmontado.
+    return () => {
+      if (temporizadorNavegacion.current !== null) {
+        clearTimeout(temporizadorNavegacion.current);
+      }
+    };
   }, [cargar]);
 
-  // El foco va al encabezado de la página al montar (UI-SPEC accesibilidad).
+  // El foco va al encabezado de la página SOLO en el primer montaje con
+  // datos (UI-SPEC accesibilidad, WR-01): los cambios de causa actualizan
+  // `detalle` y ya no transportan el foco al encabezado.
   useEffect(() => {
-    if (detalle) encabezadoRef.current?.focus();
+    if (detalle && !yaEnfocado.current) {
+      yaEnfocado.current = true;
+      encabezadoRef.current?.focus();
+    }
   }, [detalle]);
 
   if (!valido || noEncontrado) {
@@ -97,16 +122,20 @@ export default function Evento() {
   // filtrado — 03-02). La elección de recomendación se limpia.
   async function cambiarCausa(causaId: number) {
     if (causaId === causaActivaId || !detalle) return;
+    // WR-02: dos clics rápidos no pueden competir — la respuesta de una
+    // solicitud vieja se descarta y solo el último clic apaga el spinner.
+    const idSolicitud = ++solicitudVigente.current;
     setCausaActivaId(causaId);
     setRecomendacionElegida(null);
     setCargandoCausa(true);
     try {
       const actualizado = await obtenerDetalleEvento(detalle.id, causaId);
+      if (idSolicitud !== solicitudVigente.current) return;
       setDetalle(actualizado);
     } catch {
       // La causa activa sigue marcada; la nota de referencia no cambia.
     } finally {
-      setCargandoCausa(false);
+      if (idSolicitud === solicitudVigente.current) setCargandoCausa(false);
     }
   }
 
@@ -116,6 +145,9 @@ export default function Evento() {
     try {
       await registrarDecision(detalle.id, {
         estado: "decidida",
+        // WR-02: la causa marcada viaja con el POST — el backend valida que
+        // la recomendación pertenezca a ella (o a la sugerida si no se cambió).
+        causa_id: causaActivaId,
         recomendacion_id: recomendacionElegida?.id ?? null,
         texto_final: datos.textoFinal || null,
         responsable_id: datos.responsableId,
@@ -127,9 +159,11 @@ export default function Evento() {
       // regreso al tablero ocurre tras el breve temporizador (limpio al
       // desmontar) — la Alert no puede desmontarse antes de verse.
       setExito(true);
-      setTimeout(() => navigate("/"), 1500);
+      temporizadorNavegacion.current = setTimeout(() => navigate("/"), 1500);
     } catch {
-      setError(
+      // WR-03: el fallo del registro se muestra DENTRO del paso 3 — el
+      // formulario (con lo ya tecleado) permanece montado.
+      setErrorRegistro(
         "No se pudo registrar la decisión. Compruebe su conexión e inténtelo de nuevo.",
       );
     } finally {
@@ -147,9 +181,10 @@ export default function Evento() {
       // de la vigente. Jamás una llamada de borrado.
       await registrarDecision(detalle.id, { estado: "anulada" });
       setExito(true);
-      setTimeout(() => navigate("/"), 1500);
+      temporizadorNavegacion.current = setTimeout(() => navigate("/"), 1500);
     } catch {
-      setError("No se pudo registrar la decisión. Compruebe su conexión e inténtelo de nuevo.");
+      // WR-03: igual que el registro — la Alert vive dentro del paso 3.
+      setErrorRegistro("No se pudo registrar la decisión. Compruebe su conexión e inténtelo de nuevo.");
     } finally {
       setEnviando(false);
     }
@@ -185,7 +220,9 @@ export default function Evento() {
   // devuelve {} en pruebas de navegación): tratarlo como historial vacío.
   const decisiones = detalle.decisiones ?? [];
   const vigente = decisiones.length > 0 ? decisiones[decisiones.length - 1] : null;
-  const patronTexto = `según patrón: ${detalle.actor_principal_nombre} · ${detalle.franja} · ${detalle.interseccion_nombre}`;
+  // IN-06: la franja se muestra con su etiqueta es-CO centralizada — jamás
+  // el valor crudo del backend ("manana", sin acento).
+  const patronTexto = `según patrón: ${detalle.actor_principal_nombre} · ${etiquetaFranja(detalle.franja)} · ${detalle.interseccion_nombre}`;
 
   return (
     <Container className="evento-page">
@@ -207,7 +244,7 @@ export default function Evento() {
             {/* Fecha/hora del DETALLE: si la respuesta no trae el campo (p.
                 ej. stub vacío en pruebas de navegación), no formatear — la
                 pantalla real siempre lo trae servido por el backend (C-2). */}
-            {(detalle.fecha_hora ? formatoFechaHora(detalle.fecha_hora) : "—")} · {detalle.franja} ·{" "}
+            {(detalle.fecha_hora ? formatoFechaHora(detalle.fecha_hora) : "—")} · {etiquetaFranja(detalle.franja)} ·{" "}
             {detalle.actor_principal_nombre}
             {detalle.actor_secundario_nombre ? ` ↔ ${detalle.actor_secundario_nombre}` : ""}
           </p>
@@ -298,7 +335,7 @@ export default function Evento() {
           <ul className="cp-historial">
             {decisiones.map((d) => (
               <li key={d.id}>
-                v{d.version} — {d.texto_final ?? "Decisión del catálogo"} —{" "}
+                v{d.version} — {d.texto_final ?? d.recomendacion_titulo ?? "Decisión del catálogo"} —{" "}
                 {formatoFechaHora(d.fecha_registro)} — {d.estado_etiqueta}
               </li>
             ))}
@@ -315,14 +352,19 @@ export default function Evento() {
         {exito ? (
           <Alert variant="success">Decisión registrada ✓</Alert>
         ) : (
-          <FormularioDecision
-            ejecutores={ejecutores}
-            decisores={decisores}
-            recomendacionElegida={recomendacionElegida}
-            enviando={enviando}
-            enRegistrar={(datos) => void registrar(datos)}
-            enVolverSinGuardar={() => navigate("/")}
-          />
+          <>
+            {/* WR-03: la Alert del fallo de registro vive AQUÍ — el formulario
+                no se desmonta y el trabajo ya tecleado se conserva. */}
+            {errorRegistro && <Alert variant="danger">{errorRegistro}</Alert>}
+            <FormularioDecision
+              ejecutores={ejecutores}
+              decisores={decisores}
+              recomendacionElegida={recomendacionElegida}
+              enviando={enviando}
+              enRegistrar={(datos) => void registrar(datos)}
+              enVolverSinGuardar={() => navigate("/")}
+            />
+          </>
         )}
       </section>
 

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   DecisionLista,
-  ErrorApi,
   ESTADOS_DECISION_FILTRO,
   InterseccionCatalogo,
   Persona,
@@ -98,12 +97,12 @@ export default function Decisiones() {
       const respuesta = await listarDecisiones(parametros);
       if (idSolicitud !== solicitudVigente.current) return;
       setPagina(respuesta);
-    } catch (e) {
+    } catch {
       if (idSolicitud !== solicitudVigente.current) return;
+      // IN-06: las dos ramas del antiguo ternario eran idénticas — una sola
+      // cadena (el mensaje operable no depende del tipo de error).
       setError(
-        e instanceof ErrorApi
-          ? "No se pudo cargar las decisiones. Compruebe su conexión e inténtelo de nuevo."
-          : "No se pudo cargar las decisiones. Compruebe su conexión e inténtelo de nuevo.",
+        "No se pudo cargar las decisiones. Compruebe su conexión e inténtelo de nuevo.",
       );
     }
   }, [filtros]);

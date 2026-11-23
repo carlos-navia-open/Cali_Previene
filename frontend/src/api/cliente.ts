@@ -255,6 +255,8 @@ export interface Decision {
   estado: EstadoDecision;
   estado_etiqueta: string;
   recomendacion_id: number | null;
+  /** IN-04: título resuelto por el backend (C-2) para el historial. */
+  recomendacion_titulo: string | null;
   texto_final: string | null;
   responsable_id: number;
   registrado_por_id: number;
@@ -343,6 +345,8 @@ export interface DetalleEvento {
 export interface DatosDecision {
   estado: EstadoDecision;
   recomendacion_id?: number | null;
+  /** WR-02: causa marcada en la pantalla — el backend valida la coherencia. */
+  causa_id?: number | null;
   texto_final?: string | null;
   responsable_id?: number | null;
   registrado_por_id?: number | null;

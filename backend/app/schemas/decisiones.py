@@ -30,6 +30,9 @@ class DecisionNuevaDTO(BaseModel):
 
     estado: EstadoDecision = "decidida"
     recomendacion_id: int | None = None
+    # WR-02: causa marcada en la pantalla del evento (opcional). Si no viaja,
+    # el servicio valida la coherencia contra la causa sugerida del evento.
+    causa_id: int | None = None
     texto_final: str | None = Field(default=None, min_length=1, max_length=1000)
     # Opcionales en el DTO: para "anulada" los hereda el servicio (C-1);
     # para los demás estados el servicio exige presencia y existencia (422).
@@ -67,6 +70,9 @@ class DecisionDTO(BaseModel):
     estado: str
     estado_etiqueta: str
     recomendacion_id: int | None = None
+    # IN-04: título de la recomendación resuelto por el backend (C-2) — el
+    # historial del evento muestra el título real, no un placeholder genérico.
+    recomendacion_titulo: str | None = None
     texto_final: str | None = None
     responsable_id: int
     registrado_por_id: int

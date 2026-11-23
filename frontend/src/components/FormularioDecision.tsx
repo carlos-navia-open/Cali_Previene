@@ -31,13 +31,22 @@ export default function FormularioDecision({
   const [fechaObjetivo, setFechaObjetivo] = useState("");
   const [textoFinal, setTextoFinal] = useState("");
   const [apoyoExterno, setApoyoExterno] = useState("");
-  const [errores, setErrores] = useState<{ responsable?: string; contenido?: string }>({});
+  const [errores, setErrores] = useState<{
+    responsable?: string;
+    registradoPor?: string;
+    contenido?: string;
+  }>({});
 
   function registrar() {
     const nuevosErrores: typeof errores = {};
     const idResponsable = ejecutores.find((p) => p.nombre === responsable)?.id;
     const idRegistrador = decisores.find((p) => p.nombre === registradoPor)?.id;
     if (!idResponsable) nuevosErrores.responsable = "Indique quién ejecutará la decisión.";
+    // WR-05: un nombre tecleado que no matchea el catálogo ya NO cae en
+    // silencio al responsable de ejecución — es error de campo visible.
+    if (registradoPor.trim() !== "" && !idRegistrador) {
+      nuevosErrores.registradoPor = "Quien registra debe ser una persona del catálogo.";
+    }
     if (!recomendacionElegida && textoFinal.trim() === "") {
       nuevosErrores.contenido =
         "Elija una recomendación del catálogo o escriba una recomendación libre.";
@@ -94,12 +103,22 @@ export default function FormularioDecision({
             list="lista-decisores"
             value={registradoPor}
             onChange={(e) => setRegistradoPor(e.target.value)}
+            aria-invalid={Boolean(errores.registradoPor)}
           />
           <datalist id="lista-decisores">
             {decisores.map((p) => (
               <option key={p.id} value={p.nombre} />
             ))}
           </datalist>
+          {/* WR-05: error si lo tecleado no matchea; hint explícito del
+              fallback si el campo queda vacío. */}
+          {errores.registradoPor ? (
+            <p className="cp-error-campo">{errores.registradoPor}</p>
+          ) : (
+            <p className="cp-hint">
+              Si se deja vacío, se registrará a nombre del responsable de ejecución.
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor="apoyo-externo">Apoyo externo (opcional)</label>
