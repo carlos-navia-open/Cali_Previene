@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     ActorVial,
     AgregadoActor,
+    CausaProbable,
     EventoNearness,
     Interseccion,
     PeriodoAgregado,
@@ -26,6 +27,12 @@ from app.providers.factory import get_proveedor
 # endpoints síncronos comparten proceso): dos POST concurrentes ya no pueden
 # pasar ambos la verificación con `existentes = 0` (carrera check-then-insert).
 _cerradura_ingesta = RLock()
+
+# C-3: alias público de la cerradura — UN solo RLock por proceso, compartido
+# por cargar/purgar/recargar Y por el registro de decisiones
+# (services/decisiones.py): un registro de decisión no puede confirmar entre
+# la guardia y el borrado de una purga.
+cerradura_ingesta = _cerradura_ingesta
 
 
 class FuenteYaCargada(ValueError):
@@ -90,6 +97,22 @@ class ServicioIngesta:
                 self.session.flush()
             actores[dto.nombre] = existente
 
+        # 1b. Causas probables que traen los eventos (D-11): get-or-create por
+        # nombre — la FK queda íntegra aunque la regla del generador y el seed
+        # del lifespan diverjan.
+        causas: dict[str, CausaProbable] = {}
+        for dto in self.proveedor.cargar_eventos():
+            if dto.causa_probable is None or dto.causa_probable in causas:
+                continue
+            causa = self.session.scalar(
+                select(CausaProbable).where(CausaProbable.nombre == dto.causa_probable)
+            )
+            if causa is None:
+                causa = CausaProbable(nombre=dto.causa_probable)
+                self.session.add(causa)
+                self.session.flush()
+            causas[dto.causa_probable] = causa
+
         # 2. Agregados (D-18), incluidos los periodos "Promedio" (derivados,
         #    no fuente — el generador los ignora, Pitfall 3).
         periodos: dict[tuple[int, str], PeriodoAgregado] = {}
@@ -131,6 +154,9 @@ class ServicioIngesta:
                 "actor_principal_id": actores[e.actor_principal].id,
                 "actor_secundario_id": (
                     actores[e.actor_secundario].id if e.actor_secundario else None
+                ),
+                "causa_probable_id": (
+                    causas[e.causa_probable].id if e.causa_probable else None
                 ),
                 "es_simulado": e.es_simulado,  # D-09: marcación en BD
                 "video_url": e.video_url,  # D-23: por referencia

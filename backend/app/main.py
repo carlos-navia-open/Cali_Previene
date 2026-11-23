@@ -1,6 +1,7 @@
 """Punto de entrada FastAPI de Cali Previene.
 
-- `lifespan` para create_all (NUNCA @app.on_event — Pitfall 2).
+- `lifespan` para create_all y el seed de catálogos (sin eventos de ciclo de
+  vida deprecados — Pitfall 2).
 - Routers con prefijo /api y montaje /media ANTES del catch-all del SPA
   (Pitfall 6: el catch-all excluye /api y /media).
 - Sirve frontend/dist si existe: demo de un solo proceso sin Node (A6).
@@ -14,7 +15,15 @@ from fastapi.staticfiles import StaticFiles
 from app import db as db_module
 from app.config import BACKEND_ROOT
 from app.db import Base, asegurar_directorios_runtime
-from app.routers import admin_ingesta, catalogos, eventos, prioridades
+from app.routers import (
+    admin_ingesta,
+    catalogos,
+    decisiones,
+    detalle_evento,
+    eventos,
+    prioridades,
+)
+from app.services.seed_catalogos import sembrar_catalogos
 
 
 @asynccontextmanager
@@ -22,6 +31,11 @@ async def lifespan(app: FastAPI):
     # Fase 1: create_all; Alembic llega cuando lleguen datos reales (D-03/D-11).
     asegurar_directorios_runtime()
     Base.metadata.create_all(db_module.engine)
+    # D-12: catálogo semilla aprobado por la usuaria — dato de referencia del
+    # producto, FUERA del ciclo purgar/recargar de la ingesta. Con su propia
+    # sesión y commit; idempotente (get-or-create por nombre).
+    with db_module.SessionLocal() as sesion:
+        sembrar_catalogos(sesion)
     yield
 
 
@@ -43,6 +57,8 @@ def salud() -> dict:
 
 app.include_router(admin_ingesta.router, prefix="/api")
 app.include_router(catalogos.router, prefix="/api")
+app.include_router(decisiones.router, prefix="/api")
+app.include_router(detalle_evento.router, prefix="/api")
 app.include_router(eventos.router, prefix="/api")
 app.include_router(prioridades.router, prefix="/api")
 

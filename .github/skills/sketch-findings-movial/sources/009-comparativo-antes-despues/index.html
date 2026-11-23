@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 009 · Comparativo antes/después (COMP-01/02/03)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px; }
+  .q {
+    font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 20px;
+  }
+  .q strong { color: var(--color-text); }
+
+  /* ── Selector de intersección intervenida ───────────── */
+  .sel-inter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .sel-inter .lbl { font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 4px; }
+  .ichip {
+    font-size: var(--text-sm); padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .ichip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .ichip.on { background: var(--color-text); border-color: var(--color-text); color: #fff; font-weight: 600; }
+
+  /* ── Encabezado del caso ────────────────────────────── */
+  .head { margin-bottom: 16px; }
+  .head h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; }
+  .head .sub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-xs); font-weight: 700;
+    padding: 4px 10px; border-radius: var(--radius-full); white-space: nowrap;
+  }
+  .pill .d { width: 8px; height: 8px; border-radius: var(--radius-full); display: inline-block; }
+  .pill.seguim { background: var(--color-success-soft); color: var(--color-success); }
+  .pill.seguim .d { background: var(--color-success); }
+  .pill.demo { background: #f6f6f6; color: var(--color-text-soft); border: 1px solid var(--color-border); }
+  .pill.demo .d { background: var(--color-text-soft); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden; }
+  .card .card-body { padding: 20px 22px; }
+
+  /* ── Bandas de severidad (COMP-01) ──────────────────── */
+  .bandas { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 18px; }
+  .banda {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-xs); font-weight: 700;
+    padding: 4px 12px; border-radius: var(--radius-full);
+  }
+  .banda.crit { background: var(--color-danger-soft); color: var(--color-danger); }
+  .banda.alto { background: var(--color-warning-soft); color: var(--color-warning); }
+  .banda.moder { background: var(--color-accent-soft); color: var(--color-accent); }
+
+  /* ══ VARIANTE A: cifra titular ══ */
+  .duelo { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 18px 0 8px; flex-wrap: wrap; }
+  .lado { text-align: center; }
+  .lado .etq { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-soft); margin-bottom: 4px; }
+  .lado .pet { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1.1; }
+  .lado .pet small { font-size: 20px; font-weight: 600; color: var(--color-text-soft); margin-left: 4px; }
+  .lado.antes .pet { color: var(--color-danger); }
+  .lado.despues .pet { color: var(--color-success); }
+  .lado .bandita { margin-top: 6px; }
+  .flecha { font-size: 30px; color: var(--color-text-soft); }
+  .frase-impacto {
+    text-align: center; font-size: var(--text-base); color: var(--color-text);
+    background: var(--color-success-soft); border-radius: var(--radius-md);
+    padding: 10px 16px; margin: 8px auto 18px; max-width: 640px;
+  }
+  .frase-impacto b { color: var(--color-success); }
+
+  .tabla-bandas { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin-bottom: 8px; }
+  .tabla-bandas th {
+    text-align: left; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--color-text-soft); font-weight: 600; padding: 8px 12px;
+    border-bottom: 1px solid var(--color-border); background: #fafbfd;
+  }
+  .tabla-bandas td { padding: 9px 12px; border-bottom: 1px solid #eef1f6; }
+  .tabla-bandas tr:last-child td { border-bottom: none; }
+  .tabla-bandas .num { font-family: var(--font-display); font-weight: 700; font-size: var(--text-base); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: var(--radius-full); margin-right: 7px; vertical-align: 0; }
+  .dot.crit { background: var(--color-danger); }
+  .dot.alto { background: var(--color-warning); }
+  .dot.moder { background: var(--color-accent); }
+  .mejora { color: var(--color-success); font-weight: 700; font-size: var(--text-xs); }
+  .duelas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  .nota-lim { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 14px; line-height: 1.5; }
+
+  /* ══ VARIANTE B: gráfico semanal ══ */
+  .graf-wrap { padding: 6px 0 0; }
+  .graf-titulo { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .graf-titulo h3 { font-size: 15px; font-weight: 700; }
+  .graf-titulo .cifra { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
+  .graf-titulo .cifra b { color: var(--color-success); }
+  .graf { position: relative; height: 240px; margin: 12px 0 0; }
+  .zona { position: absolute; left: 44px; right: 0; border-top: 1px dashed var(--color-border); }
+  .zona .etq-zona {
+    position: absolute; left: -44px; top: -8px; width: 40px; text-align: right;
+    font-family: var(--font-mono); font-size: 10px; color: var(--color-text-soft);
+  }
+  .zona.crit-z { background: rgba(199, 64, 47, 0.07); }
+  .zona.alto-z { background: rgba(194, 87, 26, 0.07); }
+  .zona.moder-z { background: rgba(154, 123, 10, 0.05); }
+  .barras { position: absolute; left: 44px; right: 0; top: 0; bottom: 22px; display: flex; align-items: flex-end; }
+  .col-sem { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+  .barra {
+    width: 46%; border-radius: 6px 6px 0 0; position: relative;
+    transition: filter 0.15s ease;
+  }
+  .barra:hover { filter: brightness(0.92); }
+  .barra .val {
+    position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    font-family: var(--font-mono); font-size: 10px; color: var(--color-text-muted); white-space: nowrap;
+  }
+  .divisor-ejec {
+    position: absolute; top: 0; bottom: 22px; left: 50%;
+    border-left: 2px dashed var(--color-text-soft);
+  }
+  .divisor-ejec .etq-ejec {
+    position: absolute; top: -4px; left: 8px;
+    font-size: 10px; font-weight: 700; color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-full); padding: 2px 8px; white-space: nowrap;
+  }
+  .eje-x { display: flex; margin-left: 44px; border-top: 1px solid var(--color-border); }
+  .eje-x span { flex: 1; text-align: center; font-size: 10px; color: var(--color-text-soft); padding-top: 4px; font-family: var(--font-mono); }
+  .leyenda-graf { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: var(--text-xs); color: var(--color-text-muted); align-items: center; }
+
+  .nota-lim { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 14px; line-height: 1.5; }
+
+  /* ── Caption de variante ────────────────────────────── */
+  .variant-caption {
+    margin-top: 28px; font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md); padding: 12px 16px; line-height: 1.55;
+  }
+
+  /* ── Toolbar del sketch ─────────────────────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px;
+    background: rgba(15, 35, 64, 0.78); color: #fff;
+    padding: 8px 12px; border-radius: 8px; opacity: 0.4; transition: opacity 0.2s;
+    display: flex; gap: 8px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-size: 12px; border: none; border-radius: 6px; padding: 3px 8px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 009 · Comparativo antes/después</span>
+  <button class="variant-tab active" onclick="showVariant('a', this)">A: Cifra titular ★</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Gráfico semanal</button>
+</div>
+
+<div class="wrap">
+  <div class="q"><strong>Pregunta de diseño:</strong> COMP-01 — bandas de severidad PET (Crítico &lt; 1 s, Alto 1–3 s, Moderado 3–5 s) en ventanas similares (4 semanas antes vs. 4 después); COMP-02 — el <strong>PET mínimo como cifra titular</strong> ("el evento más peligroso pasó de 0,74 s a 1,8 s"). ¿Cifra titular sin gráfico o gráfico semanal con cifras de apoyo?</div>
+
+  <div class="sel-inter">
+    <span class="lbl">Intersección intervenida:</span>
+    <button class="ichip on">Carrera 56 - Calle 9</button>
+    <button class="ichip">Calle 9 - Carrera 50</button>
+    <button class="ichip">Avenida 4 - Calle 15</button>
+  </div>
+
+  <!-- ══════════════════ VARIANTE A ══════════════════ -->
+  <div id="variant-a" class="variant active">
+    <div class="head">
+      <h1>Carrera 56 - Calle 9 <span class="pill demo" style="vertical-align:6px"><span class="d"></span>DATOS SIMULADOS</span></h1>
+      <div class="sub">Mejorar temporizador del semáforo · ejecutada el 25 oct 2026 · <span class="pill seguim"><span class="d"></span>Seguimiento</span></div>
+    </div>
+
+    <div class="bandas" title="Umbrales configurables sin tocar código (COMP-03)">
+      <span class="banda crit"><span class="dot crit"></span>Crítico &lt; 1 s</span>
+      <span class="banda alto"><span class="dot alto"></span>Alto 1–3 s</span>
+      <span class="banda moder"><span class="dot moder"></span>Moderado 3–5 s</span>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="duelo">
+          <div class="lado antes">
+            <div class="etq">PET mínimo · 4 semanas antes</div>
+            <div class="pet">0,74<small>s</small></div>
+            <div class="bandita"><span class="banda crit"><span class="dot crit"></span>Crítico</span></div>
+          </div>
+          <div class="flecha">→</div>
+          <div class="lado despues">
+            <div class="etq">PET mínimo · 4 semanas después</div>
+            <div class="pet">1,8<small>s</small></div>
+            <div class="bandita"><span class="banda alto"><span class="dot alto"></span>Alto</span></div>
+          </div>
+        </div>
+
+        <div class="frase-impacto">El evento más peligroso pasó de <b>0,74 s</b> a <b>1,8 s</b> — salió de la banda crítica.</div>
+
+        <div class="duelas">
+          <div>
+            <table class="tabla-bandas">
+              <thead>
+                <tr><th>Banda de severidad</th><th>4 sem antes</th><th>4 sem después</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="dot crit"></span>Crítico &lt; 1 s</td>
+                  <td class="num">5</td>
+                  <td class="num">0 <span class="mejora">▼</span></td>
+                </tr>
+                <tr>
+                  <td><span class="dot alto"></span>Alto 1–3 s</td>
+                  <td class="num">3</td>
+                  <td class="num">2 <span class="mejora">▼</span></td>
+                </tr>
+                <tr>
+                  <td><span class="dot moder"></span>Moderado 3–5 s</td>
+                  <td class="num">1</td>
+                  <td class="num">4 <span style="color:var(--color-text-soft)">▲</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="nota-lim" style="margin-top:6px">
+            Los casi-accidentes que antes eran críticos hoy se registran en bandas de menor severidad: los eventos siguen ocurriendo, pero <b>con más margen de reacción</b>. La subida a "Moderado" refleja ese desplazamiento.
+          </div>
+        </div>
+
+        <div class="nota-lim">
+          Ventanas comparables: 27 sep – 24 oct 2026 (antes) vs. 25 oct – 21 nov 2026 (después), alrededor de la fecha real de ejecución. Umbrales de bandas configurables por administración (COMP-03). <span class="pill demo" style="vertical-align:-4px"><span class="d"></span>DATOS SIMULADOS</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="variant-caption"><b>Variante A — Cifra titular:</b> el duelo "0,74 s → 1,8 s" en Space Grotesk 44 px con banda de color por lado, la frase llana del impacto y la tabla de conteos por banda (COMP-01) debajo. Sin gráfico: cero ruido visual, coherente con "el color solo significa severidad". El desplazamiento entre bandas se cuenta con texto, no con ejes.</div>
+  </div>
+
+  <!-- ══════════════════ VARIANTE B ══════════════════ -->
+  <div id="variant-b" class="variant" style="display:none">
+    <div class="head">
+      <h1>Carrera 56 - Calle 9 <span class="pill demo" style="vertical-align:6px"><span class="d"></span>DATOS SIMULADOS</span></h1>
+      <div class="sub">Mejorar temporizador del semáforo · ejecutada el 25 oct 2026 · <span class="pill seguim"><span class="d"></span>Seguimiento</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="graf-titulo">
+          <h3>PET mínimo por semana · bandas de severidad</h3>
+          <span class="cifra">0,74 s → <b>1,8 s</b></span>
+        </div>
+
+        <div class="graf-wrap">
+          <div class="graf">
+            <div class="zona moder-z" style="bottom:102px; height:58px;"><span class="etq-zona">5 s</span></div>
+            <div class="zona alto-z" style="bottom:34px; height:68px;"><span class="etq-zona">3 s</span></div>
+            <div class="zona crit-z" style="bottom:22px; height:12px;"><span class="etq-zona">1 s</span></div>
+            <div class="divisor-ejec"><span class="etq-ejec">Ejecución · 25 oct</span></div>
+            <div class="barras">
+              <div class="col-sem"><div class="barra" style="height:11px; background:var(--color-danger)"><span class="val">0,74</span></div></div>
+              <div class="col-sem"><div class="barra" style="height:12px; background:var(--color-danger)"><span class="val">0,81</span></div></div>
+              <div class="col-sem"><div class="barra" style="height:14px; background:var(--color-danger)"><span class="val">0,95</span></div></div>
+              <div class="col-sem"><div class="barra" style="height:17px; background:var(--color-warning)"><span class="val">1,10</span></div></div>
+              <div class="col-sem"><div class="barra" style="height:22px; background:var(--color-warning)"><span class="val">1,45</span></div></div>
+              <div class="col-sem"><div class="barra" style="height:27px; background:var(--color-warning)"><span class="val">1,80</span></div></div>
+              <div class="col-sem"><div class="barra" style="height:31px; background:var(--color-warning)"><span class="val">2,10</span></div></div>
+              <div class="col-sem"><div class="barra" style="height:25px; background:var(--color-warning)"><span class="val">1,65</span></div></div>
+            </div>
+            <div class="eje-x">
+              <span>S1</span><span>S2</span><span>S3</span><span>S4</span><span>S5</span><span>S6</span><span>S7</span><span>S8</span>
+            </div>
+          </div>
+          <div class="leyenda-graf">
+            <span><span class="dot crit"></span>Crítico &lt; 1 s</span>
+            <span><span class="dot alto"></span>Alto 1–3 s</span>
+            <span><span class="dot moder"></span>Moderado 3–5 s</span>
+            <span>· cada barra = PET mínimo de la semana · el color de la barra es la banda del valor</span>
+          </div>
+        </div>
+
+        <div class="nota-lim">
+          Las 4 semanas previas (S1–S4) viven en la banda crítica; tras la ejecución (S5–S8) el PET mínimo semanal sube y se sostiene sobre 1 s. Umbrales de bandas configurables (COMP-03). <span class="pill demo" style="vertical-align:-4px"><span class="d"></span>DATOS SIMULADOS</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="variant-caption"><b>Variante B — Gráfico semanal:</b> barras del PET mínimo por semana con las bandas de severidad como zonas sombreadas de fondo y el divisor "Ejecución" marcando la frontera antes/después. La cifra titular sigue presente pero como apoyo (arriba a la derecha). Muestra la TENDENCIA semana a semana — lo que la cifra sola no cuenta — a costa de más elementos en pantalla (ejes, zonas, leyenda).</div>
+  </div>
+</div>
+
+<div id="sketch-tools">
+  <span>Vista:</span>
+  <button onclick="setViewport(375)">📱</button>
+  <button onclick="setViewport(768)">🖥 parcial</button>
+  <button onclick="setViewport(0)">Escritorio</button>
+</div>
+
+<script>
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(v => v.style.display = 'none');
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('variant-' + id).style.display = 'block';
+  btn.classList.add('active');
+}
+function setViewport(w) {
+  document.querySelectorAll('.wrap').forEach(el => el.style.maxWidth = w ? w + 'px' : '1180px');
+}
+</script>
+</body>
+</html>

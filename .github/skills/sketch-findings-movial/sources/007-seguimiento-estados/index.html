@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 007 · Seguimiento por estados (D-08, EXEC-02/03)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px; }
+  .q {
+    font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 20px;
+  }
+  .q strong { color: var(--color-text); }
+
+  /* ── Encabezado (hereda ganadores 003/005) ──────────── */
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .head h1 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; }
+  .head .sub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
+  .kpis { display: flex; gap: 10px; }
+  .kpi {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 8px 14px; box-shadow: var(--shadow-sm);
+  }
+  .kpi .n { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
+  .kpi .l { font-size: var(--text-xs); color: var(--color-text-soft); }
+  .kpi.alerta .n { color: var(--color-warning); }
+
+  /* ── Tabla densa (ganadora 001) ─────────────────────── */
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  thead th {
+    text-align: left; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--color-text-soft); font-weight: 600;
+    padding: 10px 14px; border-bottom: 1px solid var(--color-border); background: #fafbfd;
+  }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.15s ease; }
+  tbody tr:hover { background: #f6f9f8; }
+  .inter { font-weight: 600; }
+  .inter .sub { display: block; font-weight: 400; font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 2px; }
+  .pet { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; white-space: nowrap; }
+  .pet small { font-size: var(--text-xs); color: var(--color-text-soft); font-weight: 400; margin-left: 2px; }
+  .fecha { font-size: var(--text-sm); color: var(--color-text-muted); white-space: nowrap; }
+  .fecha.vencida { color: var(--color-warning); font-weight: 600; }
+  .fecha .tag-venc { display: block; font-size: var(--text-xs); font-weight: 700; }
+
+  /* ── Pills de estado (validadas en 005 / S-08) ──────── */
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-xs); font-weight: 700;
+    padding: 4px 10px; border-radius: var(--radius-full); white-space: nowrap;
+  }
+  .pill .d { width: 8px; height: 8px; border-radius: var(--radius-full); display: inline-block; }
+  .pill.dec { background: var(--color-primary-soft); color: var(--color-primary); }
+  .pill.dec .d { background: var(--color-primary); }
+  .pill.curso { background: #e8eef8; color: #1d4f9c; }
+  .pill.curso .d { background: #1d4f9c; }
+  .pill.seguim { background: var(--color-success-soft); color: var(--color-success); }
+  .pill.seguim .d { background: var(--color-success); }
+  .pill.venc { background: var(--color-warning-soft); color: var(--color-warning); }
+  .pill.venc .d { background: var(--color-warning); }
+  .pill.cerr { background: #eef1f6; color: var(--color-text-muted); }
+  .pill.cerr .d { background: var(--color-text-soft); }
+  .pill.anu { background: #f6f6f6; color: var(--color-text-soft); border: 1px solid var(--color-border); }
+  .pill.anu .d { background: transparent; border: 1.5px solid var(--color-text-soft); }
+
+  /* ══ VARIANTE A: pestañas de estado + tabla ══ */
+  .tabs-estado { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab-est {
+    font-size: var(--text-sm); padding: 7px 14px; border-radius: var(--radius-md);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+    transition: all 0.15s ease;
+  }
+  .tab-est:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .tab-est.on { background: var(--color-text); border-color: var(--color-text); color: #fff; font-weight: 600; }
+  .tab-est .cnt {
+    font-family: var(--font-mono); font-size: var(--text-xs);
+    background: #eef1f6; border-radius: var(--radius-full); padding: 1px 7px;
+  }
+  .tab-est.on .cnt { background: rgba(255,255,255,0.2); }
+  .tab-est.venc.on .cnt { background: var(--color-warning); color: #fff; }
+  .tab-est .cnt.alerta { background: var(--color-warning-soft); color: var(--color-warning); font-weight: 700; }
+
+  /* ══ VARIANTE B: columnas kanban ══ */
+  .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: start; }
+  .col-kb { background: #eef1f6; border-radius: var(--radius-lg); padding: 10px; min-height: 320px; }
+  .col-kb h3 {
+    font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--color-text-muted); display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 4px 10px;
+  }
+  .col-kb h3 .cnt { font-family: var(--font-mono); color: var(--color-text-soft); }
+  .col-kb.alerta-col h3 { color: var(--color-warning); }
+  .card-kb {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 8px;
+    box-shadow: var(--shadow-sm); cursor: pointer; transition: all 0.15s ease;
+  }
+  .card-kb:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .card-kb .inter { font-size: var(--text-sm); }
+  .card-kb .inter .sub { font-size: var(--text-xs); }
+  .card-kb .meta { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; gap: 8px; }
+  .card-kb .meta .fecha { font-size: var(--text-xs); }
+  .banda-venc {
+    margin-top: 8px; font-size: var(--text-xs); font-weight: 700; color: var(--color-warning);
+    background: var(--color-warning-soft); border-radius: var(--radius-sm); padding: 2px 8px; display: inline-block;
+  }
+
+  /* ══ VARIANTE C: tabla única agrupada ══ */
+  .grupo-estado td {
+    padding: 8px 14px; font-size: var(--text-xs); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    background: #fafbfd; border-top: 1px solid var(--color-border);
+  }
+  .grupo-estado td .cnt { font-family: var(--font-mono); font-weight: 400; color: var(--color-text-soft); margin-left: 8px; }
+  .grupo-estado.venc-grupo td { background: var(--color-warning-soft); color: var(--color-warning); }
+  .grupo-estado.venc-grupo td .cnt { color: var(--color-warning); }
+  tr.primera-fila td { border-top: none; }
+
+  /* ══ VARIANTE D: síntesis ══ */
+  tr.fila-venc { box-shadow: inset 3px 0 0 var(--color-warning); }
+  tr.fila-venc td:first-child { padding-left: 11px; }
+
+  /* ── Pie de leyenda ─────────────────────────────────── */
+  .leyenda { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 12px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+
+  /* ── Caption de variante ────────────────────────────── */
+  .variant-caption {
+    margin-top: 28px; font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md); padding: 12px 16px; line-height: 1.55;
+  }
+
+  /* ── Toolbar del sketch ─────────────────────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px;
+    background: rgba(15, 35, 64, 0.78); color: #fff;
+    padding: 8px 12px; border-radius: 8px; opacity: 0.4; transition: opacity 0.2s;
+    display: flex; gap: 8px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-size: 12px; border: none; border-radius: 6px; padding: 3px 8px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 007 · Seguimiento por estados</span>
+  <button class="variant-tab active" onclick="showVariant('a', this)">A: Pestañas de estado + tabla</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Columnas por estado</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Tabla única agrupada</button>
+  <button class="variant-tab" onclick="showVariant('d', this)">D: Síntesis A+B+C ★</button>
+</div>
+
+<div class="wrap">
+  <div class="q"><strong>Pregunta de diseño:</strong> la usuaria pidió ver "los que están en proceso, los vencidos, los cerrados, los anulados" como <strong>vistas por estado</strong> (D-08, EXEC-02/03). ¿Cómo se navega por estados y cómo se destaca lo vencido, sin abandonar la tabla densa validada (001) ni las pills del enum (005)?</div>
+
+  <!-- ══════════════════ VARIANTE A ══════════════════ -->
+  <div id="variant-a" class="variant active">
+    <div class="head">
+      <div>
+        <h1>Seguimiento de decisiones</h1>
+        <div class="sub">Casos decididos en ejecución y seguimiento · periodo actual</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi alerta"><div class="n">1</div><div class="l">Vencido</div></div>
+        <div class="kpi"><div class="n">2</div><div class="l">En curso</div></div>
+        <div class="kpi"><div class="n">1</div><div class="l">En seguimiento</div></div>
+      </div>
+    </div>
+
+    <div class="tabs-estado">
+      <button class="tab-est on">Todas <span class="cnt">8</span></button>
+      <button class="tab-est venc">● Vencida <span class="cnt alerta">1</span></button>
+      <button class="tab-est">Decidida <span class="cnt">2</span></button>
+      <button class="tab-est">En curso <span class="cnt">2</span></button>
+      <button class="tab-est">Seguimiento <span class="cnt">1</span></button>
+      <button class="tab-est">Cerrada <span class="cnt">1</span></button>
+      <button class="tab-est">Anulada <span class="cnt">1</span></button>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th title="Intersección SAST donde se detectó el casi-accidente">Intersección</th>
+            <th title="PET del evento que originó la decisión (segundos con coma decimal)">PET</th>
+            <th title="Responsable de ejecución registrado en la decisión vigente">Responsable</th>
+            <th title="Fecha objetivo de ejecución registrada al decidir">Fecha objetivo</th>
+            <th title="Próxima fecha de revisión del caso (EXEC-03)">Próxima revisión</th>
+            <th title="Estado actual del caso">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="inter">Calle 5 - Carrera 70<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">0,74<small>s</small></td>
+            <td>Sgto. L. Caicedo</td>
+            <td class="fecha vencida">18 nov 2026<span class="tag-venc">▲ 4 días vencido</span></td>
+            <td class="fecha">—</td>
+            <td><span class="pill venc"><span class="d"></span>Vencida</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Carrera 56 - Calle 9<span class="sub">Mejorar temporizador del semáforo · v1</span></td>
+            <td class="pet">0,95<small>s</small></td>
+            <td>Of. J. Ramírez</td>
+            <td class="fecha">5 dic 2026</td>
+            <td class="fecha">12 dic 2026</td>
+            <td><span class="pill curso"><span class="d"></span>En curso</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Avenida 4 - Calle 15<span class="sub">Semáforo peatonal en el cruce · v2</span></td>
+            <td class="pet">1,20<small>s</small></td>
+            <td>Ing. P. Mendoza</td>
+            <td class="fecha">20 dic 2026</td>
+            <td class="fecha">27 dic 2026</td>
+            <td><span class="pill curso"><span class="d"></span>En curso</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Calle 9 - Carrera 50<span class="sub">Mejorar fuente de energía del semáforo · v1</span></td>
+            <td class="pet">0,60<small>s</small></td>
+            <td>Ing. P. Mendoza</td>
+            <td class="fecha">10 nov 2026</td>
+            <td class="fecha">15 dic 2026</td>
+            <td><span class="pill seguim"><span class="d"></span>Seguimiento</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Avenida 6N - Calle 10<span class="sub">Reductor de velocidad antes del cruce · v1</span></td>
+            <td class="pet">1,80<small>s</small></td>
+            <td>Sgto. L. Caicedo</td>
+            <td class="fecha">15 ene 2027</td>
+            <td class="fecha">—</td>
+            <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Calle 25 - Carrera 14<span class="sub">Iluminación LED en el cruce · v1</span></td>
+            <td class="pet">0,85<small>s</small></td>
+            <td>Of. M. Torres</td>
+            <td class="fecha">30 nov 2026</td>
+            <td class="fecha">—</td>
+            <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Calle 13 - Carrera 44<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">1,40<small>s</small></td>
+            <td>Of. J. Ramírez</td>
+            <td class="fecha">20 oct 2026</td>
+            <td class="fecha">—</td>
+            <td><span class="pill cerr"><span class="d"></span>Cerrada</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Avenida 2N - Calle 8<span class="sub">Mejorar temporizador del semáforo · v1</span></td>
+            <td class="pet">0,90<small>s</small></td>
+            <td>Of. M. Torres</td>
+            <td class="fecha">—</td>
+            <td class="fecha">—</td>
+            <td><span class="pill anu"><span class="d"></span>Anulada</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="leyenda">
+      <span class="pill venc"><span class="d"></span>Vencida</span> = fecha objetivo pasada sin registrar ejecución · al hacer clic en un caso se abre su pantalla del evento.
+    </div>
+
+    <div class="variant-caption"><b>Variante A — Pestañas de estado + tabla:</b> las vistas por estado son <b>pestañas con contador</b> sobre la MISMA tabla densa ganadora (001). "Vencida" va segunda, con contador naranja y sin importar el orden del enum — es la vista operativa que manda. Al entrar, la vista "Todas" ordena con el vencido primero. Cada pestaña filtra; la tabla nunca cambia de forma.</div>
+  </div>
+
+  <!-- ══════════════════ VARIANTE B ══════════════════ -->
+  <div id="variant-b" class="variant" style="display:none">
+    <div class="head">
+      <div>
+        <h1>Seguimiento de decisiones</h1>
+        <div class="sub">Casos decididos en ejecución y seguimiento · periodo actual</div>
+      </div>
+    </div>
+
+    <div class="kanban">
+      <div class="col-kb">
+        <h3>Decidida <span class="cnt">2</span></h3>
+        <div class="card-kb">
+          <div class="inter">Avenida 6N - Calle 10<span class="sub">Reductor de velocidad · v1</span></div>
+          <div class="meta"><span class="pet" style="font-size:var(--text-base)">1,80<small>s</small></span><span class="fecha">15 ene 2027</span></div>
+        </div>
+        <div class="card-kb">
+          <div class="inter">Calle 25 - Carrera 14<span class="sub">Iluminación LED · v1</span></div>
+          <div class="meta"><span class="pet" style="font-size:var(--text-base)">0,85<small>s</small></span><span class="fecha">30 nov 2026</span></div>
+        </div>
+      </div>
+      <div class="col-kb">
+        <h3>En curso <span class="cnt">2</span></h3>
+        <div class="card-kb">
+          <div class="inter">Carrera 56 - Calle 9<span class="sub">Temporizador del semáforo · v1</span></div>
+          <div class="meta"><span class="pet" style="font-size:var(--text-base)">0,95<small>s</small></span><span class="fecha">5 dic 2026</span></div>
+        </div>
+        <div class="card-kb">
+          <div class="inter">Avenida 4 - Calle 15<span class="sub">Semáforo peatonal · v2</span></div>
+          <div class="meta"><span class="pet" style="font-size:var(--text-base)">1,20<small>s</small></span><span class="fecha">20 dic 2026</span></div>
+        </div>
+      </div>
+      <div class="col-kb">
+        <h3>Seguimiento <span class="cnt">1</span></h3>
+        <div class="card-kb">
+          <div class="inter">Calle 9 - Carrera 50<span class="sub">Fuente de energía del semáforo · v1</span></div>
+          <div class="meta"><span class="pet" style="font-size:var(--text-base)">0,60<small>s</small></span><span class="fecha">rev. 15 dic</span></div>
+        </div>
+      </div>
+      <div class="col-kb">
+        <h3>Cerrada <span class="cnt">1</span></h3>
+        <div class="card-kb">
+          <div class="inter">Calle 13 - Carrera 44<span class="sub">Señalización v. y h. · v1</span></div>
+          <div class="meta"><span class="pet" style="font-size:var(--text-base)">1,40<small>s</small></span><span class="fecha">20 oct 2026</span></div>
+        </div>
+      </div>
+      <div class="col-kb alerta-col">
+        <h3>Vencida <span class="cnt">1</span></h3>
+        <div class="card-kb" style="border-left:3px solid var(--color-warning)">
+          <div class="inter">Calle 5 - Carrera 70<span class="sub">Señalización v. y h. · v1</span></div>
+          <div class="meta"><span class="pet" style="font-size:var(--text-base)">0,74<small>s</small></span><span class="fecha vencida">18 nov 2026</span></div>
+          <span class="banda-venc">▲ 4 días vencido</span>
+        </div>
+        <div class="card-kb" style="border:1px dashed var(--color-border); background:transparent; box-shadow:none; color:var(--color-text-soft); font-size:var(--text-xs);">
+          Anulada (1) queda fuera de las columnas operativas — se consulta con el filtro.
+        </div>
+      </div>
+    </div>
+
+    <div class="variant-caption"><b>Variante B — Columnas por estado (kanban):</b> cada estado es una columna con tarjetas; avanzar el caso se sentiría como <b>mover la tarjeta</b> (Fase 4: registrar ejecución). Lo vencido se marca con banda naranja dentro de su columna, no como columna propia. Riesgo: las columnas comprimen la información (sin responsable ni revisión a la vista) y "Anulada" no tiene lugar natural; el patrón kanban es ajeno a la tabla densa que la usuaria ya validó.</div>
+  </div>
+
+  <!-- ══════════════════ VARIANTE C ══════════════════ -->
+  <div id="variant-c" class="variant" style="display:none">
+    <div class="head">
+      <div>
+        <h1>Seguimiento de decisiones</h1>
+        <div class="sub">Casos decididos en ejecución y seguimiento · periodo actual</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Intersección</th>
+            <th>PET</th>
+            <th>Responsable</th>
+            <th>Fecha objetivo</th>
+            <th>Próxima revisión</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="grupo-estado venc-grupo"><td colspan="6">● Vencida <span class="cnt">1 caso</span></td></tr>
+          <tr>
+            <td class="inter">Calle 5 - Carrera 70<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">0,74<small>s</small></td>
+            <td>Sgto. L. Caicedo</td>
+            <td class="fecha vencida">18 nov 2026</td>
+            <td class="fecha">—</td>
+            <td><span class="pill venc"><span class="d"></span>Vencida</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Decidida <span class="cnt">2 casos</span></td></tr>
+          <tr>
+            <td class="inter">Avenida 6N - Calle 10<span class="sub">Reductor de velocidad · v1</span></td>
+            <td class="pet">1,80<small>s</small></td>
+            <td>Sgto. L. Caicedo</td>
+            <td class="fecha">15 ene 2027</td>
+            <td class="fecha">—</td>
+            <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Calle 25 - Carrera 14<span class="sub">Iluminación LED · v1</span></td>
+            <td class="pet">0,85<small>s</small></td>
+            <td>Of. M. Torres</td>
+            <td class="fecha">30 nov 2026</td>
+            <td class="fecha">—</td>
+            <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">En curso <span class="cnt">2 casos</span></td></tr>
+          <tr>
+            <td class="inter">Carrera 56 - Calle 9<span class="sub">Temporizador del semáforo · v1</span></td>
+            <td class="pet">0,95<small>s</small></td>
+            <td>Of. J. Ramírez</td>
+            <td class="fecha">5 dic 2026</td>
+            <td class="fecha">12 dic 2026</td>
+            <td><span class="pill curso"><span class="d"></span>En curso</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Avenida 4 - Calle 15<span class="sub">Semáforo peatonal · v2</span></td>
+            <td class="pet">1,20<small>s</small></td>
+            <td>Ing. P. Mendoza</td>
+            <td class="fecha">20 dic 2026</td>
+            <td class="fecha">27 dic 2026</td>
+            <td><span class="pill curso"><span class="d"></span>En curso</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Seguimiento <span class="cnt">1 caso</span></td></tr>
+          <tr>
+            <td class="inter">Calle 9 - Carrera 50<span class="sub">Fuente de energía del semáforo · v1</span></td>
+            <td class="pet">0,60<small>s</small></td>
+            <td>Ing. P. Mendoza</td>
+            <td class="fecha">10 nov 2026</td>
+            <td class="fecha">15 dic 2026</td>
+            <td><span class="pill seguim"><span class="d"></span>Seguimiento</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Cerrada <span class="cnt">1 caso</span></td></tr>
+          <tr>
+            <td class="inter">Calle 13 - Carrera 44<span class="sub">Señalización v. y h. · v1</span></td>
+            <td class="pet">1,40<small>s</small></td>
+            <td>Of. J. Ramírez</td>
+            <td class="fecha">20 oct 2026</td>
+            <td class="fecha">—</td>
+            <td><span class="pill cerr"><span class="d"></span>Cerrada</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Anulada <span class="cnt">1 caso</span></td></tr>
+          <tr>
+            <td class="inter">Avenida 2N - Calle 8<span class="sub">Temporizador del semáforo · v1</span></td>
+            <td class="pet">0,90<small>s</small></td>
+            <td>Of. M. Torres</td>
+            <td class="fecha">—</td>
+            <td class="fecha">—</td>
+            <td><span class="pill anu"><span class="d"></span>Anulada</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="variant-caption"><b>Variante C — Tabla única agrupada:</b> sin pestañas ni columnas — una sola tabla con <b>filas de encabezado por estado</b> (vencido primero, con fondo naranja suave). Todo se ve de un vistazo y no hay nada oculto tras pestañas; a cambio, con muchos casos la página crece y el "vencido" deja de estar arriba al hacer scroll.</div>
+  </div>
+
+  <!-- ══════════════════ VARIANTE D (SÍNTESIS) ══════════════════ -->
+  <div id="variant-d" class="variant" style="display:none">
+    <div class="head">
+      <div>
+        <h1>Seguimiento de decisiones</h1>
+        <div class="sub">Casos decididos en ejecución y seguimiento · periodo actual</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi alerta"><div class="n">1</div><div class="l">Vencido</div></div>
+        <div class="kpi"><div class="n">2</div><div class="l">En curso</div></div>
+        <div class="kpi"><div class="n">1</div><div class="l">En seguimiento</div></div>
+      </div>
+    </div>
+
+    <div class="tabs-estado">
+      <button class="tab-est on">Todas <span class="cnt">8</span></button>
+      <button class="tab-est venc">● Vencida <span class="cnt alerta">1</span></button>
+      <button class="tab-est">Decidida <span class="cnt">2</span></button>
+      <button class="tab-est">En curso <span class="cnt">2</span></button>
+      <button class="tab-est">Seguimiento <span class="cnt">1</span></button>
+      <button class="tab-est">Cerrada <span class="cnt">1</span></button>
+      <button class="tab-est">Anulada <span class="cnt">1</span></button>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th title="Intersección SAST donde se detectó el casi-accidente">Intersección</th>
+            <th title="PET del evento que originó la decisión (segundos con coma decimal)">PET</th>
+            <th title="Responsable de ejecución registrado en la decisión vigente">Responsable</th>
+            <th title="Fecha objetivo de ejecución registrada al decidir">Fecha objetivo</th>
+            <th title="Próxima fecha de revisión del caso (EXEC-03)">Próxima revisión</th>
+            <th title="Estado actual del caso">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="grupo-estado venc-grupo"><td colspan="6">● Vencida — exige atención hoy <span class="cnt">1 caso</span></td></tr>
+          <tr class="fila-venc">
+            <td class="inter">Calle 5 - Carrera 70<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">0,74<small>s</small></td>
+            <td>Sgto. L. Caicedo</td>
+            <td class="fecha vencida">18 nov 2026<span class="tag-venc">▲ 4 días vencido</span></td>
+            <td class="fecha">—</td>
+            <td><span class="pill venc"><span class="d"></span>Vencida</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">En curso <span class="cnt">2 casos</span></td></tr>
+          <tr>
+            <td class="inter">Carrera 56 - Calle 9<span class="sub">Mejorar temporizador del semáforo · v1</span></td>
+            <td class="pet">0,95<small>s</small></td>
+            <td>Of. J. Ramírez</td>
+            <td class="fecha">5 dic 2026</td>
+            <td class="fecha">12 dic 2026</td>
+            <td><span class="pill curso"><span class="d"></span>En curso</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Avenida 4 - Calle 15<span class="sub">Semáforo peatonal en el cruce · v2</span></td>
+            <td class="pet">1,20<small>s</small></td>
+            <td>Ing. P. Mendoza</td>
+            <td class="fecha">20 dic 2026</td>
+            <td class="fecha">27 dic 2026</td>
+            <td><span class="pill curso"><span class="d"></span>En curso</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Seguimiento <span class="cnt">1 caso</span></td></tr>
+          <tr>
+            <td class="inter">Calle 9 - Carrera 50<span class="sub">Mejorar fuente de energía del semáforo · v1</span></td>
+            <td class="pet">0,60<small>s</small></td>
+            <td>Ing. P. Mendoza</td>
+            <td class="fecha">10 nov 2026</td>
+            <td class="fecha">15 dic 2026</td>
+            <td><span class="pill seguim"><span class="d"></span>Seguimiento</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Decidida <span class="cnt">2 casos</span></td></tr>
+          <tr>
+            <td class="inter">Avenida 6N - Calle 10<span class="sub">Reductor de velocidad antes del cruce · v1</span></td>
+            <td class="pet">1,80<small>s</small></td>
+            <td>Sgto. L. Caicedo</td>
+            <td class="fecha">15 ene 2027</td>
+            <td class="fecha">—</td>
+            <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+          </tr>
+          <tr>
+            <td class="inter">Calle 25 - Carrera 14<span class="sub">Iluminación LED en el cruce · v1</span></td>
+            <td class="pet">0,85<small>s</small></td>
+            <td>Of. M. Torres</td>
+            <td class="fecha">30 nov 2026</td>
+            <td class="fecha">—</td>
+            <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Cerrada <span class="cnt">1 caso</span></td></tr>
+          <tr>
+            <td class="inter">Calle 13 - Carrera 44<span class="sub">Señalización vertical y horizontal · v1</span></td>
+            <td class="pet">1,40<small>s</small></td>
+            <td>Of. J. Ramírez</td>
+            <td class="fecha">20 oct 2026</td>
+            <td class="fecha">—</td>
+            <td><span class="pill cerr"><span class="d"></span>Cerrada</span></td>
+          </tr>
+          <tr class="grupo-estado"><td colspan="6">Anulada <span class="cnt">1 caso</span></td></tr>
+          <tr>
+            <td class="inter">Avenida 2N - Calle 8<span class="sub">Mejorar temporizador del semáforo · v1</span></td>
+            <td class="pet">0,90<small>s</small></td>
+            <td>Of. M. Torres</td>
+            <td class="fecha">—</td>
+            <td class="fecha">—</td>
+            <td><span class="pill anu"><span class="d"></span>Anulada</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="leyenda">
+      <span class="pill venc"><span class="d"></span>Vencida</span> = fecha objetivo pasada sin registrar ejecución · las pestañas filtran la misma tabla; en "Todas" los grupos ordenan por urgencia (vencido primero).
+    </div>
+
+    <div class="variant-caption"><b>Variante D — Síntesis A+B+C:</b> las <b>pestañas con contador de A</b> navegan por estado sobre la tabla densa; la vista "Todas" hereda los <b>grupos por estado de C</b> ordenados por urgencia (vencido primero con fondo naranja suave, así el vencido nunca se pierde al hacer scroll); y la fila vencida lleva además la <b>banda lateral naranja de B</b> con su tag "▲ N días vencido". Lo operativo manda sin abandonar la forma de tabla validada.</div>
+  </div>
+</div>
+
+<div id="sketch-tools">
+  <span>Vista:</span>
+  <button onclick="setViewport(375)">📱</button>
+  <button onclick="setViewport(768)">🖥 parcial</button>
+  <button onclick="setViewport(0)">Escritorio</button>
+</div>
+
+<script>
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(v => v.style.display = 'none');
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('variant-' + id).style.display = 'block';
+  btn.classList.add('active');
+}
+function setViewport(w) {
+  document.querySelectorAll('.wrap').forEach(el => el.style.maxWidth = w ? w + 'px' : '1180px');
+}
+</script>
+</body>
+</html>

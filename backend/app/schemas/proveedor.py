@@ -43,4 +43,7 @@ class EventoDTO(BaseModel):
     actor_secundario: str | None = None
     es_simulado: bool = True
     video_url: str | None = None
+    # D-11: causa probable sugerida, viaja por NOMBRE — el proveedor no conoce
+    # IDs de BD; la ingesta la resuelve con get-or-create.
+    causa_probable: str | None = None
     fuente: str

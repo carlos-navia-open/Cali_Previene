@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 008 · Registro de ejecución con evidencia (EXEC-01/02)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px; }
+  .q {
+    font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 20px;
+  }
+  .q strong { color: var(--color-text); }
+
+  /* ── Piezas comunes del caso ────────────────────────── */
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-xs); font-weight: 700;
+    padding: 4px 10px; border-radius: var(--radius-full); white-space: nowrap;
+  }
+  .pill .d { width: 8px; height: 8px; border-radius: var(--radius-full); display: inline-block; }
+  .pill.dec { background: var(--color-primary-soft); color: var(--color-primary); }
+  .pill.dec .d { background: var(--color-primary); }
+  .pill.seguim { background: var(--color-success-soft); color: var(--color-success); }
+  .pill.seguim .d { background: var(--color-success); }
+
+  .caso-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .caso-head h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; }
+  .caso-head .sub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
+  .caso-meta { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden; }
+  .card .card-body { padding: 18px 22px; }
+
+  /* ── Formulario de ejecución (EXEC-01) ──────────────── */
+  .paso-titulo { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .paso-titulo h2 { font-size: 15px; font-weight: 700; }
+  .num-paso {
+    width: 22px; height: 22px; border-radius: var(--radius-full); flex: none;
+    background: var(--color-primary); color: #fff; font-size: var(--text-xs); font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .hint { font-size: var(--text-xs); color: var(--color-text-soft); margin-bottom: 14px; }
+
+  .dropzone {
+    border: 1.5px dashed #b6c0d2; border-radius: var(--radius-md);
+    background: #fafbfd; padding: 18px 16px; text-align: center;
+    font-size: var(--text-sm); color: var(--color-text-muted); cursor: pointer;
+    transition: all 0.15s ease; margin-bottom: 10px;
+  }
+  .dropzone:hover { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-soft); }
+  .dropzone b { color: var(--color-text); }
+  .dropzone:hover b { color: var(--color-primary); }
+  .archivos { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; min-height: 30px; }
+  .archivo {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-xs); font-weight: 600;
+    background: #eef1f6; border: 1px solid var(--color-border);
+    border-radius: var(--radius-full); padding: 4px 10px;
+  }
+  .archivo .thumb {
+    width: 22px; height: 22px; border-radius: 4px; flex: none;
+    background: linear-gradient(135deg, #c5ded7, #8fb8ae);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #fff;
+  }
+  .archivo.pdf .thumb { background: linear-gradient(135deg, #c7402f, #9a3527); }
+  .archivo .quitar {
+    cursor: pointer; color: var(--color-text-soft); font-size: 12px;
+    border: none; background: none; padding: 0 0 0 2px;
+  }
+  .archivo .quitar:hover { color: var(--color-danger); }
+
+  .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-bottom: 16px; }
+  .campo label { display: block; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); margin-bottom: 4px; }
+  .campo input, .campo textarea {
+    width: 100%; font-family: var(--font-sans); font-size: var(--text-sm);
+    color: var(--color-text); background: var(--color-surface);
+    border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+    padding: 8px 10px; outline: none;
+  }
+  .campo input:focus-visible, .campo textarea:focus-visible { border-color: var(--color-focus); box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.18); }
+  .campo .ayuda { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 3px; }
+  .campo.ancho { grid-column: 1 / -1; }
+
+  .pie-form { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn-primario {
+    background: var(--color-primary); color: #fff; border: none;
+    font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600;
+    padding: 10px 20px; border-radius: var(--radius-sm); cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn-primario:hover { background: var(--color-primary-hover); }
+  .nota-paso { font-size: var(--text-xs); color: var(--color-text-soft); display: inline-flex; align-items: center; gap: 6px; }
+
+  .exito {
+    text-align: center; padding: 26px 20px;
+  }
+  .exito .ico {
+    width: 44px; height: 44px; border-radius: var(--radius-full);
+    background: var(--color-success-soft); color: var(--color-success);
+    font-size: 20px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 10px;
+  }
+  .exito h3 { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; margin-bottom: 6px; }
+  .exito p { font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: 12px; }
+
+  /* ══ VARIANTE A: paso 4 en la pantalla del evento ══ */
+  .resumen-pasos { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .paso-hecho {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--text-xs); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-full); padding: 4px 12px;
+  }
+  .paso-hecho .chk { color: var(--color-success); font-weight: 700; }
+
+  /* ══ VARIANTE B: pantalla enfocada ══ */
+  .foco-wrap { max-width: 620px; margin: 0 auto; }
+  .foco-head { padding: 16px 22px; border-bottom: 1px solid var(--color-border); background: #fafbfd; }
+  .foco-head h2 { font-size: 15px; font-weight: 700; }
+  .foco-head .sub { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 2px; }
+
+  /* ══ VARIANTE C: panel lateral en seguimiento ══ */
+  .layout-c { display: grid; grid-template-columns: 1fr 400px; gap: 18px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  thead th {
+    text-align: left; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--color-text-soft); font-weight: 600;
+    padding: 10px 14px; border-bottom: 1px solid var(--color-border); background: #fafbfd;
+  }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  .inter { font-weight: 600; }
+  .inter .sub { display: block; font-weight: 400; font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 2px; }
+  .btn-mini {
+    font-size: var(--text-xs); font-weight: 600; cursor: pointer;
+    border: 1px solid var(--color-primary); background: var(--color-primary-soft);
+    color: var(--color-primary); border-radius: var(--radius-full); padding: 4px 12px;
+    white-space: nowrap; transition: all 0.15s ease;
+  }
+  .btn-mini:hover { background: var(--color-primary); color: #fff; }
+  .panel-lateral { position: sticky; top: 64px; }
+  .panel-lateral .card { box-shadow: var(--shadow-lg); }
+
+  /* ── Caption de variante ────────────────────────────── */
+  .variant-caption {
+    margin-top: 28px; font-size: var(--text-sm); color: var(--color-text-muted);
+    background: var(--color-surface); border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md); padding: 12px 16px; line-height: 1.55;
+  }
+
+  /* ── Toolbar del sketch ─────────────────────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px;
+    background: rgba(15, 35, 64, 0.78); color: #fff;
+    padding: 8px 12px; border-radius: 8px; opacity: 0.4; transition: opacity 0.2s;
+    display: flex; gap: 8px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-size: 12px; border: none; border-radius: 6px; padding: 3px 8px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 008 · Registro de ejecución</span>
+  <button class="variant-tab active" onclick="showVariant('a', this)">A: Paso 4 en la pantalla del evento</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Pantalla enfocada ★</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Panel lateral en seguimiento</button>
+</div>
+
+<div class="wrap">
+  <div class="q"><strong>Pregunta de diseño:</strong> EXEC-01 — el ejecutor marca la decisión como ejecutada adjuntando <strong>fotos, documento oficial y/o nota</strong> con la <strong>fecha real</strong>; EXEC-02 — al registrar, el caso pasa a <strong>Seguimiento</strong>. ¿Dónde vive el formulario y cómo se siente adjuntar la evidencia? <em>Prueba: haz clic en la zona de arrastre para adjuntar, quita archivos con ✕ y pulsa "Registrar ejecución" para ver la transición de estado.</em></div>
+
+  <!-- ══════════════════ VARIANTE A ══════════════════ -->
+  <div id="variant-a" class="variant active">
+    <div class="caso-head">
+      <div>
+        <h1>Carrera 56 - Calle 9</h1>
+        <div class="caso-meta">
+          <span>22 nov 2026 · 07:00–08:00 · Motociclista ↔ Automóvil</span>
+          <span class="pill dec"><span class="d"></span>Decidida — pendiente de ejecución</span>
+        </div>
+        <div class="sub">Mejorar temporizador del semáforo · decisión v1 · Of. J. Ramírez · fecha objetivo 5 dic 2026</div>
+      </div>
+    </div>
+
+    <div class="resumen-pasos">
+      <span class="paso-hecho"><span class="chk">✓</span> 1 · Video y explicación</span>
+      <span class="paso-hecho"><span class="chk">✓</span> 2 · Causa y recomendación</span>
+      <span class="paso-hecho"><span class="chk">✓</span> 3 · Decisión registrada (v1)</span>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="paso-titulo"><span class="num-paso">4</span><h2>Registrar ejecución de la intervención</h2></div>
+        <div class="hint">Adjunta la evidencia de lo ejecutado y la fecha real. El caso pasará a <b>● Seguimiento</b> al registrar.</div>
+
+        <div class="ejec-form">
+          <div class="dropzone" onclick="adjuntar(this)">
+            <b>Arrastra aquí las fotos o el documento oficial</b><br>o haz clic para buscarlos en tu equipo
+          </div>
+          <div class="archivos"></div>
+
+          <div class="campos">
+            <div class="campo ancho">
+              <label for="nota-a">Nota de ejecución (opcional)</label>
+              <textarea id="nota-a" rows="2" placeholder="Describe brevemente lo ejecutado en la intersección…"></textarea>
+            </div>
+            <div class="campo">
+              <label for="fecha-a">Fecha real de ejecución</label>
+              <input type="date" id="fecha-a">
+              <div class="ayuda">El día en que se ejecutó la intervención.</div>
+            </div>
+            <div class="campo">
+              <label for="rev-a">Próxima revisión (opcional)</label>
+              <input type="date" id="rev-a">
+              <div class="ayuda">Para dar seguimiento al caso (EXEC-03).</div>
+            </div>
+          </div>
+
+          <div class="pie-form">
+            <span class="nota-paso"><span class="pill seguim"><span class="d"></span>Seguimiento</span> estado que tomará el caso al registrar</span>
+            <button class="btn-primario" onclick="registrar(this)">Registrar ejecución</button>
+          </div>
+        </div>
+
+        <div class="exito" style="display:none">
+          <div class="ico">✓</div>
+          <h3>Ejecución registrada</h3>
+          <p>El caso pasó a <span class="pill seguim"><span class="d"></span>Seguimiento</span> y quedó con la evidencia adjunta.<br>La ventana "después" del comparativo arranca desde hoy.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="variant-caption"><b>Variante A — Paso 4 en la pantalla del evento:</b> el formulario vive en la <b>misma pantalla donde se decidió</b> (sketch 004), como paso 4 del recorrido — continuidad total: quien decide y quien ejecuta ven el mismo contexto (video, causa, decisión v1). Los pasos hechos quedan como resumen compacto arriba. Riesgo: la página del evento crece con el tiempo; el ejecutor debe llegar hasta abajo para encontrar su formulario.</div>
+  </div>
+
+  <!-- ══════════════════ VARIANTE B ══════════════════ -->
+  <div id="variant-b" class="variant" style="display:none">
+    <div class="foco-wrap">
+      <div class="card">
+        <div class="foco-head">
+          <h2>Registrar ejecución</h2>
+          <div class="sub">Carrera 56 - Calle 9 · Mejorar temporizador del semáforo · v1</div>
+          <div class="caso-meta" style="margin-top:8px">
+            <span class="pill dec"><span class="d"></span>Decidida</span>
+            <span>Objetivo: 5 dic 2026 · Of. J. Ramírez</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="hint">La nota de ejecución y <b>al menos 1 foto</b> son obligatorias para registrar (ajuste de la usuaria).</div>
+          <div class="ejec-form">
+            <div class="dropzone" onclick="adjuntar(this)">
+              <b>Arrastra aquí las fotos de la intervención (mínimo 1)</b><br>y el documento oficial si aplica · o haz clic para buscarlos en tu equipo
+            </div>
+            <div class="archivos"></div>
+
+            <div class="campos">
+              <div class="campo ancho">
+                <label for="nota-b">Nota de ejecución <span style="color:var(--color-danger)">*</span></label>
+                <textarea id="nota-b" rows="2" placeholder="Describe brevemente lo ejecutado en la intersección…"></textarea>
+              </div>
+              <div class="campo">
+                <label for="fecha-b">Fecha real de ejecución <span style="color:var(--color-danger)">*</span></label>
+                <input type="date" id="fecha-b">
+              </div>
+              <div class="campo">
+                <label for="rev-b">Próxima revisión (opcional)</label>
+                <input type="date" id="rev-b">
+              </div>
+            </div>
+
+            <div class="pie-form">
+              <span class="nota-paso"><span class="pill seguim"><span class="d"></span>Seguimiento</span> al registrar</span>
+              <button class="btn-primario" onclick="registrar(this)">Registrar ejecución</button>
+            </div>
+          </div>
+
+          <div class="exito" style="display:none">
+            <div class="ico">✓</div>
+            <h3>Ejecución registrada</h3>
+            <p>El caso pasó a <span class="pill seguim"><span class="d"></span>Seguimiento</span>.<br>La ventana "después" del comparativo arranca desde hoy.</p>
+            <button class="btn-mini" onclick="showVariant('a', document.querySelectorAll('.variant-tab')[0])">Volver al caso</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="variant-caption"><b>Variante B — Pantalla enfocada · GANADORA ★:</b> una tarjeta única y compacta (sin el resto del evento) a la que se llega desde el seguimiento con el botón "Registrar ejecución" de la fila. Máxima concentración en la tarea — ideal para quien está en campo con la evidencia en la mano. <b>Ajustes de la usuaria:</b> la nota de ejecución es <b>obligatoria</b> (no opcional) y debe cargarse <b>mínimo 1 foto</b> — el formulario no se envía sin ellas; el documento oficial queda como adjunto complementario.</div>
+  </div>
+
+  <!-- ══════════════════ VARIANTE C ══════════════════ -->
+  <div id="variant-c" class="variant" style="display:none">
+    <div class="layout-c">
+      <div>
+        <div class="caso-head" style="margin-bottom:12px">
+          <div>
+            <h1 style="font-size:var(--text-lg)">Seguimiento de decisiones</h1>
+            <div class="sub">Pestaña "En curso" · 2 casos</div>
+          </div>
+        </div>
+        <div class="card">
+          <table>
+            <thead>
+              <tr><th>Intersección</th><th>Fecha objetivo</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr style="background:#f6f9f8">
+                <td class="inter">Carrera 56 - Calle 9<span class="sub">Temporizador del semáforo · v1</span></td>
+                <td>5 dic 2026</td>
+                <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+                <td><button class="btn-mini">Registrar ejecución</button></td>
+              </tr>
+              <tr>
+                <td class="inter">Avenida 4 - Calle 15<span class="sub">Semáforo peatonal · v2</span></td>
+                <td>20 dic 2026</td>
+                <td><span class="pill dec"><span class="d"></span>Decidida</span></td>
+                <td><button class="btn-mini">Registrar ejecución</button></td>
+              </tr>
+              <tr>
+                <td class="inter">Calle 9 - Carrera 50<span class="sub">Fuente de energía del semáforo · v1</span></td>
+                <td>10 nov 2026</td>
+                <td><span class="pill seguim"><span class="d"></span>Seguimiento</span></td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="hint" style="margin-top:10px">El botón abre el panel de la derecha sobre la misma pantalla — la tabla nunca se pierde de vista.</div>
+      </div>
+
+      <div class="panel-lateral">
+        <div class="card">
+          <div class="foco-head">
+            <h2>Registrar ejecución</h2>
+            <div class="sub">Carrera 56 - Calle 9 · Temporizador del semáforo · v1</div>
+          </div>
+          <div class="card-body">
+            <div class="ejec-form">
+              <div class="dropzone" onclick="adjuntar(this)">
+                <b>Arrastra las fotos o el documento</b><br>o haz clic para buscarlos
+              </div>
+              <div class="archivos"></div>
+
+              <div class="campos" style="grid-template-columns:1fr">
+                <div class="campo">
+                  <label for="nota-c">Nota de ejecución (opcional)</label>
+                  <textarea id="nota-c" rows="2" placeholder="Describe brevemente lo ejecutado…"></textarea>
+                </div>
+                <div class="campo">
+                  <label for="fecha-c">Fecha real de ejecución</label>
+                  <input type="date" id="fecha-c">
+                </div>
+                <div class="campo">
+                  <label for="rev-c">Próxima revisión (opcional)</label>
+                  <input type="date" id="rev-c">
+                </div>
+              </div>
+
+              <div class="pie-form">
+                <span class="nota-paso"><span class="pill seguim"><span class="d"></span>Seguimiento</span> al registrar</span>
+                <button class="btn-primario" onclick="registrar(this)">Registrar</button>
+              </div>
+            </div>
+
+            <div class="exito" style="display:none">
+              <div class="ico">✓</div>
+              <h3>Ejecución registrada</h3>
+              <p>El caso pasó a <span class="pill seguim"><span class="d"></span>Seguimiento</span>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="variant-caption"><b>Variante C — Panel lateral en seguimiento:</b> el formulario se abre <b>junto a la tabla</b> (panel anclado a la derecha) — el ejecutor registra caso por caso sin perder la lista; cerrar y abrir el siguiente es inmediato. Riesgo: el panel estrecho incomoda la revisión de fotos grandes y en móvil colapsa mal (la usuaria ya validó "tarjetas no" para tablas — este panel es otra forma del mismo problema).</div>
+  </div>
+</div>
+
+<div id="sketch-tools">
+  <span>Vista:</span>
+  <button onclick="setViewport(375)">📱</button>
+  <button onclick="setViewport(768)">🖥 parcial</button>
+  <button onclick="setViewport(0)">Escritorio</button>
+</div>
+
+<script>
+const DEMO_ARCHIVOS = [
+  { nombre: 'foto-semaforo-1.jpg', tipo: 'img' },
+  { nombre: 'foto-cruce-2.jpg', tipo: 'img' },
+  { nombre: 'OF-2026-1148.pdf', tipo: 'pdf' },
+  { nombre: 'foto-obra-3.jpg', tipo: 'img' }
+];
+let idxDemo = 0;
+
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(v => v.style.display = 'none');
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('variant-' + id).style.display = 'block';
+  btn.classList.add('active');
+}
+function setViewport(w) {
+  document.querySelectorAll('.wrap').forEach(el => el.style.maxWidth = w ? w + 'px' : '1180px');
+}
+function adjuntar(dropzone) {
+  const cont = dropzone.parentElement.querySelector('.archivos');
+  const a = DEMO_ARCHIVOS[idxDemo % DEMO_ARCHIVOS.length];
+  idxDemo++;
+  const chip = document.createElement('span');
+  chip.className = 'archivo' + (a.tipo === 'pdf' ? ' pdf' : '');
+  chip.innerHTML = '<span class="thumb">' + (a.tipo === 'pdf' ? 'PDF' : '🖼') + '</span>' + a.nombre +
+    '<button class="quitar" title="Quitar archivo" onclick="this.parentElement.remove()">✕</button>';
+  cont.appendChild(chip);
+}
+function registrar(btn) {
+  const form = btn.closest('.ejec-form');
+  const exito = form.parentElement.querySelector('.exito');
+  form.style.display = 'none';
+  exito.style.display = 'block';
+}
+</script>
+</body>
+</html>

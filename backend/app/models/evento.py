@@ -45,5 +45,10 @@ class EventoNearness(Base):
     es_simulado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # D-23: video por referencia — ruta relativa bajo /media/, nunca URL arbitraria (T-1-03).
     video_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # D-11/D-14: causa probable marcada en el evento (RESEARCH Pattern 3).
+    # El llenado de datos llega en el plan 03-02.
+    causa_probable_id: Mapped[int | None] = mapped_column(
+        ForeignKey("causa_probable.id"), nullable=True
+    )
     fuente: Mapped[str] = mapped_column(String(100))
     creado_en: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

@@ -29,7 +29,15 @@ from typing import Callable
 from sqlalchemy import ColumnElement, ScalarSelect, case, func, select
 from sqlalchemy.orm import Session, aliased
 
-from app.models import ActorVial, EventoNearness, Interseccion
+from app.models import (
+    ActorVial,
+    CausaProbable,
+    Decision,
+    ETIQUETAS_ESTADO,
+    EventoNearness,
+    Interseccion,
+    RecomendacionCatalogo,
+)
 from app.schemas.api import (
     FranjaCriticaDTO,
     IndicadoresDTO,
@@ -38,6 +46,7 @@ from app.schemas.api import (
     PeriodoDTO,
     PrioridadDTO,
 )
+from app.schemas.decisiones import DecisionDTO, DetalleEventoDTO
 
 # Nombre EXACTO del actor prioritario en el catálogo ActorVial: el dataset
 # CGM real trae "Motocicleta" (Idea/Context/Datos/datos-cgm-jun-ago-2026.json;
@@ -91,6 +100,23 @@ def periodo_etiqueta(anio: int, mes: int) -> str:
     return f"{MESES_ES_CO[mes - 1]} {anio}"
 
 
+def franja_de_hora(hora: int) -> str:
+    """Clasifica una hora (0–23) en su franja con las MISMAS fronteras de
+    FRANJAS (mañana 6–12, tarde 12–18, noche 18–6 cruzando medianoche).
+
+    Fuente ÚNICA de las fronteras para Python puro: la regla demostrativa del
+    generador (services/generador.py) y el armado del detalle del evento la
+    LLAMAN — jamás re-definen la partición (hallazgo de revisión de 03-02).
+    Para SQL vive la contraparte FRANJAS (func.extract); sincronía obligatoria
+    probada en test_recomendaciones.py::test_franja_de_hora_usa_las_mismas_fronteras_de_franjas.
+    """
+    if 6 <= hora < 12:
+        return "manana"
+    if 12 <= hora < 18:
+        return "tarde"
+    return "noche"
+
+
 # D-10: franjas horarias del tablero — mañana 6–12 h, tarde 12–18 h,
 # noche 18–6 h (cruza medianoche). `func.extract` funciona en SQLite Y
 # PostgreSQL (ADR 0001); NUNCA func.strftime (solo SQLite).
@@ -129,6 +155,10 @@ def rango_mes(anio: int, mes: int) -> tuple[datetime, datetime]:
     else:
         fin = datetime(anio, mes + 1, 1)
     return inicio, fin
+
+
+class EventoNoEncontrado(LookupError):
+    """El evento (o la causa pedida para su detalle) no existe (→ 404)."""
 
 
 class ServicioPriorizacion:
@@ -432,4 +462,128 @@ class ServicioPriorizacion:
             periodo=periodo,
             criterio=criterio,
             limitaciones=LIMITACIONES_PILOTO if evento.es_simulado else "",
+        )
+
+    # ------------------------------------------------------------------ detalle del evento
+    def detalle_evento(self, evento_id: int, causa_id: int | None = None) -> "DetalleEventoDTO":
+        """Arma el DetalleEventoDTO de la pantalla /evento/:id (D-02/D-04).
+
+        - Franja calculada LLAMANDO a `franja_de_hora` (mismas fronteras de
+          FRANJAS — jamás una partición local; iteración 2 del checker).
+        - interseccion_nombre y nombres de actores resueltos con JOIN a
+          catálogos (patrón C-2 de DecisionListaDTO).
+        - Recomendaciones filtradas EN EL BACKEND por la causa pedida
+          (`causa_id`) o, por defecto, por la causa sugerida del evento (D-11
+          — decisión de stack: nunca lógica de negocio en el navegador).
+        - Causa inexistente o evento inexistente → EventoNoEncontrado (404).
+        """
+        from app.schemas.decisiones import (  # import perezoso: evita ciclo con schemas
+            CausaDTO,
+            DetalleEventoDTO,
+            RecomendacionDTO,
+        )
+
+        fila = self.session.execute(
+            select(EventoNearness, Interseccion, ActorVial)
+            .join(Interseccion, EventoNearness.interseccion_id == Interseccion.id)
+            .join(ActorVial, EventoNearness.actor_principal_id == ActorVial.id)
+            .where(EventoNearness.id == evento_id)
+        ).first()
+        if fila is None:
+            raise EventoNoEncontrado("Evento no encontrado")
+        evento, interseccion, actor_principal = fila
+
+        actor_secundario = None
+        if evento.actor_secundario_id is not None:
+            actor_secundario = self.session.get(ActorVial, evento.actor_secundario_id)
+
+        causa_sugerida = None
+        if evento.causa_probable_id is not None:
+            causa_fila = self.session.get(CausaProbable, evento.causa_probable_id)
+            if causa_fila is not None:
+                causa_sugerida = CausaDTO.model_validate(causa_fila)
+
+        # Causa pedida (cambio de causa en pantalla) o la sugerida por defecto.
+        causa_para_recomendaciones = causa_sugerida
+        if causa_id is not None:
+            causa_pedida = self.session.get(CausaProbable, causa_id)
+            if causa_pedida is None:
+                raise EventoNoEncontrado("La causa pedida no existe en el catálogo.")
+            causa_para_recomendaciones = CausaDTO.model_validate(causa_pedida)
+
+        recomendaciones = []
+        if causa_para_recomendaciones is not None:
+            recomendaciones = [
+                RecomendacionDTO.model_validate(rec)
+                for rec in self.session.scalars(
+                    select(RecomendacionCatalogo)
+                    .where(RecomendacionCatalogo.causa_probable_id == causa_para_recomendaciones.id)
+                    .order_by(RecomendacionCatalogo.id)
+                ).all()
+            ]
+
+        # Historial del evento ordenado por versión (D-07).
+        decisiones_historial = self.session.scalars(
+            select(Decision)
+            .where(Decision.evento_id == evento_id)
+            .order_by(Decision.version)
+        ).all()
+
+        # Explicación repetible (D-04): mismas piezas del tablero (PRIOR-02).
+        anio, mes = evento.fecha_hora.year, evento.fecha_hora.month
+        criterio = (
+            f"Prioritario: motociclista · PET {pet_con_coma(evento.pet_segundos)} s"
+            if evento.actor_principal_id == self._id_actor_prioritario()
+            else f"Otro actor vial · PET {pet_con_coma(evento.pet_segundos)} s"
+        )
+        # Recurrencia crítica de la intersección del evento (sin acotar periodo
+        # — semántica "sin periodo" de _recurrencia_critica). La subconsulta
+        # correlacionada espera un alias como FROM: se correlaciona con el
+        # alias de la MISMA tabla y se evalúa con select() alrededor.
+        evento_alias = aliased(EventoNearness)
+        recurrencia = int(
+            self.session.scalar(
+                select(self._recurrencia_critica(evento_alias, None, None))
+            )
+            or 0
+        )
+
+        return DetalleEventoDTO(
+            id=evento.id,
+            interseccion_id=evento.interseccion_id,
+            interseccion_nombre=interseccion.nombre,
+            fecha_hora=evento.fecha_hora,
+            franja=franja_de_hora(evento.fecha_hora.hour),
+            pet_segundos=evento.pet_segundos,
+            actor_principal_id=evento.actor_principal_id,
+            actor_principal_nombre=actor_principal.nombre,
+            actor_secundario_id=evento.actor_secundario_id,
+            actor_secundario_nombre=actor_secundario.nombre if actor_secundario else None,
+            es_simulado=evento.es_simulado,
+            video_url=evento.video_url,
+            fuente=FUENTE_SIMULADA if evento.es_simulado else evento.fuente,
+            banda=banda_de(evento.pet_segundos),
+            criterio=criterio,
+            recurrencia_critica=recurrencia,
+            periodo=periodo_etiqueta(anio, mes),
+            limitaciones=LIMITACIONES_PILOTO if evento.es_simulado else "",
+            causa_sugerida=causa_sugerida,
+            recomendaciones=recomendaciones,
+            decisiones=[
+                DecisionDTO(
+                    id=d.id,
+                    evento_id=d.evento_id,
+                    version=d.version,
+                    estado=d.estado,
+                    estado_etiqueta=ETIQUETAS_ESTADO.get(d.estado, d.estado),
+                    recomendacion_id=d.recomendacion_id,
+                    texto_final=d.texto_final,
+                    responsable_id=d.responsable_id,
+                    registrado_por_id=d.registrado_por_id,
+                    apoyo_externo=d.apoyo_externo,
+                    fecha_objetivo=d.fecha_objetivo,
+                    fecha_registro=d.fecha_registro,
+                )
+                for d in decisiones_historial
+            ],
         )

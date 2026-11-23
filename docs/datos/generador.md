@@ -119,6 +119,33 @@ proporciones. Los días de borde (1–10 jun y 11–31 ago) se omiten —
 simplificación documentada. Solo las 5 intersecciones SAST: nunca se crean
 intersecciones nuevas.
 
+### 7. Causa probable sugerida — regla demostrativa (D-11)
+
+Cada evento generado trae su **causa probable** (`causa_probable`, por
+nombre) resuelta con la regla demostrativa `causa_para(actor, hora)` de
+`services/generador.py`:
+
+| Condición | Causa asignada |
+|---|---|
+| Actor principal = Motocicleta | Prioridad de vía |
+| Franja de la hora = noche | Iluminación |
+| Resto | Velocidad |
+
+- **Regla demostrativa:** se calibrará con la plataforma CGM cuando lleguen
+  datos reales (DATA-03) — no es un algoritmo validado, es la semilla de la
+  demo con los nombres aprobados por la usuaria (D-12).
+- **Mapeo hora→franja:** la regla NO define sus propias fronteras: llama a la
+  función pura `franja_de_hora` de `services/priorizacion.py`, que clasifica
+  con las MISMAS fronteras de `FRANJAS` del contrato del tablero — mañana
+  6–12 h, tarde 12–18 h, noche 18–6 h (cruza medianoche).
+- **Nombres de causa:** salen SIEMPRE de las constantes con nombre de
+  `services/seed_catalogos.py` (`CAUSAS_SEMILLA` y `CAUSE_*`) — jamás strings
+  literales duplicados; la coherencia regla↔seed está probada
+  (`test_regla_del_generador_solo_asigna_causas_del_seed`).
+- **Persistencia:** la ingesta resuelve el nombre con get-or-create contra
+  `CausaProbable` (patrón de intersecciones/actores) y guarda la FK
+  `evento_nearness.causa_probable_id` — el catálogo sembrado no se duplica.
+
 ## Cómo se verifica la calibración
 
 ```powershell

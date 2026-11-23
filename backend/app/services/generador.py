@@ -36,6 +36,13 @@ from pathlib import Path
 
 from app.config import BACKEND_ROOT, get_settings
 from app.schemas.proveedor import AgregadoDTO, EventoDTO
+from app.services.priorizacion import franja_de_hora
+from app.services.seed_catalogos import (
+    CAUSE_ILUMINACION,
+    CAUSE_PRIORIDAD,
+    CAUSE_VELOCIDAD,
+    CAUSAS_SEMILLA,
+)
 
 # Supuesto A1: calibra el PROMEDIO de eventos por intersección y mes.
 # El reparto entre intersecciones es proporcional a total_near_misses.
@@ -69,6 +76,41 @@ _FRANJAS = (
     (13, PESO_FRANJA_MEDIODIA),
     (18, PESO_FRANJA_TARDE),
 )
+
+# Actores que la regla demostrativa de causa distingue (los demás caen en el
+# caso "resto"). El nombre EXACTO del actor prioritario vive en
+# priorizacion.ACTOR_PRIORITARIO; para la regla basta la cadena del catálogo CGM.
+_ACTOR_MOTOCICLETA = "Motocicleta"
+
+
+def causa_para(actor_principal: str, hora: int) -> str:
+    """Regla demostrativa determinista (actor principal, franja) → causa probable.
+
+    REGLA DEMOSTRATIVA — se calibrará con la plataforma CGM cuando lleguen
+    datos reales (DATA-03): no es un algoritmo validado, es la semilla de la
+    demo con los nombres aprobados por la usuaria (D-12).
+
+    - Actor principal Motocicleta → "Prioridad de vía" (el actor prioritario
+      del piloto y su causa más frecuente).
+    - Franja noche (18–6, fronteras de FRANJAS vía `franja_de_hora`) →
+      "Iluminación".
+    - Resto → "Velocidad".
+
+    Los nombres de causa SIEMPRE salen de las constantes con nombre de
+    `services/seed_catalogos.py` (fuente única de verdad) — jamás strings
+    literales duplicados; la partición de franjas SIEMPRE sale de
+    `franja_de_hora` (mismas fronteras de FRANJAS del contrato del tablero).
+    """
+    if actor_principal == _ACTOR_MOTOCICLETA:
+        return CAUSE_PRIORIDAD
+    if franja_de_hora(hora) == "noche":
+        return CAUSE_ILUMINACION
+    return CAUSE_VELOCIDAD
+
+
+# Coherencia regla↔seed probada en test_recomendaciones.py: toda causa
+# asignable por la regla pertenece al catálogo sembrado.
+assert set(CAUSAS_SEMILLA) >= {CAUSE_PRIORIDAD, CAUSE_ILUMINACION, CAUSE_VELOCIDAD}
 
 
 def slug_interseccion(nombre: str) -> str:
@@ -282,6 +324,7 @@ class GeneradorCalibrado:
                     actor_secundario=None,
                     es_simulado=True,
                     video_url=video_url,
+                    causa_probable=causa_para(fila.actor, hora),
                     fuente=fuente,
                 )
             )
