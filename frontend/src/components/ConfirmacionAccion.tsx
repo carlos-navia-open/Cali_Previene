@@ -1,4 +1,5 @@
 import { Button, Modal } from "react-bootstrap";
+import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 
 interface ConfirmacionAccionProps {
@@ -10,6 +11,8 @@ interface ConfirmacionAccionProps {
   abierto: boolean;
   enConfirmar: () => void;
   enCancelar: () => void;
+  /** Contenido extra del cuerpo (p. ej. campos del cierre — Fase 4, D-06/D-08). */
+  children?: ReactNode;
 }
 
 /**
@@ -30,6 +33,7 @@ export default function ConfirmacionAccion({
   abierto,
   enConfirmar,
   enCancelar,
+  children,
 }: ConfirmacionAccionProps) {
   const botonQueAbrio = useRef<HTMLElement | null>(null);
 
@@ -47,7 +51,10 @@ export default function ConfirmacionAccion({
       <Modal.Header closeButton>
         <Modal.Title id="titulo-confirmacion">{titulo}</Modal.Title>
       </Modal.Header>
-      <Modal.Body>{mensaje}</Modal.Body>
+      <Modal.Body>
+        {mensaje}
+        {children}
+      </Modal.Body>
       <Modal.Footer>
         <Button variant="outline-secondary" onClick={enCancelar}>
           {etiquetaCancelar}

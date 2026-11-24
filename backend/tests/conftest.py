@@ -15,7 +15,29 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import db as db_module
+from app.config import get_settings
 from app.db import Base
+
+
+@pytest.fixture
+def evidencias_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """Redirige la carpeta de evidencias a tmp_path — NINGÚN binario entra al
+    repo (D-03).
+
+    MECANISMO (hallazgo de revisión de 04-01): get_settings está cacheada con
+    @lru_cache, así que el monkeypatch del env var EVIDENCIAS_DIR (que
+    pydantic-settings lee por nombre de campo) DEBE ir acompañado de
+    get_settings.cache_clear() ANTES de la prueba y de nuevo al final — con
+    monkeypatch.undo() primero para que la caché no conserve la ruta temporal.
+    """
+    destino = tmp_path / "evidencias"
+    monkeypatch.setenv("EVIDENCIAS_DIR", str(destino))
+    get_settings.cache_clear()
+    try:
+        yield destino
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
 
 
 @pytest.fixture

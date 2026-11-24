@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     # D-23: carpeta estática donde viven los clips de demostración.
     clips_dir: str = "static/clips"
 
+    # D-03 (Fase 4): carpeta estática de las evidencias de ejecución — mismo
+    # patrón que clips_dir: ruta relativa resuelta contra BACKEND_ROOT (ver
+    # services/ejecucion.py). Las pruebas la redirigen a tmp_path con la
+    # variable de entorno EVIDENCIAS_DIR (pydantic-settings la lee por nombre
+    # de campo) + get_settings.cache_clear() — get_settings está cacheada con
+    # @lru_cache, así que el env var solo aplica tras limpiar la caché.
+    evidencias_dir: str = "static/evidencias"
+
 
 @lru_cache
 def get_settings() -> Settings:

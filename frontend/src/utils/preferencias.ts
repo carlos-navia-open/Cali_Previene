@@ -52,3 +52,27 @@ export function guardarCoachVisto(): void {
     // Sin persistencia: el coach-mark volverá a mostrarse, sin romper la vista.
   }
 }
+
+const CLAVE_SOLO_VENCIDOS = "cp:solo-vencidos";
+
+/**
+ * Filtro rápido "Solo vencidos" (D-10, Fase 4): persistencia con la MISMA
+ * degradación silenciosa del resto de preferencias — corrupto/denegado/
+ * privado degrada a false (el filtro desactivado) sin excepción visible.
+ */
+export function leerSoloVencidos(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_SOLO_VENCIDOS) === "true";
+  } catch {
+    return false;
+  }
+}
+
+/** Guarda el filtro "Solo vencidos"; los errores de storage se ignoran. */
+export function guardarSoloVencidos(valor: boolean): void {
+  try {
+    localStorage.setItem(CLAVE_SOLO_VENCIDOS, valor ? "true" : "false");
+  } catch {
+    // Sin persistencia: el filtro no sobrevive a la recarga, sin romper la vista.
+  }
+}

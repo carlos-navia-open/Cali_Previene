@@ -20,6 +20,7 @@ from app.models import (
     Persona,
     RecomendacionCatalogo,
 )
+from app.services.priorizacion import banda_de
 from app.services.seed_catalogos import CAUSAS_SEMILLA, sembrar_catalogos
 
 CAMPOS_REC02 = (
@@ -263,6 +264,7 @@ def test_detalle_de_evento_sin_causa(
         fecha_hora=dt(2026, 10, 5, 10, 0),
         pet_segundos=2.0,
         actor_principal_id=actor.id,
+        banda=banda_de(2.0),  # D-18 (Fase 4): congelada en la inserción
         fuente="simulado",
     )
     sesion_prueba.add(ev)
@@ -339,7 +341,7 @@ def test_detalle_incluye_explicacion_y_historial_de_decisiones(
     primera = cliente_con_datos.post(
         f"/api/eventos/{evento.id}/decisiones",
         json={
-            "estado": "decidida",
+            "estado": "en_curso",  # nacimiento en_curso (enmienda D-05)
             "recomendacion_id": detalle["recomendaciones"][0]["id"],
             "responsable_id": responsable.id,
             "registrado_por_id": registrador.id,
@@ -349,7 +351,7 @@ def test_detalle_incluye_explicacion_y_historial_de_decisiones(
     segunda = cliente_con_datos.post(
         f"/api/eventos/{evento.id}/decisiones",
         json={
-            "estado": "decidida",
+            "estado": "en_curso",  # nacimiento en_curso (enmienda D-05)
             "texto_final": "Segunda versión de la decisión",
             "responsable_id": responsable.id,
             "registrado_por_id": registrador.id,
@@ -360,7 +362,7 @@ def test_detalle_incluye_explicacion_y_historial_de_decisiones(
     detalle_2 = cliente_con_datos.get(f"/api/eventos/{evento.id}").json()
     versiones = [d["version"] for d in detalle_2["decisiones"]]
     assert versiones == [1, 2]  # ordenado por versión (D-07)
-    assert detalle_2["decisiones"][0]["estado_etiqueta"] == "Decidida"
+    assert detalle_2["decisiones"][0]["estado_etiqueta"] == "En curso"  # enmienda D-05
 
 
 def test_detalle_trae_franja_interseccion_y_actores_resueltos(
@@ -392,6 +394,7 @@ def test_detalle_trae_franja_interseccion_y_actores_resueltos(
         pet_segundos=0.5,
         actor_principal_id=principal.id,
         actor_secundario_id=secundario.id,
+        banda=banda_de(0.5),  # D-18 (Fase 4)
         fuente="simulado",
     )
     sesion_prueba.add(ev)
@@ -422,6 +425,7 @@ def test_decisiones_siguen_verdes_con_seed_activo(
         fecha_hora=datetime(2026, 10, 20, 7, 0),
         pet_segundos=0.9,
         actor_principal_id=actor.id,
+        banda=banda_de(0.9),  # D-18 (Fase 4)
         fuente="simulado",
     )
     sesion_prueba.add(ev)
@@ -436,7 +440,7 @@ def test_decisiones_siguen_verdes_con_seed_activo(
     respuesta = cliente.post(
         f"/api/eventos/{ev.id}/decisiones",
         json={
-            "estado": "decidida",
+            "estado": "en_curso",  # nacimiento en_curso (enmienda D-05)
             "recomendacion_id": rec.id,
             "responsable_id": responsable.id,
             "registrado_por_id": registrador.id,

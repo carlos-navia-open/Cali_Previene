@@ -3,6 +3,14 @@
 Cambiar o anular una decisión INSERTA una versión nueva (v1, v2, …); jamás se
 actualiza ni se elimina una fila registrada (D-07: "la decisión queda como
 historial"). La vigente es la de mayor versión.
+
+Fase 4 (Pitfall 2 de 04-RESEARCH — enmienda D-05): el append-only protege el
+CONTENIDO de la decisión (recomendación/texto/responsables de cada versión);
+el ESTADO del caso es flujo de trabajo y se actualiza IN-PLACE en la fila
+vigente (en_curso → seguimiento → cerrada). Las transiciones quedan auditadas
+en la tabla `ejecucion` (quién, cuándo, evidencia) y en las columnas de
+cierre de abajo — NUNCA se crea una versión nueva cuyo único cambio sea el
+estado.
 """
 from datetime import date, datetime
 
@@ -67,5 +75,15 @@ class Decision(Base):
     # D-09: apoyo externo (nombre/cargo/institución que también participa).
     apoyo_externo: Mapped[str | None] = mapped_column(String(300), nullable=True)
     fecha_objetivo: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # D-08 (Fase 4): auditoría del CIERRE del caso — quien cierra (identidad
+    # distinta del ejecutor de la última ejecución, D-06), cuándo y sus
+    # observaciones OPCIONALES. Viven en la fila vigente, in-place (Pitfall 2).
+    cerrada_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("persona.id"), nullable=True
+    )
+    fecha_cierre: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    observaciones_cierre: Mapped[str | None] = mapped_column(
+        String(1000), nullable=True
+    )
     # Fecha de registro naive local (Supuesto A8) — sin conversión de zonas.
     fecha_registro: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

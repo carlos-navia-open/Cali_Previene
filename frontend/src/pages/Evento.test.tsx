@@ -59,6 +59,7 @@ function detalleBase(sobre: Partial<DetalleEvento>): DetalleEvento {
       },
     ],
     decisiones: [],
+    ejecucion: null,
     ...sobre,
   };
 }
@@ -160,8 +161,30 @@ function simularApi(opciones?: {
     "fetch",
     vi.fn(async (url: string, opcionesPeticion?: RequestInit) => {
       urls.push(url);
-      // POST de decisiones (201) — C-1 incluido.
       if (opcionesPeticion?.method === "POST") {
+        // POST de cierre (Fase 4): JSON con cerrada_por_id — respuesta 200
+        // con la decisión cerrada (contrato de 04-01).
+        if (url.endsWith("/cierre")) {
+          const cuerpo = JSON.parse(String(opcionesPeticion.body));
+          posts.push({ url, cuerpo });
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              id: 101,
+              evento_id: 45,
+              version: 1,
+              estado: "cerrada",
+              estado_etiqueta: "Cerrada",
+              cerrada_por_id: cuerpo.cerrada_por_id,
+              cerrada_por_nombre: "Funcionaria de decisión (demo)",
+              fecha_cierre: "2026-11-23T10:00:00",
+              observaciones_cierre: cuerpo.observaciones ?? null,
+            }),
+            url,
+          };
+        }
+        // POST de decisiones (201) — C-1 incluido.
         const cuerpo = JSON.parse(String(opcionesPeticion.body));
         posts.push({ url, cuerpo });
         return {
@@ -438,10 +461,11 @@ describe("Causa probable, recomendaciones y registro (D-05, D-09..D-11, REC-01..
       () => expect(screen.getByRole("row", { name: /Prioridad 1/i })).toBeTruthy(),
       { timeout: 3000 },
     );
-    // El POST viajó con el cuerpo de D-06.
+    // El POST viajó con el cuerpo de D-06 — enmienda D-05 (Fase 4): nace
+    // "en_curso" y JAMÁS "decidida" (el backend de 04-01 responde 422).
     expect(posts).toHaveLength(1);
     expect(posts[0].cuerpo).toMatchObject({
-      estado: "decidida",
+      estado: "en_curso",
       responsable_id: 1,
       registrado_por_id: 2,
     });
@@ -524,5 +548,142 @@ describe("Historial y anulación (D-07/D-08, contrato C-1)", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Volver al tablero" })).toBeInTheDocument();
+  });
+});
+
+
+describe("Fase 4: evidencia y cierre del caso (D-05..D-08, EXEC-02)", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+  afterEach(() => cleanup());
+
+  const ejecucionDemo = {
+    id: 300,
+    decision_id: 101,
+    nota: "Se instal\u00f3 reductor de velocidad y se pint\u00f3 la ceja de and\u00e9n.",
+    fecha_real: "2026-11-20",
+    proxima_revision: "2026-12-18",
+    responsable_id: 1,
+    responsable_nombre: "Agente de tr\u00e1nsito (demo)",
+    evidencias: [
+      {
+        id: 1,
+        ruta: "evidencias/demo.png",
+        url_servida: "/media/evidencias/demo.png",
+        tipo: "foto" as const,
+        nombre_original: "demo.png",
+      },
+    ],
+  };
+
+  function detalleEnSeguimiento() {
+    return detalleBase({
+      ejecucion: ejecucionDemo,
+      decisiones: [
+        {
+          id: 101,
+          evento_id: 45,
+          version: 1,
+          estado: "seguimiento" as const,
+          estado_etiqueta: "Seguimiento",
+          recomendacion_id: 11,
+          recomendacion_titulo: "Ajustar el temporizador del sem\u00e1foro",
+          texto_final: null,
+          responsable_id: 1,
+          registrado_por_id: 2,
+          apoyo_externo: null,
+          fecha_objetivo: "2026-11-30",
+          fecha_registro: "2026-11-20T10:00:00",
+        },
+      ],
+    });
+  }
+
+  test("Test A: caso en seguimiento muestra bloque de evidencia y las 2 acciones del decisor", async () => {
+    simularApi({ detalle: detalleEnSeguimiento() });
+    montar();
+
+    const bloque = await screen.findByTestId("bloque-evidencia");
+    expect(bloque.textContent).toContain("Se instal\u00f3 reductor de velocidad");
+    expect(bloque.textContent).toContain("Agente de tr\u00e1nsito (demo)");
+    // Foto servida por el backend (URL /media/evidencias/...).
+    expect(screen.getByAltText(/Evidencia de la intervenci\u00f3n/)).toHaveAttribute(
+      "src",
+      "/media/evidencias/demo.png",
+    );
+    expect(screen.getByRole("button", { name: "Cerrar caso" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Requiere nueva intervenci\u00f3n" })).toBeInTheDocument();
+  });
+
+  test("Test B: cerrar caso exige quien valida (D-06) y deja el caso Cerrada con confirmaci\u00f3n", { timeout: 15000 }, async () => {
+    const usuario = userEvent.setup();
+    const { posts } = simularApi({ detalle: detalleEnSeguimiento() });
+    montar();
+    await screen.findByTestId("acciones-decisor");
+
+    await usuario.click(screen.getByRole("button", { name: "Cerrar caso" }));
+    // D-06/D-08: quien valida del cat\u00e1logo de decisores (identidad separada
+    // del ejecutor) + observaciones opcionales.
+    await usuario.type(screen.getByLabelText(/Cierra \(quien valida\)/), "Funcionaria de decisi\u00f3n (demo)");
+    await usuario.type(screen.getByLabelText(/Observaciones/), "La intervenci\u00f3n atac\u00f3 la causa.");
+    await usuario.click(await screen.findByRole("button", { name: "Cerrar" }));
+
+    await waitFor(() => expect(posts.length).toBeGreaterThanOrEqual(1), { timeout: 4000 });
+    const envio = posts.find((p) => p.url.endsWith("/cierre"));
+    expect(envio).toBeDefined();
+    expect(envio?.url).toBe("/api/decisiones/101/cierre");
+    expect(envio?.cuerpo).toEqual({
+      cerrada_por_id: 2,
+      observaciones: "La intervenci\u00f3n atac\u00f3 la causa.",
+    });
+    // Confirmaci\u00f3n visible tras el cierre.
+    expect(await screen.findByText("Caso cerrado \u2713")).toBeInTheDocument();
+  });
+  test("Test C: el stub del POST de decisi\u00f3n afirma estado en_curso y JAM\u00c1S decidida (hallazgo HIGH)", async () => {
+    const usuario = userEvent.setup();
+    const { posts } = simularApi();
+    montar();
+    await screen.findByText("\u00bfQu\u00e9 provoc\u00f3 el casi-accidente?");
+    await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendaci\u00f3n" })[0]);
+    await usuario.type(screen.getByLabelText("Responsable de la ejecuci\u00f3n"), "Agente de tr\u00e1nsito (demo)");
+    await usuario.type(screen.getByLabelText("Decisi\u00f3n registrada por"), "Funcionaria de decisi\u00f3n (demo)");
+    await usuario.click(screen.getByRole("button", { name: "Registrar decisi\u00f3n" }));
+
+    await screen.findByText("Decisi\u00f3n registrada \u2713");
+    expect(posts).toHaveLength(1);
+    const cuerpo = posts[0].cuerpo as Record<string, unknown>;
+    expect(cuerpo.estado).toBe("en_curso");
+    expect(cuerpo.estado).not.toBe("decidida");
+  });
+
+  test("Test D: chip del tablero con el enum completo \u2014 texto + punto, nunca solo color", async () => {
+    simularApi({
+      detalle: detalleBase({
+        decisiones: [
+          {
+            id: 102,
+            evento_id: 45,
+            version: 1,
+            estado: "en_curso" as const,
+            estado_etiqueta: "En curso",
+            recomendacion_id: 11,
+            recomendacion_titulo: "Ajustar el temporizador del sem\u00e1foro",
+            texto_final: null,
+            responsable_id: 1,
+            registrado_por_id: 2,
+            apoyo_externo: null,
+            fecha_objetivo: "2026-11-30",
+            fecha_registro: "2026-11-20T10:00:00",
+          },
+        ],
+      }),
+    });
+    montar();
+
+    // La pill de la vigente muestra el texto servido (En curso) \u2014 el punto
+    // viene del CSS ::before (nunca solo color: el texto va siempre).
+    await screen.findByText("Historial de decisiones de este evento");
+    expect(screen.getAllByText("En curso").length).toBeGreaterThan(0);
   });
 });

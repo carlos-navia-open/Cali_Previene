@@ -26,9 +26,15 @@ def etiqueta_estado(estado: str) -> str:
 
 
 class DecisionNuevaDTO(BaseModel):
-    """Cuerpo del POST de decisiones (D-06)."""
+    """Cuerpo del POST de decisiones (D-06).
 
-    estado: EstadoDecision = "decidida"
+    Enmienda D-05/A1 del UI-SPEC ("● En curso al registrar"): las decisiones
+    NUEVAS nacen "en_curso" (el trabajo quedó encargado); crear con estados
+    que solo mueve el flujo de ejecución (decidida/seguimiento/cerrada)
+    responde 422 operable — "decidida" queda para filas históricas.
+    """
+
+    estado: EstadoDecision = "en_curso"
     recomendacion_id: int | None = None
     # WR-02: causa marcada en la pantalla del evento (opcional). Si no viaja,
     # el servicio valida la coherencia contra la causa sugerida del evento.
@@ -52,6 +58,14 @@ class DecisionNuevaDTO(BaseModel):
                     "contenido de la decisión vigente."
                 )
         else:
+            # Enmienda D-05: los estados que mueve el flujo de ejecución NO
+            # se registran por API — el registro nace "En curso".
+            if self.estado in ("decidida", "seguimiento", "cerrada"):
+                raise ValueError(
+                    "Las decisiones se registran 'En curso' (o 'anulada' para "
+                    "anular la vigente): los demás estados los mueve el flujo "
+                    "de ejecución, no el registro."
+                )
             # Regla exclusiva: recomendacion_id O texto_final es obligatorio
             # (D-06: "ítem del catálogo y/o texto final").
             if self.recomendacion_id is None and self.texto_final is None:
@@ -79,6 +93,13 @@ class DecisionDTO(BaseModel):
     apoyo_externo: str | None = None
     fecha_objetivo: date | None = None
     fecha_registro: datetime
+    # D-06/D-08 (Fase 4): auditoría del cierre — presentes cuando el estado
+    # es "cerrada" (el POST de cierre las devuelve; el resto de respuestas
+    # las deja en None).
+    cerrada_por_id: int | None = None
+    cerrada_por_nombre: str | None = None
+    fecha_cierre: datetime | None = None
+    observaciones_cierre: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -157,6 +178,11 @@ class DetalleEventoDTO(BaseModel):
 
     # Historial de decisiones del evento ordenado por versión (D-07, REC-04).
     decisiones: list[DecisionDTO] = []
+
+    # D-05 (Fase 4): ejecución vigente del caso (la de la decisión vigente)
+    # con sus evidencias y URLs servidas /media/evidencias/... — bloque de
+    # evidencia del cierre del UI-SPEC. None si el caso no tiene ejecución.
+    ejecucion: "EjecucionDetalleDTO | None" = None
 
 
 class PersonaDTO(BaseModel):

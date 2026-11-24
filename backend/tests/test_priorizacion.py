@@ -15,7 +15,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import ActorVial, EventoNearness, Interseccion
-from app.services.priorizacion import ActorPrioritarioAusente, ServicioPriorizacion
+from app.services.priorizacion import (
+    ActorPrioritarioAusente,
+    ServicioPriorizacion,
+    banda_de,
+)
 
 
 @pytest.fixture
@@ -52,6 +56,8 @@ def _insertar_evento(
         pet_segundos=pet_segundos,
         actor_principal_id=actor_principal_id,
         es_simulado=True,
+        # D-18 (Fase 4): la banda congelada se calcula en la inserción.
+        banda=banda_de(pet_segundos),
         fuente="simulado",
     )
     sesion.add(evento)
@@ -320,6 +326,7 @@ def test_evento_no_simulado_expone_fuente_de_bd_sin_marca(
         pet_segundos=2.1,
         actor_principal_id=ids_catalogo["Automóvil"],
         es_simulado=False,
+        banda=banda_de(2.1),  # D-18: congelada en la inserción
         fuente="operacion_real",
     )
     sesion_prueba.add(evento)
@@ -615,7 +622,8 @@ def _registrar_decision(
     respuesta = cliente.post(
         f"/api/eventos/{evento_id}/decisiones",
         json={
-            "estado": "decidida",
+            # Enmienda D-05 (Fase 4): las decisiones nacen "en_curso".
+            "estado": "en_curso",
             "recomendacion_id": recomendacion_id,
             "texto_final": texto_final,
             "responsable_id": responsable_id,
@@ -691,7 +699,7 @@ def test_chip_con_decision_de_texto(
     respuesta = cliente_con_datos.get("/api/prioridades", params={"anio": 2026, "mes": 11})
     por_id = {p["id"]: p for p in respuesta.json()["prioridades"]}
     fila = por_id[evento.id]
-    assert fila["estado_decision"] == "decidida"
+    assert fila["estado_decision"] == "en_curso"  # nacimiento en_curso (D-05)
     assert fila["decision_version"] == 1
     assert fila["decision_resumen"] == "Operativo de control en la intersección"
 
@@ -721,7 +729,7 @@ def test_chip_con_recomendacion_del_catalogo(
     respuesta = cliente_con_datos.get("/api/prioridades", params={"anio": 2026, "mes": 11})
     por_id = {p["id"]: p for p in respuesta.json()["prioridades"]}
     fila = por_id[evento.id]
-    assert fila["estado_decision"] == "decidida"
+    assert fila["estado_decision"] == "en_curso"  # nacimiento en_curso (D-05)
     assert fila["decision_resumen"] == catalogo_decision["titulo_recomendacion"]
 
 

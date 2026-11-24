@@ -71,6 +71,19 @@ MESES_EXPANSION: tuple[tuple[int, int], ...] = (
 )
 SEMILLA_POR_DEFECTO = 2026
 
+# ---------------------------------------------------------------- escenario demo (D-19/D-20, Fase 4)
+# Constantes del escenario de intervenciones demo que `sembrar_escenario_demo`
+# (services/ingesta.py) siembra tras cada carga: fuente ÚNICA de los strings y
+# fechas (mismo criterio que CAUSAS_SEMILLA — los valores viven en un solo
+# lugar). La fecha real queda DENTRO del rango feb–oct 2026 (MESES_EXPANSION)
+# para que las dos ventanas de 4 semanas del comparativo nazcan completas
+# (D-20) y con mejora visible (menos críticos y PET mínimo que sube — D-19).
+FECHA_REAL_DEMO = date(2026, 8, 15)
+NOTA_EJECUCION_DEMO = "Evidencia de demostración — intervención simulada"
+NOMBRE_ARCHIVO_FOTO_DEMO = "demo-evidencia.png"
+INTERSECCION_DEMO = "Carrera 56 - Calle 9"  # intersección con clips reales (01-04)
+CASO_VENCIDO_DEMO = "Caso de demostración — vencido sin ejecución"  # marca determinista
+
 _FRANJAS = (
     (8, PESO_FRANJA_MANANA),
     (13, PESO_FRANJA_MEDIODIA),

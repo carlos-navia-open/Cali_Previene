@@ -35,7 +35,10 @@ from app.models import (
     Decision,
     ETIQUETAS_ESTADO,
     EventoNearness,
+    Ejecucion,
+    Evidencia,
     Interseccion,
+    Persona,
     RecomendacionCatalogo,
 )
 from app.schemas.api import (
@@ -54,9 +57,16 @@ from app.schemas.decisiones import DecisionDTO, DetalleEventoDTO
 # y degradaría la cascada en silencio.
 ACTOR_PRIORITARIO = "Motocicleta"
 
-# Umbral de evento crítico para la recurrencia (PET < 1 s, umbral propio de
-# la plataforma CGM; D-06).
-PET_CRITICO_SEGUNDOS = 1.0
+# Fase 4 (D-16/D-17): ÚNICAS constantes de los umbrales de banda — los
+# defaults de `banda_de` Y el seed de `sembrar_parametros` (services/
+# parametros.py) las importan: una sola fuente del número (hallazgo LOW de
+# revisión — sin duplicación latente de umbrales).
+CRITICO_MAX_DEFECTO: float = 1.0
+ALTO_MAX_DEFECTO: float = 3.0
+
+# Umbral de evento crítico para la recurrencia — re-alias de la constante
+# única (D-17): deja de ser una fuente independiente del número.
+PET_CRITICO_SEGUNDOS = CRITICO_MAX_DEFECTO
 
 # Denominación institucional de la fuente (D-13): la BD guarda "simulado"
 # (providers/simulado_cgm.py); el DTO expone el nombre oficial de la
@@ -78,14 +88,19 @@ MESES_ES_CO = (
 )
 
 
-def banda_de(pet_segundos: float) -> str:
-    """Banda de severidad server-side (D-05/D-06): crítico < 1 s, alto
-    >= 1 y < 3 s, moderado >= 3 s con límite superior ABIERTO — un PET de
-    6,2 s también es moderado y ninguna fila queda sin clase (hallazgo de
-    revisión; el tooltip de UI se ajusta en 02-03)."""
-    if pet_segundos < 1.0:
+def banda_de(pet_segundos: float, critico_max: float = 1.0, alto_max: float = 3.0) -> str:
+    """Banda de severidad server-side (D-05/D-06), parametrizada (D-17).
+
+    Umbrales inyectables con defaults compatibles (1.0/3.0) para que la suite
+    de Fase 2 siga verde sin tocar sus llamadas: crítico < critico_max, alto
+    >= critico_max y < alto_max, moderado >= alto_max con límite superior
+    ABIERTO — un PET de 6,2 s también es moderado y ninguna fila queda sin
+    clase. La ingesta pasa los umbrales VIGENTES de la BD para congelar la
+    banda (D-18) y el comparativo para recalcular ambas ventanas con la misma
+    vara (D-18)."""
+    if pet_segundos < critico_max:
         return "critico"
-    if pet_segundos < 3.0:
+    if pet_segundos < alto_max:
         return "alto"
     return "moderado"
 
@@ -188,7 +203,10 @@ class ServicioPriorizacion:
         """
         condiciones = [
             EventoNearness.interseccion_id == evento_ext.interseccion_id,
-            EventoNearness.pet_segundos < PET_CRITICO_SEGUNDOS,
+            # D-18 (Fase 4): la recurrencia cuenta por la banda CONGELADA del
+            # evento — coherencia tablero↔ranking con lo que el usuario ve
+            # (decisión del planner sobre la pregunta abierta 2 del RESEARCH).
+            EventoNearness.banda == "critico",
         ]
         if inicio is not None and fin is not None:
             condiciones.append(EventoNearness.fecha_hora >= inicio)
@@ -505,7 +523,9 @@ class ServicioPriorizacion:
             id=evento.id,
             rank=rank,
             pet_segundos=evento.pet_segundos,
-            banda=banda_de(evento.pet_segundos),
+            # D-18: la pill/tarjeta muestran la banda con que fue clasificado
+            # (columna congelada) — no una re-derivación en caliente.
+            banda=evento.banda,
             interseccion_id=evento.interseccion_id,
             actor_principal_id=evento.actor_principal_id,
             actor_secundario_id=evento.actor_secundario_id,
@@ -537,6 +557,10 @@ class ServicioPriorizacion:
             CausaDTO,
             DetalleEventoDTO,
             RecomendacionDTO,
+        )
+        from app.schemas.ejecucion import (  # perezoso: mismo motivo
+            EjecucionDetalleDTO,
+            EvidenciaDTO,
         )
 
         fila = self.session.execute(
@@ -584,6 +608,49 @@ class ServicioPriorizacion:
             .where(Decision.evento_id == evento_id)
             .order_by(Decision.version)
         ).all()
+
+        # D-05 (Fase 4): ejecución vigente del caso — la ÚLTIMA de la decisión
+        # VIGENTE, con evidencias y URLs servidas (bloque de evidencia del
+        # cierre del UI-SPEC). None mientras el caso no tenga ejecución.
+        ejecucion_dto = None
+        vigente = next(
+            (d for d in decisiones_historial if d.version == max(x.version for x in decisiones_historial)),
+            None,
+        ) if decisiones_historial else None
+        if vigente is not None:
+            ultima = self.session.scalar(
+                select(Ejecucion)
+                .where(Ejecucion.decision_id == vigente.id)
+                .order_by(Ejecucion.id.desc())
+                .limit(1)
+            )
+            if ultima is not None:
+                evidencias = self.session.scalars(
+                    select(Evidencia)
+                    .where(Evidencia.ejecucion_id == ultima.id)
+                    .order_by(Evidencia.id)
+                ).all()
+                responsable = self.session.get(Persona, ultima.responsable_id)
+                ejecucion_dto = EjecucionDetalleDTO(
+                    id=ultima.id,
+                    decision_id=ultima.decision_id,
+                    nota=ultima.nota,
+                    fecha_real=ultima.fecha_real,
+                    proxima_revision=ultima.proxima_revision,
+                    responsable_id=ultima.responsable_id,
+                    responsable_nombre=responsable.nombre if responsable else "",
+                    evidencias=[
+                        EvidenciaDTO(
+                            id=evidencia.id,
+                            ruta=evidencia.ruta,
+                            # Patrón video_url: el cliente solo muestra la URL.
+                            url_servida=f"/media/{evidencia.ruta}",
+                            tipo=evidencia.tipo,
+                            nombre_original=evidencia.nombre_original,
+                        )
+                        for evidencia in evidencias
+                    ],
+                )
 
         # IN-04: títulos de las recomendaciones del historial resueltos en UNA
         # consulta (C-2 — el cliente nunca resuelve nada).
@@ -641,6 +708,7 @@ class ServicioPriorizacion:
             limitaciones=LIMITACIONES_PILOTO if evento.es_simulado else "",
             causa_sugerida=causa_sugerida,
             recomendaciones=recomendaciones,
+            ejecucion=ejecucion_dto,
             decisiones=[
                 DecisionDTO(
                     id=d.id,

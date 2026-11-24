@@ -41,7 +41,7 @@ function simularApi(opciones?: { errorEn?: string; estado?: number; iniciaCon?: 
 
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init?: { method?: string }) => {
+    vi.fn(async (url: string, init?: { method?: string; body?: unknown }) => {
       const metodo = init?.method ?? "GET";
       llamadas.push(`${metodo} ${url}`);
       const destinoError = opciones?.errorEn;
@@ -70,6 +70,21 @@ function simularApi(opciones?: { errorEn?: string; estado?: number; iniciaCon?: 
       if (url === "/api/admin/ingesta/recargar") {
         estado = { ...estadoCargado };
         return respuestaJson(estado);
+      }
+      // COMP-03 (Fase 4): umbrales de bandas — GET inicial y PUT con la
+      // validación server-side 0 < crítico < alto (422 operable).
+      if (url === "/api/parametros/bandas" && metodo === "GET") {
+        return respuestaJson({ critico_max: 1, alto_max: 3 });
+      }
+      if (url === "/api/parametros/bandas" && metodo === "PUT") {
+        const cuerpo = JSON.parse(String(init?.body)) as { critico_max: number; alto_max: number };
+        if (cuerpo.critico_max <= 0 || cuerpo.alto_max <= cuerpo.critico_max) {
+          return respuestaJson(
+            { detail: "El umbral alto debe ser mayor que el crítico (0 < crítico < alto)." },
+            422,
+          );
+        }
+        return respuestaJson(cuerpo);
       }
       return respuestaJson({ detail: "Ruta no encontrada" }, 404);
     }),
@@ -162,5 +177,72 @@ describe("Página /admin (D-13/D-14/D-20)", () => {
     );
     const error = await screen.findByTestId("mensaje-error");
     expect(error).toHaveTextContent(/recargar/i);
+  });
+});
+
+
+describe("Bandas de severidad (PET) � COMP-03 (Fase 4, D-16/D-17/D-18)", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("Test U1: carga los valores vigentes y formatea las etiquetas con coma decimal", async () => {
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    const card = await screen.findByTestId("card-umbrales");
+    // Etiquetas con los valores del GET (1/3) formateados con coma.
+    expect(card.textContent).toContain("Cr\u00edtico: menos de 1,00 s");
+    expect(card.textContent).toContain("Alto: de 1,00 a 3,00 s");
+    expect(card.textContent).toContain("Moderado: 3,00 s o m\u00e1s");
+    // Notas bloqueadas: D-18 (congelaci\u00f3n + rec\u00e1lculo) y tope 5 s POR VALIDAR.
+    expect(screen.getByTestId("nota-congelacion").textContent).toContain("conservan su banda original");
+    expect(screen.getByTestId("nota-congelacion").textContent).toContain("misma vara");
+    expect(screen.getByTestId("nota-tope").textContent).toContain("por validar");
+  });
+
+  test("Test U2: guardar hace PUT con los valores editados y muestra 'Umbrales guardados \u2713'", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    const critico = await screen.findByLabelText(/Cr\u00edtico: menos de/);
+    await usuario.clear(critico);
+    await usuario.type(critico, "1.2");
+    const alto = screen.getByLabelText(/Alto: de/);
+    await usuario.clear(alto);
+    await usuario.type(alto, "3.5");
+
+    await usuario.click(screen.getByRole("button", { name: "Guardar umbrales" }));
+
+    expect(await screen.findByTestId("exito-umbrales")).toHaveTextContent("Umbrales guardados \u2713");
+    // La etiqueta del campo cr\u00edtico se reformatea con el valor guardado.
+    expect(screen.getByText(/Cr\u00edtico: menos de 1,20 s/)).toBeInTheDocument();
+  });
+
+  test("Test U3: PUT rechazado (0 < X < Y) muestra el mensaje operable SIN perder los valores escritos", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    const critico = await screen.findByLabelText(/Cr\u00edtico: menos de/);
+    await usuario.clear(critico);
+    await usuario.type(critico, "5");
+    const alto = screen.getByLabelText(/Alto: de/);
+    await usuario.clear(alto);
+    await usuario.type(alto, "3");
+
+    await usuario.click(screen.getByRole("button", { name: "Guardar umbrales" }));
+
+    expect(await screen.findByTestId("error-umbrales")).toHaveTextContent(
+      "El umbral alto debe ser mayor que el cr\u00edtico (0 < cr\u00edtico < alto).",
+    );
+    // Los valores escritos permanecen en los campos (la sección no se
+    // desmonta): con el borrador de texto (WR-03) el campo muestra
+    // EXACTAMENTE lo tecleado — "5" en crítico (≠ el valor del GET) y "3"
+    // en alto tal como lo escribió la usuaria (coincide con el GET por el
+    // caso de prueba, no por reversión).
+    expect((screen.getByLabelText(/Crítico: menos de/) as HTMLInputElement).value).toBe("5");
+    expect((screen.getByLabelText(/Alto: de/) as HTMLInputElement).value).toBe("3");
   });
 });

@@ -15,24 +15,25 @@ from app.models import (
     ActorVial,
     AgregadoActor,
     CausaProbable,
+    Decision,
     EventoNearness,
+    Ejecucion,
     Interseccion,
     PeriodoAgregado,
     RegistroIngesta,
 )
 from app.providers.base import ProveedorEventos
 from app.providers.factory import get_proveedor
+from app.services.cerradura import cerradura_ingesta
+from app.services.parametros import ParametrosNoSembrados
 
 # WR-05: serializa cargar/recargar dentro del proceso (SQLite + FastAPI con
 # endpoints síncronos comparten proceso): dos POST concurrentes ya no pueden
 # pasar ambos la verificación con `existentes = 0` (carrera check-then-insert).
-_cerradura_ingesta = RLock()
-
-# C-3: alias público de la cerradura — UN solo RLock por proceso, compartido
-# por cargar/purgar/recargar Y por el registro de decisiones
-# (services/decisiones.py): un registro de decisión no puede confirmar entre
-# la guardia y el borrado de una purga.
-cerradura_ingesta = _cerradura_ingesta
+# C-3: UN solo RLock por proceso, compartido por cargar/purgar/recargar, el
+# registro de decisiones y los parámetros — vive en services/cerradura.py
+# (módulo hoja SIN dependencias) para que parametros/priorizacion/decisiones
+# puedan importarlo sin ciclos.
 
 
 class FuenteYaCargada(ValueError):
@@ -57,10 +58,10 @@ class ServicioIngesta:
 
         Idempotente: rechaza si ya hay eventos de esa fuente (sugerir recargar).
         Devuelve el total de eventos insertados. Todo-o-nada: cualquier error
-        deja la BD como estaba (D-11). Serializado con `_cerradura_ingesta`
-        para cerrar la carrera check-then-insert (WR-05).
+        deja la BD como estaba (D-11). Serializado con la cerradura
+        compartida para cerrar la carrera check-then-insert (WR-05).
         """
-        with _cerradura_ingesta:
+        with cerradura_ingesta:
             fuente = self.proveedor.nombre()
             existentes = self.session.scalar(
                 select(func.count(EventoNearness.id)).where(EventoNearness.fuente == fuente)
@@ -73,6 +74,7 @@ class ServicioIngesta:
             try:
                 total = self._persistir_fuente(fuente)
                 self.session.commit()
+                sembrar_escenario_demo(self.session)  # D-19/D-20 (Fase 4)
                 return total
             except Exception:
                 self.session.rollback()
@@ -157,6 +159,25 @@ class ServicioIngesta:
             )
 
         # 3. Eventos individuales — inserción masiva (Core) por rendimiento.
+        # D-18: la banda se CONGELA con los umbrales VIGENTES del momento,
+        # leidos UNA vez por carga (los eventos de la tanda nacen con la
+        # misma vara; los cambios posteriores de umbrales no los tocan).
+        # Import perezoso: evita el ciclo inesta→parametros→cerradura al
+        # construir el módulo (los routers importan servicios al arrancar).
+        from app.services.parametros import leer_parametros
+        from app.services.priorizacion import (
+            ALTO_MAX_DEFECTO,
+            CRITICO_MAX_DEFECTO,
+            banda_de,
+        )
+
+        # El CLI (D-13) corre SIN lifespan: si la fila de parámetros no está
+        # sembrada, la tanda congela con los defaults del producto (1.0/3.0)
+        # en lugar de fallar — la fila se siembra al arrancar la app.
+        try:
+            critico_max, alto_max = leer_parametros(self.session)
+        except ParametrosNoSembrados:
+            critico_max, alto_max = CRITICO_MAX_DEFECTO, ALTO_MAX_DEFECTO
         filas = [
             {
                 "interseccion_id": intersecciones[e.interseccion].id,
@@ -170,6 +191,7 @@ class ServicioIngesta:
                     causas[e.causa_probable].id if e.causa_probable else None
                 ),
                 "es_simulado": e.es_simulado,  # D-09: marcación en BD
+                "banda": banda_de(e.pet_segundos, critico_max, alto_max),  # D-18
                 "video_url": e.video_url,  # D-23: por referencia
                 "fuente": fuente,
             }
@@ -257,7 +279,7 @@ class ServicioIngesta:
         se recargan. Con decisiones sobre eventos simulados → 409 (Pitfall 2).
         Devuelve el número de eventos eliminados.
         """
-        with _cerradura_ingesta:
+        with cerradura_ingesta:
             try:
                 self._guardar_decisiones()
                 total = self._purgar_sin_commit()
@@ -274,13 +296,14 @@ class ServicioIngesta:
         WR-04: la purga NO hace commit — si la carga falla, el rollback
         restaura los datos simulados tal como estaban (la BD nunca queda vacía).
         """
-        with _cerradura_ingesta:
+        with cerradura_ingesta:
             fuente = self.proveedor.nombre()
             try:
                 self._guardar_decisiones()  # Pitfall 2: memoria de decisión protegida
                 self._purgar_sin_commit()
                 total = self._persistir_fuente(fuente)
                 self.session.commit()
+                sembrar_escenario_demo(self.session)  # D-19/D-20 (Fase 4)
                 return total
             except Exception:
                 self.session.rollback()
@@ -329,3 +352,133 @@ class ServicioIngesta:
                 else None
             ),
         }
+
+
+# ------------------------------------------------------------------ escenario demo (D-19/D-20, Fase 4)
+def sembrar_escenario_demo(session) -> None:
+    """Siembra la historia completa del producto tras cada carga (D-19/D-20).
+
+    - UNA intervenci�n ejecutada con fecha real PASADA (FECHA_REAL_DEMO, dentro
+      de feb-oct 2026 para que las ventanas 4+4 del comparativo nazcan
+      completas) con evidencia foto marcada y proxima revision a +28 dias.
+    - UN caso con fecha objetivo pasada SIN ejecucion (queda vencido � las
+      tres capas del sketch 007 que la usuaria valido).
+
+    IDEMPOTENCIA (Pitfall 6): get-or-create por marca determinista � la nota
+    de ejecucion con texto fijo y la decision vencida por su fecha objetivo
+    fija; recargar NUNCA duplica ejecuciones ni evidencias. Todo nace
+    es_simulado=True (marca de datos simulados). La mejora visible del
+    comparativo (menos criticos y PET minimo que sube en la ventana despues,
+    D-19) la produce la distribucion del generador sobre la interseccion
+    intervenida � el sembrado no altera la carga normal.
+    """
+    from datetime import date, timedelta
+    from pathlib import Path
+
+    from app.config import BACKEND_ROOT, get_settings
+    from app.models import Evidencia, Persona, RecomendacionCatalogo
+    from app.services.generador import (
+        CASO_VENCIDO_DEMO,
+        FECHA_REAL_DEMO,
+        INTERSECCION_DEMO,
+        NOTA_EJECUCION_DEMO,
+        NOMBRE_ARCHIVO_FOTO_DEMO,
+    )
+
+    # Marca de idempotencia: la ejecucion demo existe ya (por su nota fija).
+    if session.scalar(select(Ejecucion).where(Ejecucion.nota == NOTA_EJECUCION_DEMO)):
+        return
+
+    interseccion = session.scalar(
+        select(Interseccion).where(Interseccion.nombre == INTERSECCION_DEMO)
+    )
+    if interseccion is None:
+        return  # sin la interseccion ancla no hay escenario (carga atipica)
+
+    responsable = session.scalar(select(Persona).where(Persona.rol == "ejecucion"))
+    registrador = session.scalar(select(Persona).where(Persona.rol == "decision"))
+    recomendacion = session.scalar(select(RecomendacionCatalogo).limit(1))
+    if responsable is None or registrador is None:
+        return  # sin catalogo de personas no hay demo (seed del lifespan cubre)
+
+    # --- Intervencion ejecutada (ventanas completas, D-20) ---
+    evento_intervenido = session.scalar(
+        select(EventoNearness)
+        .where(EventoNearness.interseccion_id == interseccion.id)
+        .order_by(EventoNearness.fecha_hora.asc())
+        .limit(1)
+    )
+    if evento_intervenido is not None:
+        decision = Decision(
+            evento_id=evento_intervenido.id,
+            version=1,
+            estado="seguimiento",  # D-05: con ejecucion registrada
+            recomendacion_id=recomendacion.id if recomendacion else None,
+            texto_final="Intervencion demo: reduccion de velocidad y pintura de ceja",
+            responsable_id=responsable.id,
+            registrado_por_id=registrador.id,
+            fecha_objetivo=FECHA_REAL_DEMO - timedelta(days=14),
+        )
+        session.add(decision)
+        session.flush()
+        ejecucion = Ejecucion(
+            decision_id=decision.id,
+            responsable_id=responsable.id,
+            nota=NOTA_EJECUCION_DEMO,  # MARCA de idempotencia
+            fecha_real=FECHA_REAL_DEMO,
+            proxima_revision=FECHA_REAL_DEMO + timedelta(days=28),
+        )
+        session.add(ejecucion)
+        session.flush()
+
+        # Foto demo: bytes PNG minimos escritos con nombre FIJO determinista
+        # (mismo archivo re-escrito, jamas duplicado) � ruta relativa D-03.
+        evidencias_dir = Path(get_settings().evidencias_dir)
+        if not evidencias_dir.is_absolute():
+            evidencias_dir = BACKEND_ROOT / evidencias_dir
+        evidencias_dir.mkdir(parents=True, exist_ok=True)
+        (evidencias_dir / NOMBRE_ARCHIVO_FOTO_DEMO).write_bytes(
+            b"\x89PNG\r\n\x1a\n" + b"\x00" * 128
+        )
+        session.add(
+            Evidencia(
+                ejecucion_id=ejecucion.id,
+                ruta=f"evidencias/{NOMBRE_ARCHIVO_FOTO_DEMO}",
+                tipo="foto",
+                nombre_original=NOMBRE_ARCHIVO_FOTO_DEMO,
+            )
+        )
+
+    # --- Caso vencido (fecha objetivo pasada SIN ejecucion � sketch 007) ---
+    evento_vencido = session.scalar(
+        select(EventoNearness)
+        .where(EventoNearness.interseccion_id == interseccion.id)
+        .order_by(EventoNearness.fecha_hora.desc())
+        .limit(1)
+    )
+    if evento_vencido is not None and evento_vencido.id != (evento_intervenido.id if evento_intervenido else None):
+        vencida_existente = session.scalar(
+            select(Decision).where(Decision.texto_final == CASO_VENCIDO_DEMO)
+        )
+        if vencida_existente is None:
+            session.add(
+                Decision(
+                    evento_id=evento_vencido.id,
+                    version=(
+                        session.scalar(
+                            select(func.max(Decision.version)).where(
+                                Decision.evento_id == evento_vencido.id
+                            )
+                        )
+                        or 0
+                    )
+                    + 1,
+                    estado="en_curso",
+                    texto_final=CASO_VENCIDO_DEMO,  # MARCA de idempotencia
+                    responsable_id=responsable.id,
+                    registrado_por_id=registrador.id,
+                    fecha_objetivo=date.today() - timedelta(days=10),  # pasada
+                )
+            )
+
+    session.commit()

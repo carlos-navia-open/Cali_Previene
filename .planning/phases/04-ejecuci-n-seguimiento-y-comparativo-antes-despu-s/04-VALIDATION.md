@@ -3,10 +3,11 @@ phase: "04"
 slug: "ejecuci-n-seguimiento-y-comparativo-antes-despu-s"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-11-23"
+validated: "2026-11-24"
 ---
 
 # Phase 04 — Validation Strategy
@@ -40,21 +41,31 @@ created: "2026-11-23"
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 04-01-01 | 01 | 0 | EXEC-01, EXEC-02, EXEC-03, COMP-01, COMP-02, COMP-03 | T-04-01 / T-04-02 / T-04-03 | Validación de evidencia (magic bytes), flujo de estados protegido | unit | `uv run --directory backend pytest tests/test_ejecucion.py -q` | ❌ W0 | ⬜ pending |
-| 04-01-02 | 01 | 0 | COMP-01, COMP-02, COMP-03 | — | Umbrales de banda validados en rango | unit | `uv run --directory backend pytest tests/test_comparativo.py -q` | ❌ W0 | ⬜ pending |
-| 04-01-03 | 01 | 0 | EXEC-01, COMP-01 | — | N/A | unit (frontend) | `npm --prefix frontend test -- --run src/pages/Seguimiento.test.tsx` | ❌ W0 | ⬜ pending |
+| 04-01-T1 | 01 | 1 | gate humano T-04-SC | T-04-SC | Package Legitimacy Audit de python-multipart | checkpoint:human-verify | — (APROBADO por la usuaria — 04-01-SUMMARY) | n/a | ✅ gate resuelto |
+| 04-01-T2 | 01 | 1 | EXEC-01 | T-04-01/02/03 | Magic bytes + uuid server-side + límites de upload | unit (backend) | `uv run --directory backend pytest tests/test_ejecucion.py -q` | ✅ | ✅ green (18 passed) |
+| 04-01-T3 | 01 | 1 | EXEC-02, EXEC-03 | T-04-04 | Guard no juez y parte, 409 históricas, computados server-side | unit (backend) | `uv run --directory backend pytest tests/test_ejecucion.py -q` | ✅ | ✅ green |
+| 04-02-T1 | 02 | 2 | COMP-01, COMP-02 | T-04-10 | Ventanas semiabiertas, PET mínimo, SQL parametrizado | unit (backend) | `uv run --directory backend pytest tests/test_comparativos.py -q` | ✅ | ✅ green (5 passed) |
+| 04-02-T2 | 02 | 2 | COMP-03 | T-04-07/09 | Validación 0 < crítico < alto server-side, congelación D-18 | unit (backend) | `uv run --directory backend pytest tests/test_parametros_bandas.py tests/test_comparativos.py -q` | ✅ | ✅ green |
+| 04-02-T3 | 02 | 2 | D-19/D-20 | — | Idempotencia del escenario demo por marca determinista | unit (backend) | `uv run --directory backend pytest tests/test_ingesta.py -q` | ✅ | ✅ green |
+| 04-03-T1 | 03 | 2 | EXEC-03 | — | KPIs/etiquetas/vencida SERVIDOS (C-2), filtro persistente | unit (frontend) | `npm --prefix frontend test -- --run` | ✅ | ✅ green (7 tests) |
+| 04-03-T2 | 03 | 2 | EXEC-01 | T-04-08 | Validación cliente solo UX; FormData sin Content-Type; WR-03 conservación | unit (frontend) | `npm --prefix frontend test -- --run` | ✅ | ✅ green (5 tests) |
+| 04-03-T3 | 03 | 2 | EXEC-02 | T-04-11 | Cierre con identidad separada; payload en_curso JAMÁS decidida | unit (frontend) | `npm --prefix frontend test -- --run` | ✅ | ✅ green (Test A/B/C) |
+| 04-04-T1 | 04 | 3 | gate humano S-09/D-15 | — | Ubicación del comparativo confirmada por la usuaria | checkpoint:human-verify | — ("ambos" — 04-04-SUMMARY) | n/a | ✅ gate resuelto |
+| 04-04-T2 | 04 | 3 | COMP-01, COMP-02 | WR-06 | Sin banda derivada en cliente; teal SOLO con mejora real | unit (frontend) | `npm --prefix frontend test -- --run` | ✅ | ✅ green (6 tests) |
+| 04-04-T3 | 04 | 3 | COMP-03 | T-04-09 | 422 operable sin perder valores; notas D-18/tope 5 s | unit (frontend) | `npm --prefix frontend test -- --run` | ✅ | ✅ green (U1–U3) |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — el planner debe ajustar IDs de tarea/plan y referencias de archivo a lo que produzca el PLAN real; esta tabla siembra la intención Wave 0 del Validation Architecture de 04-RESEARCH.md.*
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — mapa ajustado a las tareas REALES de los 4 PLANs ejecutados (el seed de plantilla referenciaba `test_comparativo.py`; el archivo real es `test_comparativos.py`). Cierre de fase verificado: backend 121 passed, frontend 88 passed, build OK.*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `backend/tests/test_ejecucion.py` — stubs para EXEC-01/02/03 (registro de ejecución con evidencia, transición a seguimiento)
-- [ ] `backend/tests/test_comparativo.py` — stubs para COMP-01/02/03 (bandas de severidad configurables, PET mínimo antes/después)
-- [ ] `frontend/src/pages/Seguimiento.test.tsx` — stubs para la pantalla de seguimiento/comparativo (pantalla 6)
+- [x] `backend/tests/test_ejecucion.py` — 18 pruebas de EXEC-01/02/03 (registro con evidencia, transición a seguimiento, cierre, seguimiento computados)
+- [x] `backend/tests/test_comparativos.py` + `backend/tests/test_parametros_bandas.py` — COMP-01/02/03 (comparativo, congelación D-18, umbrales 422)
+- [x] `frontend/src/pages/Seguimiento.test.tsx` — pantalla de seguimiento (pantalla 6, D-09/D-10)
+- [x] Completado con la ejecución: `RegistroEjecucion.test.tsx`, `Evento.test.tsx` (suite Fase 4), `Comparativos.test.tsx`, `Admin.test.tsx` (suite bandas), `test_ingesta.py` (escenario demo)
 
-*Fuente: sección Validation Architecture de 04-RESEARCH.md (Wave 0: 3 archivos de test backend + 3 de front).*
+*Fuente: sección Validation Architecture de 04-RESEARCH.md; los stubs sembrados se materializaron como suites completas durante la ejecución.*
 
 ---
 
@@ -68,11 +79,19 @@ created: "2026-11-23"
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-11-24
+
+## Validation Audit 2026-11-24
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |

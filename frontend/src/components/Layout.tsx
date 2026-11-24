@@ -31,6 +31,15 @@ export default function Layout({ children }: LayoutProps) {
               <Nav.Link as={NavLink} to="/decisiones">
                 Decisiones
               </Nav.Link>
+              {/* Fase 4 (sketch 007): pantalla 6 de seguimiento — vencidos
+                  siempre visibles. */}
+              <Nav.Link as={NavLink} to="/seguimiento">
+                Seguimiento
+              </Nav.Link>
+              {/* Fase 4 (S-09 = ambos): vista del comparativo antes/después. */}
+              <Nav.Link as={NavLink} to="/comparativos">
+                Comparativos
+              </Nav.Link>
               <Nav.Link as={NavLink} to="/admin">
                 Administración
               </Nav.Link>

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Decision, EventoNearness, Persona, RecomendacionCatalogo
 from app.schemas.decisiones import DecisionNuevaDTO
-from app.services.ingesta import cerradura_ingesta
+from app.services.cerradura import cerradura_ingesta
 
 
 class EventoNoEncontrado(LookupError):
@@ -103,9 +103,12 @@ class ServicioDecisiones:
                     )
                 if vigente.estado == "anulada":
                     raise AnulacionInvalida("La decisión vigente ya está anulada.")
-                if vigente.estado != "decidida":
+                # Enmienda D-05 (Fase 4): las decisiones NACEN en_curso — la
+                # anulación aplica a decidida (filas históricas) o en_curso;
+                # seguimiento/cerrada tienen su propio flujo (ejecutar/cerrar).
+                if vigente.estado not in ("decidida", "en_curso"):
                     raise AnulacionInvalida(
-                        "Solo se puede anular una decisión decidida."
+                        "Solo se puede anular una decisión decidida o en curso."
                     )
                 # C-1: la versión nueva HEREDA de la vigente contenido y
                 # responsables — el historial queda autocontenido.

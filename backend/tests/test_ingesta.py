@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 
 from app.models import EventoNearness, RegistroIngesta
 from app.services.ingesta import ServicioIngesta
+from app.services.priorizacion import banda_de
 
 
 @pytest.fixture
@@ -26,7 +27,16 @@ def test_purgar_borra_solo_simulados_y_recarga(cliente_con_datos: TestClient, se
     # Sembrar un evento "real" que debe sobrevivir (D-11).
     from datetime import datetime
 
-    from app.models import ActorVial, Interseccion
+    from app.models import ActorVial, Decision, Interseccion
+
+    # Pitfall 6 (Fase 4): la carga SIEMBRA el escenario demo con decisiones —
+    # la guardia de purga (REC-04) bloquea mientras existan (comportamiento
+    # probado aparte). Para ESTA prueba de purga exitosa se retiran las
+    # decisiones demo por sesión ("gestione esas decisiones", manual): la
+    # anulación por API solo aplica a decidida/en_curso (enmienda D-05) y la
+    # demo queda en seguimiento.
+    sesion_prueba.query(Decision).delete(synchronize_session=False)
+    sesion_prueba.commit()
 
     inter = Interseccion(nombre="Intersección real")
     actor = ActorVial(nombre="Actor real", peso_relativo=1.0)
@@ -39,6 +49,7 @@ def test_purgar_borra_solo_simulados_y_recarga(cliente_con_datos: TestClient, se
             pet_segundos=2.5,
             actor_principal_id=actor.id,
             es_simulado=False,
+            banda=banda_de(2.5),  # D-18 (Fase 4): congelada en la inserción
             video_url=None,
             fuente="api_cgm",
         )
@@ -74,7 +85,18 @@ def test_purgar_preserva_registro_y_agregados_de_fuente_real(
     (línea base de Fase 4) de una fuente real — solo borra lo simulado."""
     from datetime import date
 
-    from app.models import ActorVial, AgregadoActor, Interseccion, PeriodoAgregado
+    from app.models import (
+        ActorVial,
+        AgregadoActor,
+        Decision,
+        Interseccion,
+        PeriodoAgregado,
+    )
+
+    # Pitfall 6 (Fase 4): retirar las decisiones demo para poder purgar
+    # ("gestione esas decisiones" — el flujo del manual; ver prueba anterior).
+    sesion_prueba.query(Decision).delete(synchronize_session=False)
+    sesion_prueba.commit()
 
     inter = Interseccion(nombre="Intersección real WR-02")
     sesion_prueba.add(inter)
@@ -150,7 +172,7 @@ def _decidir_evento_simulado(cliente: TestClient, sesion) -> int:
     respuesta = cliente.post(
         f"/api/eventos/{evento.id}/decisiones",
         json={
-            "estado": "decidida",
+            "estado": "en_curso",  # nacimiento en_curso (enmienda D-05)
             "texto_final": "Decisión que debe sobrevivir a la purga",
             "responsable_id": responsable.id,
             "registrado_por_id": registrador.id,
@@ -205,16 +227,21 @@ def test_tras_el_409_el_conteo_de_decisiones_no_cambia(
     assert sesion_prueba.query(Decision).count() == decisiones_antes
 
 
-def test_recargar_sin_decisiones_preserva_el_catalogo_semilla(
+def test_recargar_sin_decisiones_preserva_el_catalogo_semilla(  # noqa: C901
     cliente_con_datos: TestClient, sesion_prueba
 ) -> None:
     """Test 4: el catálogo semilla sobrevive al ciclo de recarga (datos de
     referencia del producto, no de la fuente — D-13/Pitfall 7)."""
-    from app.models import CausaProbable, RecomendacionCatalogo
+    from app.models import CausaProbable, Decision, RecomendacionCatalogo
 
     causas_antes = sesion_prueba.query(CausaProbable).count()
     recs_antes = sesion_prueba.query(RecomendacionCatalogo).count()
     assert causas_antes > 0 and recs_antes > 0
+
+    # Pitfall 6 (Fase 4): retirar las decisiones demo para que la recarga
+    # pase la guardia (flujo del manual; ver prueba de purga exitosa).
+    sesion_prueba.query(Decision).delete(synchronize_session=False)
+    sesion_prueba.commit()
 
     recarga = cliente_con_datos.post("/api/admin/ingesta/recargar")
     assert recarga.status_code == 200
@@ -338,3 +365,108 @@ def test_cli_operacion_invalida_devuelve_codigo_2(tmp_path, monkeypatch, capsys)
     Base.metadata.create_all(engine_cli)
 
     assert cli_main(["operacion-fantasma"]) == 2
+
+
+# ------------------------------------------------------------------ escenario demo (D-19/D-20, Fase 4)
+def test_escenario_demo_se_siembra_tras_cargar(
+    cliente_con_datos: TestClient, sesion_prueba
+) -> None:
+    """(a) Tras cargar() existen la intervencion demo (ejecucion + evidencia
+    + proxima revision con fecha real pasada) y el caso vencido (fecha
+    objetivo pasada SIN ejecucion � sketch 007)."""
+    from datetime import date
+
+    from app.models import Decision, Ejecucion, Evidencia
+    from app.services.generador import (
+        CASO_VENCIDO_DEMO,
+        FECHA_REAL_DEMO,
+        NOTA_EJECUCION_DEMO,
+    )
+
+    demo = sesion_prueba.query(Ejecucion).filter(Ejecucion.nota == NOTA_EJECUCION_DEMO).one()
+    assert demo.fecha_real == FECHA_REAL_DEMO
+    assert FECHA_REAL_DEMO < date(2026, 10, 1)  # dentro de feb-oct 2026 (D-20)
+    # D-11: proxima revision sugerida a +28 dias de la fecha real.
+    from datetime import timedelta
+
+    assert demo.proxima_revision == FECHA_REAL_DEMO + timedelta(days=28)
+    evidencia = sesion_prueba.query(Evidencia).filter(Evidencia.ejecucion_id == demo.id).one()
+    assert evidencia.tipo == "foto"
+    assert evidencia.ruta.startswith("evidencias/")
+    decision_demo = sesion_prueba.get(Decision, demo.decision_id)
+    assert decision_demo.estado == "seguimiento"  # D-05: con ejecucion registrada
+
+    # El caso vencido: vigente en_curso con fecha objetivo pasada y SIN ejecucion.
+    vencido = (
+        sesion_prueba.query(Decision)
+        .filter(Decision.texto_final == CASO_VENCIDO_DEMO)
+        .one()
+    )
+    assert vencido.estado == "en_curso"
+    assert vencido.fecha_objetivo < date.today()
+    assert sesion_prueba.query(Ejecucion).filter(Ejecucion.decision_id == vencido.id).count() == 0
+
+    # Todo nace con la marca de datos simulados.
+    evento_demo = sesion_prueba.get(type(decision_demo), decision_demo.id).evento_id
+    from app.models import EventoNearness
+
+    assert sesion_prueba.get(EventoNearness, evento_demo).es_simulado is True
+
+
+def test_escenario_demo_es_idempotente_en_recargar(cliente_con_datos: TestClient, sesion_prueba) -> None:
+    """(b) Pitfall 6: recargar dos veces deja los MISMOS conteos de
+    ejecuciones/evidencias demo (sin duplicados)."""
+    from app.models import Decision, Ejecucion, Evidencia
+
+    # La primera recarga necesita pasar la guardia de purga (las decisiones
+    # demo bloquean — Pitfall 6): se retiran por sesión ("gestione esas
+    # decisiones", manual); el sembrado las vuelve a crear idempotente.
+    sesion_prueba.query(Decision).delete(synchronize_session=False)
+    sesion_prueba.commit()
+
+    primera = cliente_con_datos.post("/api/admin/ingesta/recargar")
+    assert primera.status_code == 200
+    ejecuciones_1 = sesion_prueba.query(Ejecucion).count()
+    evidencias_1 = sesion_prueba.query(Evidencia).count()
+    assert ejecuciones_1 == 1 and evidencias_1 == 1
+
+    segunda = cliente_con_datos.post("/api/admin/ingesta/recargar")
+    assert segunda.status_code == 200
+    assert sesion_prueba.query(Ejecucion).count() == ejecuciones_1
+    assert sesion_prueba.query(Evidencia).count() == evidencias_1
+
+
+def test_purga_con_decisiones_demo_responde_409(cliente_con_datos: TestClient) -> None:
+    """(c) La purga con las decisiones demo (que el sembrado crea) responde
+    409 con el mensaje existente de la guardia (Pitfall 6, por diseno)."""
+    respuesta = cliente_con_datos.delete("/api/admin/ingesta")
+    assert respuesta.status_code == 409
+    assert "decisiones" in respuesta.json()["detail"].lower()
+
+
+def test_comparativo_demo_muestra_mejora_visible(cliente_con_datos: TestClient, sesion_prueba) -> None:
+    """(d) D-19: el comparativo de la interseccion demo muestra mejora en la
+    ventana despues (menos criticos y PET minimo que sube)."""
+    from app.models import Decision, Ejecucion
+    from app.services.generador import NOTA_EJECUCION_DEMO, INTERSECCION_DEMO
+
+    demo = sesion_prueba.query(Ejecucion).filter(Ejecucion.nota == NOTA_EJECUCION_DEMO).one()
+    decision_demo = sesion_prueba.get(Decision, demo.decision_id)
+    from app.models import EventoNearness
+
+    interseccion_id = (
+        sesion_prueba.query(EventoNearness)
+        .filter(EventoNearness.id == decision_demo.evento_id)
+        .one()
+        .interseccion_id
+    )
+
+    respuesta = cliente_con_datos.get(f"/api/comparativos/{interseccion_id}")
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    # D-20: la demo nace con ambas ventanas completas (fecha real de agosto).
+    assert cuerpo["ventana_completa"] is True
+    # D-19: mejora visible � menos criticos despues y PET minimo que sube.
+    assert cuerpo["conteos_despues"]["critico"] < cuerpo["conteos_antes"]["critico"]
+    if cuerpo["pet_minimo_despues"] is not None and cuerpo["pet_minimo_antes"] is not None:
+        assert cuerpo["pet_minimo_despues"] > cuerpo["pet_minimo_antes"]

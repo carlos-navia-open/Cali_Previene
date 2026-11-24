@@ -1,15 +1,26 @@
-import { Alert, Button, Card, Col, Container, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from "react-bootstrap";
 import { useEffect, useState } from "react";
 import {
   EstadoIngesta,
+  ParametrosBandas,
   cargarDatosDemostracion,
+  guardarParametrosBandas,
   obtenerEstadoIngesta,
+  obtenerParametrosBandas,
   purgarDatosSimulados,
   recargarDatosSimulados,
 } from "../api/cliente";
 import ConfirmacionAccion from "../components/ConfirmacionAccion";
 
 type EstadoCarga = "inactivo" | "cargando" | "exito" | "error";
+
+/**
+ * WR-03: borrador de los umbrales como TEXTO tal como se escribe — un campo
+ * vacío o con valor no numérico NO viaja al PUT como 0/NaN (Number("") === 0
+ * y Number("1,5") === NaN → JSON null → 422 con mensaje confuso). El
+ * guardado parsea y valida en el cliente antes de enviar.
+ */
+type BorradorUmbrales = { critico_max: string; alto_max: string };
 
 function formatearFecha(valor: string | null): string {
   if (!valor) return "—";
@@ -29,11 +40,21 @@ export default function Admin() {
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [confirmarPurga, setConfirmarPurga] = useState(false);
+  // COMP-03 (Fase 4): umbrales de bandas editables sin tocar código.
+  const [umbrales, setUmbrales] = useState<ParametrosBandas | null>(null);
+  const [borradorUmbrales, setBorradorUmbrales] = useState<BorradorUmbrales | null>(null);
+  const [cargaUmbrales, setCargaUmbrales] = useState<EstadoCarga>("inactivo");
+  const [exitoUmbrales, setExitoUmbrales] = useState<string | null>(null);
+  const [errorUmbrales, setErrorUmbrales] = useState<string | null>(null);
 
   useEffect(() => {
     obtenerEstadoIngesta()
       .then(setEstado)
       .catch((error: Error) => setMensajeError(error.message));
+    // COMP-03: lectura inicial de los umbrales vigentes (fila única de BD).
+    obtenerParametrosBandas()
+      .then(setUmbrales)
+      .catch((error: Error) => setErrorUmbrales(error.message));
   }, []);
 
   async function ejecutar(accion: () => Promise<EstadoIngesta>, exito: string): Promise<void> {
@@ -53,6 +74,53 @@ export default function Admin() {
 
   const yaCargada = (estado?.total_eventos ?? 0) > 0;
   const ocupada = carga === "cargando";
+
+  /**
+   * WR-03: el cambio de un umbral queda en el BORRADOR de texto — los
+   * valores no numéricos (campo vacío, coma decimal es-CO) no se mandan
+   * jamás al PUT; se avisa en el cliente.
+   */
+  function cambiarUmbral(campo: "critico_max" | "alto_max", valor: string): void {
+    setBorradorUmbrales((b) => ({
+      critico_max: b?.critico_max ?? String(umbrales?.critico_max ?? ""),
+      alto_max: b?.alto_max ?? String(umbrales?.alto_max ?? ""),
+      [campo]: valor,
+    }));
+  }
+
+  /** Guarda los umbrales (PUT) — la validación 0 < X < Y vive server-side. */
+  async function guardarUmbrales(): Promise<void> {
+    if (umbrales === null) return;
+    // WR-03: campo vacío o no numérico → mensaje propio del cliente SIN
+    // hacer el PUT (el 422 del backend no explica lo que el usuario ve).
+    const critico =
+      borradorUmbrales === null ? umbrales.critico_max : Number(borradorUmbrales.critico_max);
+    const alto =
+      borradorUmbrales === null ? umbrales.alto_max : Number(borradorUmbrales.alto_max);
+    if (!Number.isFinite(critico) || !Number.isFinite(alto)) {
+      setErrorUmbrales(
+        "Escriba los dos umbrales en segundos, con punto decimal (p. ej. 1.5): ningún campo puede quedar vacío.",
+      );
+      setCargaUmbrales("error");
+      return;
+    }
+    setCargaUmbrales("cargando");
+    setErrorUmbrales(null);
+    setExitoUmbrales(null);
+    try {
+      setUmbrales(
+        await guardarParametrosBandas({ ...umbrales, critico_max: critico, alto_max: alto }),
+      );
+      setExitoUmbrales("Umbrales guardados ✓");
+      setCargaUmbrales("exito");
+      setBorradorUmbrales(null);
+    } catch (error) {
+      // 422 del validador (0 < crítico < alto) u otro: mensaje operable SIN
+      // desmontar la sección ni perder los valores escritos.
+      setErrorUmbrales((error as Error).message);
+      setCargaUmbrales("error");
+    }
+  }
 
   return (
     <Container>
@@ -117,6 +185,96 @@ export default function Admin() {
                   Recargar
                 </Button>
               </div>
+            </Card.Body>
+          </Card>
+
+          {/* COMP-03 (Fase 4): umbrales de bandas — operable por ENRUTA sin
+              tocar código (D-16/D-17, alcance global). */}
+          <Card className="shadow-sm mb-3" data-testid="card-umbrales">
+            <Card.Body>
+              <Card.Title>Bandas de severidad (PET)</Card.Title>
+              <Card.Text>
+                Estos umbrales aplican a todo el tablero y al comparativo.
+              </Card.Text>
+              {errorUmbrales && (
+                <Alert variant="danger" role="alert" data-testid="error-umbrales">
+                  {errorUmbrales}
+                </Alert>
+              )}
+              {exitoUmbrales && (
+                <Alert variant="success" role="status" data-testid="exito-umbrales">
+                  {exitoUmbrales}
+                </Alert>
+              )}
+              {umbrales === null && cargaUmbrales !== "exito" ? (
+                <p className="text-body-secondary mb-0">
+                  {errorUmbrales ? "" : "Consultando umbrales…"}
+                </p>
+              ) : (
+                <>
+                  <Row className="g-3">
+                    <Col md={4}>
+                      <Form.Label className="small fw-semibold" htmlFor="umbral-critico">
+                        {/* Etiquetas con coma decimal es-CO (formatoPet). */}
+                        Crítico: menos de {umbrales?.critico_max.toFixed(2).replace(".", ",")} s
+                      </Form.Label>
+                      <Form.Control
+                        id="umbral-critico"
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        value={borradorUmbrales?.critico_max ?? umbrales?.critico_max ?? ""}
+                        onChange={(e) => cambiarUmbral("critico_max", e.target.value)}
+                      />
+                    </Col>
+                    <Col md={4}>
+                      <Form.Label className="small fw-semibold" htmlFor="umbral-alto">
+                        Alto: de {umbrales?.critico_max.toFixed(2).replace(".", ",")} a{" "}
+                        {umbrales?.alto_max.toFixed(2).replace(".", ",")} s
+                      </Form.Label>
+                      <Form.Control
+                        id="umbral-alto"
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        value={borradorUmbrales?.alto_max ?? umbrales?.alto_max ?? ""}
+                        onChange={(e) => cambiarUmbral("alto_max", e.target.value)}
+                      />
+                    </Col>
+                    <Col md={4}>
+                      <Form.Label className="small fw-semibold">
+                        Moderado: {umbrales?.alto_max.toFixed(2).replace(".", ",")} s o más
+                      </Form.Label>
+                      <p className="cp-hint mb-0">Sin tope superior.</p>
+                    </Col>
+                  </Row>
+                  <p className="cp-hint mt-2 mb-0" data-testid="nota-congelacion">
+                    Los umbrales nuevos aplican a los eventos que lleguen después:
+                    los eventos ya clasificados conservan su banda original. El
+                    comparativo recalcula ambas ventanas con los umbrales vigentes
+                    para comparar con la misma vara.
+                  </p>
+                  <p className="cp-hint" data-testid="nota-tope">
+                    El tope de 5 s del moderado queda por validar con el
+                    Observatorio/ENRUTA.
+                  </p>
+                  <Button
+                    variant="primary"
+                    className="cp-btn-registrar"
+                    onClick={() => void guardarUmbrales()}
+                    disabled={cargaUmbrales === "cargando"}
+                  >
+                    {cargaUmbrales === "cargando" ? (
+                      <>
+                        <Spinner as="span" size="sm" className="me-2" aria-hidden="true" />
+                        Guardando…
+                      </>
+                    ) : (
+                      "Guardar umbrales"
+                    )}
+                  </Button>
+                </>
+              )}
             </Card.Body>
           </Card>
 

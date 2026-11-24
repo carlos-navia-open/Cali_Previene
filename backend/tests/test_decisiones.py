@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.schemas.decisiones import DecisionNuevaDTO
 from app.services.decisiones import ServicioDecisiones
+from app.services.priorizacion import banda_de
 
 
 # ---------------------------------------------------------------- fixtures artesanales
@@ -80,6 +81,7 @@ def evento(sesion_prueba: Session) -> int:
         fecha_hora=datetime(2026, 10, 15, 8, 30),
         pet_segundos=0.8,
         actor_principal_id=actor.id,
+        banda=banda_de(0.8),  # D-18 (Fase 4): congelada en la inserción
         fuente="simulado",
     )
     sesion_prueba.add(ev)
@@ -88,9 +90,13 @@ def evento(sesion_prueba: Session) -> int:
 
 
 def _cuerpo_decision(catalogo: dict, **cambios) -> dict:
-    """Cuerpo válido por defecto para el POST de decisiones."""
+    """Cuerpo válido por defecto para el POST de decisiones.
+
+    Enmienda D-05 (Fase 4): las decisiones NACEN "en_curso" — crear con
+    "decidida"/"seguimiento"/"cerrada" responde 422 (los mueve el flujo).
+    """
     cuerpo = {
-        "estado": "decidida",
+        "estado": "en_curso",
         "recomendacion_id": catalogo["recomendacion_id"],
         "texto_final": None,
         "responsable_id": catalogo["responsable_id"],
@@ -112,8 +118,9 @@ def test_post_crea_decision_v1_con_etiqueta_es_co(
     assert respuesta.status_code == 201, respuesta.text
     cuerpo = respuesta.json()
     assert cuerpo["version"] == 1
-    assert cuerpo["estado"] == "decidida"
-    assert cuerpo["estado_etiqueta"] == "Decidida"  # etiqueta servida por el backend
+    # Enmienda D-05 ("● En curso al registrar"): nace en_curso, no decidida.
+    assert cuerpo["estado"] == "en_curso"
+    assert cuerpo["estado_etiqueta"] == "En curso"  # etiqueta servida por el backend
     assert cuerpo["evento_id"] == evento
     assert cuerpo["recomendacion_id"] == catalogo["recomendacion_id"]
     assert cuerpo["responsable_id"] == catalogo["responsable_id"]
@@ -188,7 +195,7 @@ def test_anulacion_crea_version_nueva_que_hereda(
         .all()
     )
     assert len(filas) == 2
-    assert filas[0].estado == "decidida"
+    assert filas[0].estado == "en_curso"  # nacimiento en_curso (enmienda D-05)
     assert filas[0].recomendacion_id == v1["recomendacion_id"]
     assert filas[0].apoyo_externo == "Secretaría de Infraestructura"
 
@@ -228,18 +235,32 @@ def test_validaciones_de_frontera_404_y_422(
     sin_contenido = cliente.post(
         f"/api/eventos/{evento}/decisiones",
         json={
-            "estado": "decidida",
+            "estado": "en_curso",
             "responsable_id": catalogo["responsable_id"],
             "registrado_por_id": catalogo["registrado_por_id"],
         },
     )
     assert sin_contenido.status_code == 422
 
+    # Enmienda D-05: crear con estados que solo mueve el flujo → 422 operable
+    # ("decidida" queda para filas históricas).
+    flujo = cliente.post(
+        f"/api/eventos/{evento}/decisiones",
+        json={
+            "estado": "decidida",
+            "recomendacion_id": catalogo["recomendacion_id"],
+            "responsable_id": catalogo["responsable_id"],
+            "registrado_por_id": catalogo["registrado_por_id"],
+        },
+    )
+    assert flujo.status_code == 422
+    assert "En curso" in flujo.json()["detail"][0]["msg"] or "En curso" in str(flujo.json()["detail"])
+
     # Sin responsable_id → 422 operable (servicio).
     sin_responsable = cliente.post(
         f"/api/eventos/{evento}/decisiones",
         json={
-            "estado": "decidida",
+            "estado": "en_curso",
             "recomendacion_id": catalogo["recomendacion_id"],
             "registrado_por_id": catalogo["registrado_por_id"],
         },
@@ -251,7 +272,7 @@ def test_validaciones_de_frontera_404_y_422(
     fantasma = cliente.post(
         f"/api/eventos/{evento}/decisiones",
         json={
-            "estado": "decidida",
+            "estado": "en_curso",
             "recomendacion_id": catalogo["recomendacion_id"],
             "responsable_id": 99999,
             "registrado_por_id": catalogo["registrado_por_id"],
@@ -289,6 +310,7 @@ def test_lista_con_filtros_paginacion_y_datos_resueltos(
         fecha_hora=datetime(2026, 10, 16, 9, 0),
         pet_segundos=1.5,
         actor_principal_id=actor.id,
+        banda=banda_de(1.5),  # D-18 (Fase 4)
         fuente="simulado",
     )
     sesion_prueba.add(ev2)
@@ -322,7 +344,7 @@ def test_lista_con_filtros_paginacion_y_datos_resueltos(
     assert fila["recomendacion_titulo"] == "Ajustar el temporizador del semáforo"
     assert fila["responsable_nombre"] == "Agente de tránsito Uno"
     assert fila["registrado_por_nombre"] == "Funcionaria de decisión Dos"
-    assert fila["estado_etiqueta"] == "Decidida"
+    assert fila["estado_etiqueta"] == "En curso"  # nacimiento en_curso (D-05)
 
     # Filtro por interseccion_id (vía el JOIN evento→intersección).
     por_inter = cliente.get(
@@ -335,8 +357,8 @@ def test_lista_con_filtros_paginacion_y_datos_resueltos(
     # Filtro por estado.
     anuladas = cliente.get("/api/decisiones", params={"estado": "anulada"})
     assert anuladas.json()["total"] == 0
-    decididas = cliente.get("/api/decisiones", params={"estado": "decidida"})
-    assert decididas.json()["total"] == 1
+    en_curso = cliente.get("/api/decisiones", params={"estado": "en_curso"})
+    assert en_curso.json()["total"] == 1
 
     # Filtro por responsable_id.
     por_resp = cliente.get(
@@ -369,7 +391,7 @@ def test_decisiones_persisten_al_reabrir_la_bd(
         filas = nueva.query(Decision).filter(Decision.evento_id == evento).all()
         assert len(filas) == 1
         assert filas[0].version == 1
-        assert filas[0].estado == "decidida"
+        assert filas[0].estado == "en_curso"  # enmienda D-05
 
 
 # ---------------------------------------------------------------- Test 8: bordes de versiones

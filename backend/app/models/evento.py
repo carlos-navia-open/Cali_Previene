@@ -43,6 +43,13 @@ class EventoNearness(Base):
     )
     # D-09/D-11: marcación simulado NOT NULL — la purga todo-o-nada solo borra estas filas.
     es_simulado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # D-18 (Fase 4): banda CONGELADA con que fue clasificado el evento —
+    # trazabilidad del porqué en algún momento eso había sido considerado
+    # crítico. NOT NULL SIN default ORM: el valor se calcula en la inserción
+    # (ingesta: banda_de(pet, umbrales vigentes); fixtures: banda_de(pet)) —
+    # un default enmascararía inserciones que olvidan la banda. Cambiar los
+    # umbrales NO reescribe esta columna (solo el comparativo recalcula).
+    banda: Mapped[str] = mapped_column(String(20), nullable=False)
     # D-23: video por referencia — ruta relativa bajo /media/, nunca URL arbitraria (T-1-03).
     video_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # D-11/D-14: causa probable marcada en el evento (RESEARCH Pattern 3).

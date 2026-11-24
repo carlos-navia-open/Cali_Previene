@@ -869,6 +869,26 @@ td.cp-pet-titular,
   border-color: var(--cp-borde);
 }
 
+/* Enum completo del sketch 007 (enmienda D-05): En curso azul, Seguimiento
+   teal y Cerrada gris — SIEMPRE texto + punto, nunca solo color. */
+.cp-chip.enc {
+  background-color: #e8eef8;
+  color: #1d4f9c;
+  border-color: #c9d8f0;
+}
+
+.cp-chip.seg {
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-teal);
+  border-color: #bcd8d2;
+}
+
+.cp-chip.cer {
+  background-color: #eef1f6;
+  color: var(--cp-texto-secundario);
+  border-color: var(--cp-borde);
+}
+
 .cp-chip.sin {
   background-color: transparent;
   color: var(--cp-texto-suave);
@@ -921,4 +941,386 @@ td.cp-pet-titular,
   border: 1px solid var(--cp-borde);
   color: var(--cp-texto-suave);
   font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- seguimiento (Fase 4, sketch 007)
+
+   tokens del tema; SIN valores de espaciado fuera de la escala. */
+.tab-est {
+  border: 1px solid var(--cp-borde);
+  background-color: var(--cp-superficie);
+  border-radius: 9999px;
+  color: var(--cp-texto-secundario);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab-est.on {
+  background-color: var(--cp-tinta);
+  border-color: var(--cp-tinta);
+  color: #fff;
+}
+
+.tab-est .cnt {
+  font-family: var(--cp-font-mono);
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background-color: var(--cp-fondo);
+  border: 1px solid var(--cp-borde);
+}
+
+.tab-est.on .cnt {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: transparent;
+  color: #fff;
+}
+
+
+.tab-est.tab-venc .cnt {
+  background-color: var(--cp-alto-fondo);
+  border-color: var(--cp-alto);
+  color: var(--cp-alto);
+}
+
+.grupo-estado td {
+  background-color: #fafbfd;
+  color: var(--cp-texto-secundario);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 14px;
+}
+
+.grupo-estado td.grupo-venc {
+  background-color: var(--cp-alto-fondo);
+  color: var(--cp-alto);
+}
+
+/* Fila vencida: banda lateral naranja (inset) + fecha naranja + tag. */
+.fila-venc {
+  box-shadow: inset 3px 0 0 var(--cp-alto);
+  padding-left: 11px;
+}
+
+.fila-venc .fecha-venc {
+  color: var(--cp-alto);
+  font-weight: 600;
+}
+
+.tag-venc {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cp-alto);
+  background-color: var(--cp-alto-fondo);
+  border-radius: 9999px;
+  padding: 1px 8px;
+  margin-top: 2px;
+}
+
+
+.cp-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.cp-kpi {
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-md);
+  padding: 10px 14px;
+}
+
+.cp-kpi-alerta {
+  color: var(--cp-alto);
+}
+
+@media (max-width: 640px) {
+  .cp-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Pills del enum completo (enmienda D-05): texto + punto, nunca solo color. */
+.pill-en_curso {
+  background-color: #e8eef8;
+  color: #1d4f9c;
+}
+
+.pill-seguimiento {
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-teal);
+}
+
+.pill-cerrada {
+  background-color: #eef1f6;
+  color: var(--cp-texto-secundario);
+}
+
+.pill-anulada {
+  background-color: #eef1f6;
+  color: var(--cp-texto-suave);
+}
+
+.pill-decidida {
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-teal);
+}
+
+
+.foco-wrap {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.foco-tarjeta {
+  padding: 0;
+  overflow: hidden;
+}
+
+.foco-head {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--cp-borde);
+  background-color: #fafbfd;
+}
+
+.foco-head:focus {
+  outline: none;
+}
+
+.dropzone {
+  border: 1.5px dashed #b6c0d2;
+  border-radius: var(--cp-radio-md);
+  background-color: #fafbfd;
+  color: var(--cp-texto-secundario);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 18px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dropzone:hover,
+.dropzone-activa {
+  border-color: var(--cp-teal);
+  background-color: var(--cp-teal-fondo);
+}
+
+.dropzone-ico {
+  font-size: 20px;
+  color: var(--cp-teal);
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  padding: 0 22px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+}
+
+.campo-completo {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .campos {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Chips de archivos con miniatura y ? (sketch 008). */
+.chips-archivos {
+  list-style: none;
+}
+
+.chip-archivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--cp-borde);
+  border-radius: 9999px;
+  background-color: var(--cp-superficie);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chip-nombre {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-quitar {
+  border: none;
+  background: none;
+  color: var(--cp-critico);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+
+.exito-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-teal);
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+.evid-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.evid-foto {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: var(--cp-radio-md);
+  border: 1px solid var(--cp-borde);
+  display: block;
+}
+
+/* ---------------------------------------------------------------- comparativo (Fase 4, sketch 009 variante A - S-09 = ambos) */
+.cp-comparativo {
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-lg);
+  padding: 18px 22px;
+  margin-top: 12px;
+}
+
+.ichip {
+  border: 1px solid var(--cp-borde);
+  background-color: var(--cp-superficie);
+  border-radius: 9999px;
+  color: var(--cp-texto-secundario);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ichip.on {
+  background-color: var(--cp-tinta);
+  border-color: var(--cp-tinta);
+  color: #fff;
+}
+
+/* Duelo de cifras titulares: Space Grotesk 44px/700, unidad a 20px. */
+.duelo {
+  gap: 28px;
+  padding: 18px 0 8px;
+}
+
+.duelo .lado .etq {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--cp-texto-suave);
+}
+
+.duelo .lado .pet {
+  font-family: var(--cp-font-display);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--cp-tinta);
+}
+
+/* La cifra despues en teal SOLO con mejora (excepcion bloqueada del sketch). */
+.duelo .lado .pet.pet-mejora {
+  color: var(--cp-teal);
+}
+
+.duelo .lado .pet.critico {
+  color: var(--cp-critico);
+}
+
+.duelo .lado .pet.alto {
+  color: var(--cp-alto);
+}
+
+.duelo .lado .pet.moderado {
+  color: var(--cp-moderado);
+}
+
+.duelo .flecha {
+  font-size: 30px;
+  font-weight: 400;
+  color: var(--cp-texto-suave);
+}
+
+/* Boton de ayuda (?) con foco visible (hover Y foco en el tooltip). */
+.cp-ayuda {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid var(--cp-borde);
+  background-color: var(--cp-fondo);
+  color: var(--cp-texto-secundario);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: help;
+  line-height: 1;
+}
+
+.frase-impacto {
+  max-width: 640px;
+  font-size: 16px;
+  padding: 10px 16px;
+  border-radius: var(--cp-radio-md);
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-tinta);
+  text-align: center;
+}
+
+/* Aviso honesto D-13 (amarillo bloqueado). */
+.aviso-parcial {
+  max-width: 640px;
+  background-color: var(--cp-aviso-fondo);
+  border: 1px solid var(--cp-aviso-borde);
+  border-radius: var(--cp-radio-md);
+  padding: 10px 16px;
+  font-size: 13.5px;
+  color: var(--cp-tinta);
+  text-align: center;
+}
+
+.conteos-wrap {
+  max-width: 640px;
+}
+
+.conteos-wrap .tendencia {
+  color: #7a869e;
+  font-weight: 600;
 }

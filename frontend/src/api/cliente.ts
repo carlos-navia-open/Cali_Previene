@@ -301,13 +301,16 @@ export interface DecisionLista {
 }
 
 /**
- * Estados VIGENTES en Fase 3 para el filtro de la memoria (D-08: el enum
- * completo se activa en Fase 4) — constante espejo documentada (patrón
- * FRANJAS): las opciones del select se construyen DESDE AQUÍ, no como
- * literales sueltos en la página (hallazgo de revisión de 03-05).
+ * Estados VIGENTES para el filtro de la memoria (D-08) — constante espejo
+ * documentada (patrón FRANJAS): las opciones del select se construyen DESDE
+ * AQUÍ, no como literales sueltos en la página (hallazgo de revisión de
+ * 03-05). Fase 4: enum completo activado (enmienda D-05 — las decisiones
+ * nacen en_curso; seguimiento/cerrada las mueve el flujo de ejecución).
  */
 export const ESTADOS_DECISION_FILTRO = [
-  { valor: "decidida", etiqueta: "Decidida" },
+  { valor: "en_curso", etiqueta: "En curso" },
+  { valor: "seguimiento", etiqueta: "Seguimiento" },
+  { valor: "cerrada", etiqueta: "Cerrada" },
   { valor: "anulada", etiqueta: "Anulada" },
 ] as const;
 
@@ -339,6 +342,8 @@ export interface DetalleEvento {
   causa_sugerida: CausaProbable | null;
   recomendaciones: Recomendacion[];
   decisiones: Decision[];
+  /** Fase 4 (EXEC-01/02): ejecución vigente con evidencia — null si no hay. */
+  ejecucion: EjecucionDetalle | null;
 }
 
 /** Cuerpo del POST de decisiones (D-06; anulación C-1: solo estado). */
@@ -405,4 +410,191 @@ export async function listarDecisiones(filtros: FiltrosDecisiones = {}): Promise
   const cadena = consulta.toString();
   const respuesta = await pedir(`/api/decisiones${cadena ? `?${cadena}` : ""}`);
   return procesar<DecisionLista>(respuesta);
+}
+
+// ---------------------------------------------------------------- seguimiento y ejecución (Fase 4, 04-01)
+
+/** Decisión con la auditoría del cierre (D-06/D-08) — espejo de DecisionDTO. */
+export interface DecisionConCierre extends Decision {
+  cerrada_por_id: number | null;
+  cerrada_por_nombre: string | null;
+  fecha_cierre: string | null;
+  observaciones_cierre: string | null;
+}
+
+/** Archivo de evidencia con URL servida — espejo de EvidenciaDTO (D-03). */
+export interface Evidencia {
+  id: number;
+  ruta: string;
+  /** "/media/evidencias/{archivo}" — computada por el backend (patrón video_url). */
+  url_servida: string;
+  tipo: "foto" | "documento";
+  nombre_original: string | null;
+}
+
+/** Ejecución del caso — espejo de EjecucionDetalleDTO (D-01..D-04, D-11). */
+export interface EjecucionDetalle {
+  id: number;
+  decision_id: number;
+  nota: string;
+  fecha_real: string;
+  proxima_revision: string | null;
+  responsable_id: number;
+  responsable_nombre: string;
+  evidencias: Evidencia[];
+}
+
+/**
+ * Fila de seguimiento — ESPEJO de SeguimientoFilaDTO (contrato C-2 de 04-01):
+ * estado_etiqueta, es_vencida y dias_vencido llegan COMPUTADOS por el
+ * backend (D-09) — el cliente NUNCA deriva estados, etiquetas ni vencidos.
+ */
+export interface SeguimientoFila {
+  decision_id: number;
+  evento_id: number;
+  version: number;
+  estado: EstadoDecision;
+  estado_etiqueta: string;
+  interseccion_id: number;
+  interseccion_nombre: string;
+  recomendacion_titulo: string | null;
+  pet_segundos: number;
+  /** WR-04: opcionales — el join del responsable es isouter; sin fila, el
+   * backend sirve null y la UI muestra "—". */
+  responsable_id: number | null;
+  responsable_nombre: string | null;
+  fecha_objetivo: string | null;
+  proxima_revision: string | null;
+  fecha_real_ejecucion: string | null;
+  es_vencida: boolean;
+  dias_vencido: number | null;
+}
+
+/** Página de seguimiento con conteos de KPI — espejo de SeguimientoListaDTO (D-10). */
+export interface SeguimientoLista {
+  total: number;
+  offset: number;
+  limit: number;
+  conteos: { en_curso: number; seguimiento: number; vencidos: number; cerrados: number };
+  filas: SeguimientoFila[];
+}
+
+/** GET /api/seguimiento — casos vigentes con computados server-side (EXEC-03). */
+export interface FiltrosSeguimiento {
+  estado?: EstadoDecision;
+  solo_vencidos?: boolean;
+  offset?: number;
+  limit?: number;
+}
+
+export async function listarSeguimiento(filtros: FiltrosSeguimiento = {}): Promise<SeguimientoLista> {
+  const consulta = new URLSearchParams();
+  if (filtros.estado !== undefined) consulta.set("estado", filtros.estado);
+  if (filtros.solo_vencidos !== undefined)
+    consulta.set("solo_vencidos", String(filtros.solo_vencidos));
+  if (filtros.offset !== undefined) consulta.set("offset", String(filtros.offset));
+  if (filtros.limit !== undefined) consulta.set("limit", String(filtros.limit));
+  const cadena = consulta.toString();
+  const respuesta = await pedir(`/api/seguimiento${cadena ? `?${cadena}` : ""}`);
+  return procesar<SeguimientoLista>(respuesta);
+}
+
+/**
+ * POST /api/decisiones/{id}/ejecucion — multipart con evidencia (EXEC-01,
+ * D-01..D-04). FormData con fotos[] + documento + nota + fecha_real +
+ * proxima_revision + responsable_id. NUNCA fijar Content-Type: el boundary
+ * del multipart lo pone el navegador (RESEARCH Pattern 2).
+ */
+export async function registrarEjecucion(decisionId: number, cuerpo: FormData): Promise<Decision> {
+  const respuesta = await pedir(`/api/decisiones/${decisionId}/ejecucion`, {
+    method: "POST",
+    body: cuerpo,
+  });
+  return procesar<Decision>(respuesta);
+}
+
+/**
+ * POST /api/decisiones/{id}/cierre — cierra el caso con auditoría (EXEC-02,
+ * D-06/D-08). JSON: cerrada_por_id obligatorio (identidad separada del
+ * ejecutor — guard server-side "no juez y parte") + observaciones opcionales.
+ */
+export async function cerrarCaso(
+  decisionId: number,
+  datos: { cerrada_por_id: number; observaciones?: string | null },
+): Promise<DecisionConCierre> {
+  const respuesta = await pedir(`/api/decisiones/${decisionId}/cierre`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  return procesar<DecisionConCierre>(respuesta);
+}
+
+// ---------------------------------------------------------------- comparativo (Fase 4, 04-02)
+
+/** Intersección intervenida con su ancla — espejo de ComparativoResumenDTO. */
+export interface ComparativoResumen {
+  interseccion_id: number;
+  interseccion_nombre: string;
+  fecha_real: string;
+}
+
+/**
+ * Comparativo antes/después — ESPEJO de ComparativoDTO (D-12/D-13/D-14,
+ * D-18): las 4 fechas de ventanas SIEMPRE viajan, los conteos por banda
+ * llegan RECALCULADOS con los umbrales vigentes y ventana_completa/
+ * dias_restantes traen la honestidad de D-13 — el cliente SOLO mapea.
+ */
+export interface Comparativo {
+  interseccion_id: number;
+  interseccion_nombre: string;
+  fecha_real: string;
+  ventana_antes_inicio: string;
+  ventana_antes_fin: string;
+  ventana_despues_inicio: string;
+  ventana_despues_fin: string;
+  conteos_antes: Record<Banda, number>;
+  conteos_despues: Record<Banda, number>;
+  pet_minimo_antes: number | null;
+  pet_minimo_despues: number | null;
+  ventana_completa: boolean;
+  dias_restantes: number | null;
+}
+
+/** GET /api/comparativos — intersecciones intervenidas (chips del front). */
+export async function obtenerIntervenciones(): Promise<ComparativoResumen[]> {
+  const respuesta = await pedir("/api/comparativos");
+  return procesar<ComparativoResumen[]>(respuesta);
+}
+
+/** GET /api/comparativos/{id} — comparativo de la intersección (404 sin ejecuciones). */
+export async function obtenerComparativo(interseccionId: number): Promise<Comparativo> {
+  const respuesta = await pedir(`/api/comparativos/${interseccionId}`);
+  return procesar<Comparativo>(respuesta);
+}
+
+/** Umbrales de bandas — espejo de ParametrosBandasDTO (D-16/D-17). */
+export interface ParametrosBandas {
+  critico_max: number;
+  alto_max: number;
+}
+
+/** GET /api/parametros/bandas — umbrales vigentes (COMP-03). */
+export async function obtenerParametrosBandas(): Promise<ParametrosBandas> {
+  const respuesta = await pedir("/api/parametros/bandas");
+  return procesar<ParametrosBandas>(respuesta);
+}
+
+/**
+ * PUT /api/parametros/bandas — guarda los umbrales (COMP-03). La validación
+ * 0 < crítico < alto vive server-side: un 422 viaja como ErrorApi con el
+ * mensaje operable del validador.
+ */
+export async function guardarParametrosBandas(datos: ParametrosBandas): Promise<ParametrosBandas> {
+  const respuesta = await pedir("/api/parametros/bandas", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  return procesar<ParametrosBandas>(respuesta);
 }

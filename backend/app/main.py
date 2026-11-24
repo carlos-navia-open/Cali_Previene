@@ -18,11 +18,16 @@ from app.db import Base, asegurar_directorios_runtime
 from app.routers import (
     admin_ingesta,
     catalogos,
+    comparativos,
     decisiones,
     detalle_evento,
     eventos,
+    ejecucion,
+    parametros,
     prioridades,
+    seguimiento,
 )
+from app.services.parametros import sembrar_parametros
 from app.services.seed_catalogos import sembrar_catalogos
 
 
@@ -36,6 +41,9 @@ async def lifespan(app: FastAPI):
     # sesión y commit; idempotente (get-or-create por nombre).
     with db_module.SessionLocal() as sesion:
         sembrar_catalogos(sesion)
+        # D-16/D-17 (Fase 4): umbrales globales de bandas — misma sesión,
+        # idempotente (get-or-create), fuera del ciclo purgar/recargar.
+        sembrar_parametros(sesion)
     yield
 
 
@@ -57,10 +65,14 @@ def salud() -> dict:
 
 app.include_router(admin_ingesta.router, prefix="/api")
 app.include_router(catalogos.router, prefix="/api")
+app.include_router(comparativos.router, prefix="/api")
 app.include_router(decisiones.router, prefix="/api")
 app.include_router(detalle_evento.router, prefix="/api")
 app.include_router(eventos.router, prefix="/api")
+app.include_router(ejecucion.router, prefix="/api")
+app.include_router(parametros.router, prefix="/api")
 app.include_router(prioridades.router, prefix="/api")
+app.include_router(seguimiento.router, prefix="/api")
 
 # D-22/D-23, cierre de G-01-13: contrato ÚNICO de URL de clips — el árbol de
 # URLs espeja el árbol de disco: /media/clips/{slug}{extensión} se sirve desde
@@ -71,6 +83,10 @@ app.include_router(prioridades.router, prefix="/api")
 # El guard del catch-all del SPA sigue excluyendo media/ (Pitfall 6).
 raiz_static = BACKEND_ROOT / "static"
 (raiz_static / "clips").mkdir(parents=True, exist_ok=True)
+# D-03 (Fase 4): la carpeta de evidencias vive junto a la de clips — el mount
+# /media ya sirve todo el árbol estático, así que /media/evidencias/{archivo}
+# corresponde con backend/static/evidencias/{archivo} (patrón G-01-13).
+(raiz_static / "evidencias").mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=raiz_static), name="media")
 
 # SPA de producción (demo sin Node): montaje condicional para que dev y los
