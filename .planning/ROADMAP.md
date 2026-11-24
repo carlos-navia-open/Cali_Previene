@@ -99,10 +99,18 @@ Plans:
   2. El comparativo muestra las bandas de severidad y el PET mínimo de las ventanas antes/después.
   3. Los umbrales de bandas son configurables sin tocar código.
 **UI hint**: yes — pantalla 6 (seguimiento y comparativo) + formulario de registro de ejecución con evidencia
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
-- [ ] 04-01: TBD
+**Wave 1**
+- [ ] 04-01-PLAN.md — Backend de ejecución: evidencia multipart (checkpoint python-multipart), máquina de estados D-05..D-08 y seguimiento consultable con computados
+
+**Wave 2** *(04-02 y 04-03 en paralelo, bloqueados por 04-01)*
+- [ ] 04-02-PLAN.md — Comparativo antes/después (ventanas 4+4, recálculo con umbrales vigentes, PET mínimo), columna banda congelada, GET/PUT parámetros y escenario demo D-19/D-20
+- [ ] 04-03-PLAN.md — Frontend de seguimiento: /seguimiento (sketch 007), tarjeta enfocada /ejecucion/:decisionId (sketch 008) y cierre del caso en /evento/:id
+
+**Wave 3** *(bloqueado por 04-02 y 04-03)*
+- [ ] 04-04-PLAN.md — Comparativo en la interfaz según S-09 (checkpoint de decisión) + sección de umbrales en /admin y build de cierre
 
 ### Phase 5: Roles, seguridad y exportación
 **Goal**: Autenticación con 4 roles (consulta, decisión, operación, administración) alineada a Ley 1581 de 2012, y los 4 documentos de exportación operativos.
