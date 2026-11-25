@@ -1,0 +1,33 @@
+{
+  "phase": "5",
+  "phase_name": "Roles, seguridad y exportación",
+  "timestamp": "2026-11-24T00:00:00Z",
+  "areas_completed": ["Mapa de permisos por rol"],
+  "areas_remaining": ["Acceso y cuentas de usuario", "Salvaguardas Ley 1581", "Documentos de exportación"],
+  "decisions": {
+    "Mapa de permisos por rol": [
+      {
+        "question": "ROLE-02 dice que operación 've solo sus casos asignados'. ¿Cómo se materializa en la interfaz?",
+        "answer": "Tablero completo + Mis casos: ve todo el tablero (solo lectura) y además tiene 'Mis casos'; solo puede registrar evidencia en lo suyo. Transversalidad: si un funcionario falta, otros ven qué había pendiente.",
+        "options_presented": ["Vista dedicada 'Mis casos'", "Tablero filtrado forzoso", "Tablero completo + Mis casos"]
+      },
+      {
+        "question": "¿Quién puede generar los 4 documentos de exportación?",
+        "answer": "Escalonado por rol: consulta → ficha PDF de un caso; decisión → ficha + informe + comparativo; administración → todo incluido Excel crudo; operación → nada.",
+        "options_presented": ["Escalonado por rol", "Todo menos operación", "Solo decisión y admin"]
+      },
+      {
+        "question": "¿El rol consulta puede ver el video del evento en el detalle?",
+        "answer": "Todos ven el video — el video es parte de la explicación del caso, coherente con la transversalidad.",
+        "options_presented": ["Todos ven el video", "Video sin consulta", "Consulta con aviso"]
+      },
+      {
+        "question": "¿Qué administra exactamente el rol administración (además de usuarios)?",
+        "answer": "Todo lo de /admin: usuarios, catálogo de recomendaciones/causas, ingesta de datos y parámetros de bandas. La pantalla /admin se convierte en el panel de administración.",
+        "options_presented": ["Todo lo de /admin", "Usuarios y catálogo", "Catálogo también decisión"]
+      }
+    ]
+  },
+  "deferred_ideas": [],
+  "canonical_refs": []
+}

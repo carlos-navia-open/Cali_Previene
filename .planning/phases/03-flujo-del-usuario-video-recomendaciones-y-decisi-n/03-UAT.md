@@ -1,24 +1,15 @@
 ---
-status: testing
+status: diagnosed
 phase: 03-flujo-del-usuario-video-recomendaciones-y-decisi-n
 source: [03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md, 03-05-SUMMARY.md]
 started: 2026-11-23T21:30:00-05:00
-updated: 2026-11-23T21:30:00-05:00
+updated: 2026-11-24T20:45:00-05:00
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 8
-name: Chips de causa con "Sugerida" (D-11)
-expected: |
-  En la sección 2: hay un grupo de chips con TODAS las causas del catálogo (8:
-  Semáforo, Señalización, Separador vial, Velocidad, Prioridad de vía, Estado de la
-  vía, Iluminación, Visibilidad). UNA sola llega marcada con la etiqueta "Sugerida"
-  y debajo se lee "El sistema sugiere… — ya está marcada". Al elegir otra causa, las
-  recomendaciones de abajo cambian.
-awaiting: user response
-modo: guiada paso a paso
+[testing complete]
 
 ## Tests
 
@@ -65,31 +56,41 @@ result: pass
 
 ### 8. Chips de causa con "Sugerida" (D-11)
 expected: Los 8 chips del catálogo; UNO solo marcado con tag "Sugerida" y línea "El sistema sugiere… — ya está marcada"; al elegir otra causa se re-consultan sus recomendaciones.
-result: pending
+result: pass
 
 ### 9. Tarjetas de recomendación REC-02 sin prellenado (D-10)
 expected: Tarjetas completas (riesgo que ataca, responsable típico, plazo, prerrequisitos, apoyo externo) con botón "Elegir esta recomendación"; el formulario NO llega prellenado.
-result: pending
+result: pass
 
 ### 10. Historial de versiones y anulación (D-07/D-08, C-1)
 expected: Bloque "Historial de decisiones" lista v1, v2… con estado y fecha; "Anular decisión" pide confirmación y crea versión nueva Anulada que hereda contenido y responsables (nunca borra).
-result: pending
+result: issue
+reported: "No aparece el botón anular."
+severity: major
+root_cause: "En Evento.tsx el botón 'Anular decisión' solo se renderiza si vigente.estado === 'decidida'. Desde la Enmienda D-05 (Fase 4) las decisiones nuevas nacen 'en_curso', así que el botón NUNCA aparece para decisiones registradas — condición desactualizada frente al contrato C-1 y al manual. El historial y el bloque 'Decisión vigente' SÍ se muestran correctamente (v1 — Caso de demostración — En curso, verificado en pantalla)."
 
 ### 11. Pantalla Decisiones con datos resueltos (D-15, C-2)
 expected: Tabla con evento (intersección + fecha), decisión · versión, responsable, registrada por, fecha de registro y estado — nombres y fechas ya resueltos; filtros por responsable/estado/intersección; paginación "Mostrando 1–N de M".
-result: pending
+result: pass
+reported: "En Ver navega al evento, pero sería bueno que muestre no solo la decisión sino a cargo de quién está."
+notas: "Navegación Ver → /evento/:id confirmada. Mejora solicitada registrada como gap menor (test 11)."
 
 ### 12. Purga segura con decisiones (409)
 expected: Intentar purgar/recargar con decisiones registradas responde 409 con mensaje en español y NO borra nada; la memoria de decisión queda intacta.
-result: pending
+result: pass
+reported: "Este es el mensaje [captura]: 'Hay decisiones registradas sobre eventos de demostración. Gestione o anule esas decisiones antes de purgar, o la memoria de decisión quedaría huérfana.'"
+notas: "Mensaje 409 claro en español, visible en Administración; datos intactos tras el rechazo."
 
 ### 13. Arranque en frío (smoke test)
 expected: Partiendo de la base de datos vacía, el servidor arranca, crea el esquema, siembra el catálogo (8 causas, 4 personas) y tras cargar los datos demo el tablero responde con datos vivos.
-result: pending
+result: issue
+reported: "Hallado por el agente durante la ejecución guiada: tras el arranque en frío y la carga demo, el tablero se queda en 'Cargando eventos…' más de 15 s."
+severity: blocker
+root_cause: "Rendimiento: la subconsulta correlacionada de recurrencia crítica vive en el ORDER BY — SQLite la evalúa por CADA fila del mes (3.082) antes de aplicar el LIMIT de 25. Medido: servicio completo 11,6 s (tablero colgado >15 s para el usuario); sin límite de mes 18 s sobre 23.971 filas. Fix VERIFICADO en esta sesión: reemplazar la subconsulta correlacionada por un LEFT JOIN a una subconsulta AGRUPADA por intersección (GROUP BY interseccion_id) — 0,03 s para las mismas 25 filas y el mismo resultado (id 9387, rec 100). Sin índice compuesto (interseccion_id, banda, fecha_hora) que ayude a la variante correlacionada. El arranque en sí (esquema + seed 8 causas/4 personas + carga demo) funciona bien."
 
 ### 14. Manuales actualizados
 expected: consulta.md con "Decidir un caso", "Historial y anulación" y "Consultar las decisiones"; administracion.md con "Purga con decisiones registradas".
-result: pending
+result: pass
 
 ## Summary
 
@@ -147,12 +148,39 @@ blocked: 0
   artifacts: ["backend/static/clips/calle25-avenida2n.webm", "frontend/src/components/ReproductorEvidencia.tsx"]
   missing: []
   debug_session: ""
+- truth: "El botón 'Anular decisión' está disponible para anular la decisión vigente"
+  status: failed
+  reason: "User reported: no aparece el botón anular (evento 23734, decisión v1 En curso)"
+  severity: major
+  test: 10
+  root_cause: "Evento.tsx renderiza el botón solo cuando vigente.estado === 'decidida'; con la Enmienda D-05 las decisiones nacen 'en_curso' y el botón nunca aparece. La condición debe cubrir también 'en_curso' (y en general cualquier estado vigente no anulado, según C-1)."
+  artifacts: ["frontend/src/pages/Evento.tsx"]
+  missing: []
+  debug_session: ""
+- truth: "El bloque 'Decisión vigente' e historial muestran a cargo de quién está el caso (responsable de ejecución)"
+  status: failed
+  reason: "User reported: sería bueno que muestre no solo la decisión sino a cargo de quién está"
+  severity: minor
+  test: 11
+  root_cause: "Mejora solicitada: DecisionDTO del detalle no expone responsable_nombre (solo responsable_id) y el front no lo renderiza. Requiere exponer el nombre en el DTO (JOIN/relationship ya disponible) y agregarlo al render de 'Decisión vigente' y de las líneas del historial."
+  artifacts: ["backend/app/schemas/decisiones.py", "frontend/src/pages/Evento.tsx"]
+  missing: []
+  debug_session: ""
+- truth: "El tablero responde con datos vivos en segundos tras el arranque en frío y la carga demo"
+  status: failed
+  reason: "Hallado por el agente: tras el arranque en frío + carga demo, /api/prioridades tarda 12 s y el tablero se queda en 'Cargando eventos…'"
+  severity: blocker
+  test: 13
+  root_cause: "Subconsulta correlacionada de recurrencia crítica en el ORDER BY: SQLite la evalúa por cada fila del mes (3.082) antes del LIMIT 25 (medido: 11,6 s servicio; 18 s sin acotar mes). Fix verificado: LEFT JOIN a subconsulta agrupada por intersección — 0,03 s, mismo resultado."
+  artifacts: ["backend/app/services/priorizacion.py"]
+  missing: []
+  debug_session: ""
 
 ## Summary
 
 total: 14
-passed: 5
-issues: 1
-pending: 8
+passed: 10
+issues: 3
+pending: 0
 skipped: 0
 blocked: 0

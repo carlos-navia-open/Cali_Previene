@@ -173,11 +173,18 @@ export default function Evento() {
       // desmontar) — la Alert no puede desmontarse antes de verse.
       setExito(true);
       temporizadorNavegacion.current = setTimeout(() => navigate("/"), 1500);
-    } catch {
+    } catch (error) {
       // WR-03: el fallo del registro se muestra DENTRO del paso 3 — el
       // formulario (con lo ya tecleado) permanece montado.
+      // Depuración UAT fase 03 (test 1): el mensaje genérico de conexión
+      // enmascaraba el detail operable del backend (422/409/500 ya llegan
+      // en español) y dejaba el fallo real sin diagnosticar. Solo un fallo
+      // de RED (estado 0, envuelto por pedir()) conserva el mensaje de
+      // conexión.
       setErrorRegistro(
-        "No se pudo registrar la decisión. Compruebe su conexión e inténtelo de nuevo.",
+        error instanceof ErrorApi && error.estado !== 0
+          ? error.message
+          : "No se pudo registrar la decisión. Compruebe su conexión e inténtelo de nuevo.",
       );
     } finally {
       setEnviando(false);
@@ -227,9 +234,15 @@ export default function Evento() {
       await registrarDecision(detalle.id, { estado: "anulada" });
       setExito(true);
       temporizadorNavegacion.current = setTimeout(() => navigate("/"), 1500);
-    } catch {
+    } catch (error) {
       // WR-03: igual que el registro — la Alert vive dentro del paso 3.
-      setErrorRegistro("No se pudo registrar la decisión. Compruebe su conexión e inténtelo de nuevo.");
+      // Mismo criterio de observabilidad: el detail del backend manda;
+      // el mensaje de conexión queda solo para fallos de red (estado 0).
+      setErrorRegistro(
+        error instanceof ErrorApi && error.estado !== 0
+          ? error.message
+          : "No se pudo registrar la decisión. Compruebe su conexión e inténtelo de nuevo.",
+      );
     } finally {
       setEnviando(false);
     }

@@ -153,6 +153,9 @@ function simularApi(opciones?: {
   detalle?: DetalleEvento;
   estadoDetalle?: number;
   causasEstado?: number;
+  /** Fallo del POST de decisiones: "red" (fetch lanza TypeError) o un
+   *  rechazo del backend con status + detail operable en español. */
+  falloPost?: { status: number; detail: string } | "red";
 }) {
   const urls: UrlRegistrada[] = [];
   const posts: Array<{ url: string; cuerpo: unknown }> = [];
@@ -184,9 +187,22 @@ function simularApi(opciones?: {
             url,
           };
         }
-        // POST de decisiones (201) — C-1 incluido.
+        // POST de decisiones (201) — C-1 incluido. `falloPost` simula un
+        // rechazo del backend (4xx con detail operable) o un fallo de red.
         const cuerpo = JSON.parse(String(opcionesPeticion.body));
         posts.push({ url, cuerpo });
+        const fallo = opciones?.falloPost;
+        if (fallo === "red") {
+          throw new TypeError("Failed to fetch");
+        }
+        if (fallo) {
+          return {
+            ok: false,
+            status: fallo.status,
+            json: async () => ({ detail: fallo.detail }),
+            url,
+          };
+        }
         return {
           ok: true,
           status: 201,
@@ -486,6 +502,43 @@ describe("Causa probable, recomendaciones y registro (D-05, D-09..D-11, REC-01..
     expect(boton).toBeDisabled();
     await usuario.click(boton).catch(() => undefined); // deshabilitado: no envía
     expect(posts).toHaveLength(1);
+  });
+
+  // Depuración UAT fase 03 (test 1): el catch enmascaraba el detail del
+  // backend detrás del mensaje de conexión — el fallo real quedaba sin
+  // diagnosticar. El detail operable (ya en español) debe verse tal cual.
+  test("Test 11b: fallo 422 del backend muestra el detail operable, no el mensaje de conexión", async () => {
+    const usuario = userEvent.setup();
+    simularApi({
+      falloPost: {
+        status: 422,
+        detail: "El responsable de ejecución no existe en el catálogo de personas.",
+      },
+    });
+    montar();
+    await screen.findByText("¿Qué provocó el casi-accidente?");
+    await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendación" })[0]);
+    await usuario.type(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
+    await usuario.click(screen.getByRole("button", { name: "Registrar decisión" }));
+
+    expect(
+      await screen.findByText(/El responsable de ejecución no existe en el catálogo/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Compruebe su conexión/)).not.toBeInTheDocument();
+  });
+
+  test("Test 11c: fallo de red (sin backend) conserva el mensaje de conexión", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ falloPost: "red" });
+    montar();
+    await screen.findByText("¿Qué provocó el casi-accidente?");
+    await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendación" })[0]);
+    await usuario.type(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
+    await usuario.click(screen.getByRole("button", { name: "Registrar decisión" }));
+
+    expect(
+      await screen.findByText(/No se pudo registrar la decisión\. Compruebe su conexión/),
+    ).toBeInTheDocument();
   });
 });
 
