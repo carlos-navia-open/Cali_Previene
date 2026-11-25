@@ -7,7 +7,7 @@ status: validated
 nyquist_compliant: true
 wave_0_complete: true
 created: "2026-11-23"
-validated: "2026-11-24"
+validated: "2026-11-25"
 ---
 
 # Phase 04 — Validation Strategy
@@ -53,8 +53,12 @@ validated: "2026-11-24"
 | 04-04-T1 | 04 | 3 | gate humano S-09/D-15 | — | Ubicación del comparativo confirmada por la usuaria | checkpoint:human-verify | — ("ambos" — 04-04-SUMMARY) | n/a | ✅ gate resuelto |
 | 04-04-T2 | 04 | 3 | COMP-01, COMP-02 | WR-06 | Sin banda derivada en cliente; teal SOLO con mejora real | unit (frontend) | `npm --prefix frontend test -- --run` | ✅ | ✅ green (6 tests) |
 | 04-04-T3 | 04 | 3 | COMP-03 | T-04-09 | 422 operable sin perder valores; notas D-18/tope 5 s | unit (frontend) | `npm --prefix frontend test -- --run` | ✅ | ✅ green (U1–U3) |
+| 04-05-T1 | 05 | 4 | EXEC-02 | — | Éxito PERSISTENTE sin auto-navegación; navegación a /seguimiento SOLO al clic en "Volver al seguimiento" (G-04-1) | unit (frontend) | `npm --prefix frontend test -- --run RegistroEjecucion` | ✅ | ✅ green (Test 3 ajustado + Test 6 nuevo) |
+| 04-05-T2 | 05 | 4 | COMP-03 | T-04-13/14 | 422 con detail-array de FastAPI → .msg legibles unidos; detail string textual; nunca "[object Object]" (G-04-2) | unit (frontend) | `npm --prefix frontend test -- --run Admin` | ✅ | ✅ green (U3 ajustado + U4 nuevo) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — mapa ajustado a las tareas REALES de los 4 PLANs ejecutados (el seed de plantilla referenciaba `test_comparativo.py`; el archivo real es `test_comparativos.py`). Cierre de fase verificado: backend 121 passed, frontend 88 passed, build OK.*
+
+*Re-auditoría 2026-11-25: incorpora las 2 tareas de 04-05 (wave 4, cierre de gaps G-04-1/G-04-2, frontend-only) — ambas COVERED con suite en verde el día de ejecución (frontend 92 passed, backend 121 passed, build OK; SUMMARY 04-05 coverage D1/D2 pass). Sin gaps nuevos: 0 MISSING, 0 PARTIAL.*
 
 ---
 
@@ -86,7 +90,7 @@ validated: "2026-11-24"
 - [x] Feedback latency < 60s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** approved 2026-11-24
+**Approval:** approved 2026-11-24 · re-auditada 2026-11-25 (04-05 incorporado, 0 gaps)
 
 ## Validation Audit 2026-11-24
 
