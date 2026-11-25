@@ -93,14 +93,18 @@ def test_video_url_usa_la_extension_real_del_clip_en_disco(tmp_path, monkeypatch
     # Sin clips en disco se conserva .mp4 (compatibilidad con el contrato D-23).
     assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.mp4"
 
-    # Con un .ogv presente, video_url usa la extensión real (no un .mp4 mentiroso).
-    (falso_clips / "carrera56-calle9.ogv").write_bytes(b"OggS")
-    assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.ogv"
-
-    # .ogv tiene prioridad sobre .webm y .mp4 (extensión original de la fuente).
-    (falso_clips / "carrera56-calle9.webm").write_bytes(b"\x1aE\xdf\xa3")
+    # Con un .mp4 presente, video_url usa la extensión real (no un .ogv
+    # mentiroso): los clips se transcodificaron a .mp4 H.264/AAC tras el
+    # hallazgo UAT fase 03 (DEMUXER_ERROR_COULD_NOT_OPEN con .ogv/.webm en el
+    # Chromium de la usuaria) — el mp4 va PRIMERO en la preferencia.
     (falso_clips / "carrera56-calle9.mp4").write_bytes(b"\x00\x00\x00 ftyp")
-    assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.ogv"
+    assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.mp4"
+
+    # .mp4 tiene prioridad sobre .ogv y .webm (formato transcoddificado que
+    # sí abre en el navegador); sin .mp4 se conservan los originales.
+    (falso_clips / "carrera56-calle9.ogv").write_bytes(b"OggS")
+    (falso_clips / "carrera56-calle9.webm").write_bytes(b"\x1aE\xdf\xa3")
+    assert generador._video_url("carrera56-calle9") == "/media/clips/carrera56-calle9.mp4"
 
 
 # ---------------------------------------------------------------- (3-4) ingesta

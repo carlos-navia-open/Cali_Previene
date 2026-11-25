@@ -13,8 +13,10 @@ interface FormularioDecisionProps {
 /**
  * Formulario de decisión (D-06/D-09/D-10, paso 3 del sketch 004): SIN
  * prellenado — los valores típicos del catálogo son solo referencia
- * informativa (hint del plazo). Datalists de ejecutores y decisores (D-09,
- * sin login — ADR-0002), fecha objetivo tipo=date, apoyo externo opcional y
+ * informativa (hint del plazo). Hallazgo UAT fase 03 (test 1): ejecutores y
+ * decisores son <select> nativos (las sugerencias del datalist salían fuera
+ * de la pantalla) — enmienda el mecanismo de D-09 conservando su intención
+ * (sin login, ADR-0002). Fecha objetivo tipo=date, apoyo externo opcional y
  * pill solo lectura del estado inicial (D-08). Validación: recomendación
  * (tarjeta o texto) y responsable requeridos; mensajes bajo el campo.
  */
@@ -39,11 +41,14 @@ export default function FormularioDecision({
 
   function registrar() {
     const nuevosErrores: typeof errores = {};
+    // Hallazgo UAT fase 03 (test 1): los datalists nativos abrían sus
+    // sugerencias FUERA de la pantalla (el navegador no las reposiciona) y
+    // permitían texto libre que WR-05 luego rechazaba. Con <select> el
+    // catálogo SIEMPRE se ve dentro del viewport y el valor siempre es
+    // válido — enmienda el mecanismo de D-09 conservando su intención.
     const idResponsable = ejecutores.find((p) => p.nombre === responsable)?.id;
     const idRegistrador = decisores.find((p) => p.nombre === registradoPor)?.id;
     if (!idResponsable) nuevosErrores.responsable = "Indique quién ejecutará la decisión.";
-    // WR-05: un nombre tecleado que no matchea el catálogo ya NO cae en
-    // silencio al responsable de ejecución — es error de campo visible.
     if (registradoPor.trim() !== "" && !idRegistrador) {
       nuevosErrores.registradoPor = "Quien registra debe ser una persona del catálogo.";
     }
@@ -68,18 +73,19 @@ export default function FormularioDecision({
       <div className="cp-form-grid">
         <div>
           <label htmlFor="responsable-ejecucion">Responsable de la ejecución</label>
-          <input
+          <select
             id="responsable-ejecucion"
-            list="lista-ejecutores"
             value={responsable}
             onChange={(e) => setResponsable(e.target.value)}
             aria-invalid={Boolean(errores.responsable)}
-          />
-          <datalist id="lista-ejecutores">
+          >
+            <option value="">Seleccione…</option>
             {ejecutores.map((p) => (
-              <option key={p.id} value={p.nombre} />
+              <option key={p.id} value={p.nombre}>
+                {p.nombre}
+              </option>
             ))}
-          </datalist>
+          </select>
           {recomendacionElegida ? (
             <p className="cp-hint">Plazo típico de la recomendación elegida: {recomendacionElegida.plazo_tipico}.</p>
           ) : (
@@ -98,20 +104,20 @@ export default function FormularioDecision({
         </div>
         <div>
           <label htmlFor="registrado-por">Decisión registrada por</label>
-          <input
+          <select
             id="registrado-por"
-            list="lista-decisores"
             value={registradoPor}
             onChange={(e) => setRegistradoPor(e.target.value)}
             aria-invalid={Boolean(errores.registradoPor)}
-          />
-          <datalist id="lista-decisores">
+          >
+            <option value="">Seleccione… (opcional)</option>
             {decisores.map((p) => (
-              <option key={p.id} value={p.nombre} />
+              <option key={p.id} value={p.nombre}>
+                {p.nombre}
+              </option>
             ))}
-          </datalist>
-          {/* WR-05: error si lo tecleado no matchea; hint explícito del
-              fallback si el campo queda vacío. */}
+          </select>
+          {/* Hint explícito del fallback si el campo queda vacío. */}
           {errores.registradoPor ? (
             <p className="cp-error-campo">{errores.registradoPor}</p>
           ) : (

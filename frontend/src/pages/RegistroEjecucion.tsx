@@ -36,8 +36,9 @@ function validarArchivo(archivo: File): boolean {
  * WR-03 (crítico en campo — Pitfall 8): el fallo del POST se muestra DENTRO
  * de la tarjeta y el formulario permanece MONTADO — la nota y los chips de
  * fotos sobreviven al reintento (los File objects viven en estado del
- * componente). El éxito muestra la confirmación visible con temporizador
- * antes de navegar (patrón Evento.tsx).
+ * componente). El éxito muestra el bloque ✓ PERSISTENTE (G-04-1, sketch
+ * 008 + 04-UI-SPEC): permanece visible hasta que el usuario pulsa
+ * "Volver al seguimiento" — la navegación vive SOLO en el onClick.
  */
 export default function RegistroEjecucion() {
   const { decisionId } = useParams();
@@ -63,7 +64,6 @@ export default function RegistroEjecucion() {
   const [enviando, setEnviando] = useState(false);
   const [errorRegistro, setErrorRegistro] = useState<string | null>(null);
   const [exito, setExito] = useState(false);
-  const temporizadorNavegacion = useRef<ReturnType<typeof setTimeout> | null>(null);
   const encabezadoRef = useRef<HTMLHeadingElement>(null);
 
   // Carga: el detalle del EVENTO de la decisión. El backend no expone GET
@@ -103,7 +103,6 @@ export default function RegistroEjecucion() {
     })();
     return () => {
       cancelado = true;
-      if (temporizadorNavegacion.current !== null) clearTimeout(temporizadorNavegacion.current);
     };
   }, [decisionId, valido]);
 
@@ -187,8 +186,9 @@ export default function RegistroEjecucion() {
       if (proximaRevision) cuerpo.append("proxima_revision", proximaRevision);
       if (responsableId !== null) cuerpo.append("responsable_id", String(responsableId));
       await registrarEjecucion(vigente.id, cuerpo);
+      // G-04-1: sin auto-navegación — el bloque de éxito permanece en
+      // pantalla y el único camino a /seguimiento es el clic del botón.
       setExito(true);
-      temporizadorNavegacion.current = setTimeout(() => navigate("/seguimiento"), 1800);
     } catch {
       // WR-03: el fallo se muestra DENTRO de la tarjeta — nota y chips se
       // conservan para el reintento (el formulario NO se desmonta).
@@ -229,6 +229,13 @@ export default function RegistroEjecucion() {
               El caso pasó a ● Seguimiento. La ventana “después” del comparativo
               arranca desde hoy.
             </p>
+            <button
+              type="button"
+              className="btn btn-outline-secondary mt-3"
+              onClick={() => navigate("/seguimiento")}
+            >
+              Volver al seguimiento
+            </button>
           </div>
         ) : (
           <>

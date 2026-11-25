@@ -249,7 +249,28 @@ class ServicioPriorizacion:
             inicio, fin = rango_mes(anio, mes)
 
         evento_ext = aliased(EventoNearness)
-        recurrencia = self._recurrencia_critica(evento_ext, inicio, fin)
+        # Rendimiento (hallazgo UAT fase 03, test 13): la subconsulta
+        # correlacionada de _recurrencia_critica en el ORDER BY obliga a
+        # SQLite a evaluarla por CADA fila del mes antes de aplicar el LIMIT
+        # (medido: 11,6 s con 3.082 filas; 18 s sin acotar mes). El mismo
+        # valor calculado UNA vez: subconsulta AGRUPADA por intersección +
+        # LEFT JOIN — sin fan-out (una fila por intersección) y sin índice
+        # compuesto que ayude a la variante correlacionada. Medido tras el
+        # cambio: 0,03 s para las mismas 25 filas y el mismo ranking.
+        condiciones_rec = [EventoNearness.banda == "critico"]
+        if inicio is not None and fin is not None:
+            condiciones_rec.append(EventoNearness.fecha_hora >= inicio)
+            condiciones_rec.append(EventoNearness.fecha_hora < fin)
+        criticos_por_interseccion = (
+            select(
+                EventoNearness.interseccion_id.label("interseccion_id"),
+                func.count(EventoNearness.id).label("criticos"),
+            )
+            .where(*condiciones_rec)
+            .group_by(EventoNearness.interseccion_id)
+            .subquery()
+        )
+        recurrencia = func.coalesce(criticos_por_interseccion.c.criticos, 0)
         es_prioritario = case(
             (evento_ext.actor_principal_id == id_prioritario, 0), else_=1
         )
@@ -275,6 +296,10 @@ class ServicioPriorizacion:
                 recomendacion_vigente.titulo,
             )
             .select_from(evento_ext)
+            .outerjoin(
+                criticos_por_interseccion,
+                evento_ext.interseccion_id == criticos_por_interseccion.c.interseccion_id,
+            )
             .outerjoin(vigente, (vigente.evento_id == evento_ext.id) & (vigente.version == ultima_version))
             .outerjoin(
                 recomendacion_vigente,
@@ -290,7 +315,7 @@ class ServicioPriorizacion:
         consulta = consulta.order_by(
             es_prioritario.asc(),                      # 1) actor prioritario primero
             evento_ext.pet_segundos.asc(),             # 2) PET ascendente
-            recurrencia.desc(),                        # 3) recurrencia crítica desc
+            recurrencia.desc(),                        # 3) recurrencia crítica desc (JOIN agrupado)
             evento_ext.id.asc(),                       # 4) orden total estable
         )
 
@@ -668,6 +693,18 @@ class ServicioPriorizacion:
                 ).all()
             }
 
+        # Hallazgo UAT fase 03 (test 11, minor): a cargo de quién está cada
+        # versión — nombres de responsables resueltos en UNA consulta (C-2).
+        ids_responsables = {d.responsable_id for d in decisiones_historial}
+        nombres_responsables: dict[int, str] = {}
+        if ids_responsables:
+            nombres_responsables = {
+                p.id: p.nombre
+                for p in self.session.scalars(
+                    select(Persona).where(Persona.id.in_(ids_responsables))
+                ).all()
+            }
+
         # Explicación repetible (D-04): mismas piezas del tablero (PRIOR-02).
         anio, mes = evento.fecha_hora.year, evento.fecha_hora.month
         criterio = (
@@ -676,16 +713,23 @@ class ServicioPriorizacion:
             else f"Otro actor vial · PET {pet_con_coma(evento.pet_segundos)} s"
         )
         # Recurrencia crítica de la intersección del evento (sin acotar periodo
-        # — semántica "sin periodo" de _recurrencia_critica). La subconsulta
-        # correlacionada espera un alias como FROM: se correlaciona con el
-        # alias de la MISMA tabla y se evalúa con select() alrededor.
+        # — semántica "sin periodo" de _recurrencia_critica).
+        # BUG (hallazgo durante los fixes de UAT fase 03): envolver la
+        # subconsulta correlacionada en select() SIN FROM externo rompe la
+        # correlación — SQLite la evalúa como producto cruzado de la tabla
+        # consigo misma (medido: 10.917.765 = suma de críticos² por
+        # intersección; el valor real de la intersección 4 es 696). La
+        # correlación exige un FROM externo real: select(ea.id, sub) con
+        # WHERE ea.id == evento_id (verificado: 696, coherente con el tablero).
         evento_alias = aliased(EventoNearness)
-        recurrencia = int(
-            self.session.scalar(
-                select(self._recurrencia_critica(evento_alias, None, None))
+        fila_rec = self.session.execute(
+            select(evento_alias.id, self._recurrencia_critica(evento_alias, None, None)).where(
+                evento_alias.id == evento.id
             )
-            or 0
-        )
+        ).first()
+        # La columna de la subconsulta es la SEGUNDA de la fila (la primera es
+        # el id del FROM externo — .scalar() tomaría el id).
+        recurrencia = int(fila_rec[1]) if fila_rec is not None else 0
 
         return DetalleEventoDTO(
             id=evento.id,
@@ -721,6 +765,7 @@ class ServicioPriorizacion:
                     texto_final=d.texto_final,
                     responsable_id=d.responsable_id,
                     registrado_por_id=d.registrado_por_id,
+                    responsable_nombre=nombres_responsables.get(d.responsable_id),
                     apoyo_externo=d.apoyo_externo,
                     fecha_objetivo=d.fecha_objetivo,
                     fecha_registro=d.fecha_registro,

@@ -35,7 +35,14 @@ function respuestaJson(datos: unknown, estado = 200): RespuestaFalsa {
  * Simula la API: GET estado y las tres operaciones del ciclo de ingesta.
  * `estadoActual` cambia con las llamadas, como el backend real.
  */
-function simularApi(opciones?: { errorEn?: string; estado?: number; iniciaCon?: typeof estadoVacio }) {
+function simularApi(opciones?: {
+  errorEn?: string;
+  estado?: number;
+  iniciaCon?: typeof estadoVacio;
+  /** G-04-2: formato del detail del 422 de bandas — "array" (real de
+   * FastAPI, por defecto) o "string" (patrón 409/500 del helper). */
+  detalleBandas?: "array" | "string";
+}) {
   let estado = { ...(opciones?.iniciaCon ?? estadoVacio) };
   const llamadas: string[] = [];
 
@@ -79,10 +86,12 @@ function simularApi(opciones?: { errorEn?: string; estado?: number; iniciaCon?: 
       if (url === "/api/parametros/bandas" && metodo === "PUT") {
         const cuerpo = JSON.parse(String(init?.body)) as { critico_max: number; alto_max: number };
         if (cuerpo.critico_max <= 0 || cuerpo.alto_max <= cuerpo.critico_max) {
-          return respuestaJson(
-            { detail: "El umbral alto debe ser mayor que el crítico (0 < crítico < alto)." },
-            422,
-          );
+          const mensaje = "El umbral alto debe ser mayor que el crítico (0 < crítico < alto).";
+          // G-04-2: el formato REAL de FastAPI para 422 es detail como ARRAY
+          // de objetos de validación (el .msg es el texto del assert del
+          // backend); U4 ejercita el detail string del patrón 409/500.
+          const detail = opciones?.detalleBandas === "string" ? mensaje : [{ msg: mensaje }];
+          return respuestaJson({ detail }, 422);
         }
         return respuestaJson(cuerpo);
       }
@@ -244,5 +253,24 @@ describe("Bandas de severidad (PET) � COMP-03 (Fase 4, D-16/D-17/D-18)", () =>
     // caso de prueba, no por reversión).
     expect((screen.getByLabelText(/Crítico: menos de/) as HTMLInputElement).value).toBe("5");
     expect((screen.getByLabelText(/Alto: de/) as HTMLInputElement).value).toBe("3");
+  });
+
+  test("Test U4: un 422 con detail STRING sigue mostrándose textual — la normalización del array no degradó los errores string", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ iniciaCon: estadoCargado, detalleBandas: "string" });
+    montar();
+
+    const critico = await screen.findByLabelText(/Cr\u00edtico: menos de/);
+    await usuario.clear(critico);
+    await usuario.type(critico, "5");
+    const alto = screen.getByLabelText(/Alto: de/);
+    await usuario.clear(alto);
+    await usuario.type(alto, "3");
+
+    await usuario.click(screen.getByRole("button", { name: "Guardar umbrales" }));
+
+    expect(await screen.findByTestId("error-umbrales")).toHaveTextContent(
+      "El umbral alto debe ser mayor que el cr\u00edtico (0 < cr\u00edtico < alto).",
+    );
   });
 });

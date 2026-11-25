@@ -88,28 +88,41 @@ export default function PanelExplicacion({
                 DATOS SIMULADOS
               </span>
             )}
-            <dl className="mb-0">
-              <dt>Intersección</dt>
-              <dd>{nombreInterseccion}</dd>
-              <dt>Fecha y hora</dt>
-              <dd>{formatoFechaHora(prioridad.fecha_hora)}</dd>
-              <dt>Actores</dt>
-              <dd>
-                {nombreActorPrincipal}
-                {nombreActorSecundario ? ` · ${nombreActorSecundario}` : ""}
-              </dd>
-              <dt>Periodo</dt>
-              <dd>{prioridad.periodo || "—"}</dd>
-              <dt>Criterio aplicado</dt>
-              <dd>{prioridad.criterio}</dd>
+            {/* Hallazgo UAT fase 03 (test 1): el panel debe caber SIN scroll —
+                el dl pasa a grilla compacta de 2 columnas (etiqueta corta +
+                valor) para bajar la altura total y dejar el pie con el botón
+                "Decidir este caso" visible. */}
+            <dl className="cp-panel-datos">
+              <div className="cp-dato">
+                <dt>Intersección</dt>
+                <dd>{nombreInterseccion}</dd>
+              </div>
+              <div className="cp-dato">
+                <dt>Fecha y hora</dt>
+                <dd>{formatoFechaHora(prioridad.fecha_hora)}</dd>
+              </div>
+              <div className="cp-dato">
+                <dt>Actores</dt>
+                <dd>
+                  {nombreActorPrincipal}
+                  {nombreActorSecundario ? ` · ${nombreActorSecundario}` : ""}
+                </dd>
+              </div>
+              <div className="cp-dato">
+                <dt>Periodo</dt>
+                <dd>{prioridad.periodo || "—"}</dd>
+              </div>
+              <div className="cp-dato cp-dato-ancho">
+                <dt>Criterio aplicado</dt>
+                <dd>{prioridad.criterio}</dd>
+              </div>
               {/* ENMIENDA G-02-16: recurrencia = SOLO el número — la palabra
                   que nombra la intersección ya está en el encabezado. */}
-              <dt>Casi-accidentes críticos en el periodo</dt>
-              <dd>{prioridad.recurrencia_critica}</dd>
+              <div className="cp-dato">
+                <dt>Casi-accidentes críticos</dt>
+                <dd>{prioridad.recurrencia_critica}</dd>
+              </div>
             </dl>
-            <p className="text-muted small mb-0 mt-2">
-              Cierre con la ✕, la tecla Esc o haciendo clic sobre la capa.
-            </p>
           </div>
         </div>
         {/* D-01: ÚNICO punto de entrada al flujo de decisión — pie con borde

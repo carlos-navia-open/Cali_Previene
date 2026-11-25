@@ -90,6 +90,10 @@ class DecisionDTO(BaseModel):
     texto_final: str | None = None
     responsable_id: int
     registrado_por_id: int
+    # Hallazgo UAT fase 03 (test 11, minor): a cargo de quién está el caso —
+    # nombre del responsable resuelto por el backend (C-2). Opcional: el
+    # servicio del POST lo resuelve cuando existe la persona.
+    responsable_nombre: str | None = None
     apoyo_externo: str | None = None
     fecha_objetivo: date | None = None
     fecha_registro: datetime

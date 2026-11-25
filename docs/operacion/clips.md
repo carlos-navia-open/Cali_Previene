@@ -42,13 +42,22 @@ clips (el mínimo para la demo).
 
 ## Acreditación por clip (D-21)
 
-| Archivo (slug + extensión real) | Intersección | Banco | Autor | Licencia | URL |
-|---|---|---|---|---|---|
-| `carrera56-calle9.ogv` | Carrera 56 - Calle 9 | Wikimedia Commons | Amada44 | CC BY-SA 4.0 | [A intersection with traffic in Chiang Mai, Thailand.ogv](https://commons.wikimedia.org/wiki/File:A_intersection_with_traffic_in_Chiang_Mai,_Thailand.ogv) |
-| `calle5-carrera80.webm` | Calle 5 - Carrera 80 | Wikimedia Commons | Thomas1313 | CC BY-SA 4.0 | [Intersection Pie-IX-Sherbrooke.webm](https://commons.wikimedia.org/wiki/File:Intersection_Pie-IX-Sherbrooke.webm) |
-| `calle9-carrera50.ogv` | Calle 9 - Carrera 50 | Wikimedia Commons | Polygoon Hollands Nieuws (archivo) | CC BY-SA 3.0 | [Oefeningen van de Rotterdamse motorpolitie.ogv](https://commons.wikimedia.org/wiki/File:Oefeningen_van_de_Rotterdamse_motorpolitie.ogv) |
-| `calle25-avenida2n.webm` | Calle 25 - Avenida 2N | Wikimedia Commons | Karel Bilek | CC BY-SA 4.0 | [Saigon traffic-oVbn3HeLDA0.webm](https://commons.wikimedia.org/wiki/File:Saigon_traffic-oVbn3HeLDA0.webm) |
-| `calle6-carrera29.webm` | Calle 6 - Carrera 29 | Wikimedia Commons | Thomas1313 | CC BY-SA 4.0 | [Intersection Pie-IX-Sherbrooke.webm](https://commons.wikimedia.org/wiki/File:Intersection_Pie-IX-Sherbrooke.webm) (clip alterno mientras llega el dedicado) |
+> **Hallazgo UAT fase 03 (tests 1–2, 2026-11-24):** los contenedores originales
+d e Wikimedia (`.ogv` Theora, `.webm` VP8/VP9) NO abren en el demuxer del
+navegador de la usuaria (`DEMUXER_ERROR_COULD_NOT_OPEN`; los `.ogv` abren sin
+pistas de video, 0×0). Los 5 clips se **transcodificaron a
+`.mp4` H.264/AAC** (`ffmpeg -c:v libx264 -crf 23 -vf scale=-2:480
+-movflags +faststart -c:a aac -b:a 96k`), formato que reproduce cualquier
+navegador. La tabla acredita la **obra original** de Wikimedia: el mp4 servido
+es una obra derivada y comparte la misma licencia CC BY-SA.
+
+| Archivo servido (slug + .mp4) | Original (Wikimedia) | Intersección | Banco | Autor | Licencia | URL |
+|---|---|---|---|---|---|---|
+| `carrera56-calle9.mp4` | `A_intersection_with_traffic_in_Chiang_Mai,_Thailand.ogv` | Carrera 56 - Calle 9 | Wikimedia Commons | Amada44 | CC BY-SA 4.0 | [Original](https://commons.wikimedia.org/wiki/File:A_intersection_with_traffic_in_Chiang_Mai,_Thailand.ogv) |
+| `calle5-carrera80.mp4` | `Intersection_Pie-IX-Sherbrooke.webm` | Calle 5 - Carrera 80 | Wikimedia Commons | Thomas1313 | CC BY-SA 4.0 | [Original](https://commons.wikimedia.org/wiki/File:Intersection_Pie-IX-Sherbrooke.webm) |
+| `calle9-carrera50.mp4` | `Oefeningen_van_de_Rotterdamse_motorpolitie.ogv` | Calle 9 - Carrera 50 | Wikimedia Commons | Polygoon Hollands Nieuws (archivo) | CC BY-SA 3.0 | [Original](https://commons.wikimedia.org/wiki/File:Oefeningen_van_de_Rotterdamse_motorpolitie.ogv) |
+| `calle25-avenida2n.mp4` | `Saigon_traffic-oVbn3HeLDA0.webm` | Calle 25 - Avenida 2N | Wikimedia Commons | Karel Bilek | CC BY-SA 4.0 | [Original](https://commons.wikimedia.org/wiki/File:Saigon_traffic-oVbn3HeLDA0.webm) |
+| `calle6-carrera29.mp4` | `Intersection_Pie-IX-Sherbrooke.webm` | Calle 6 - Carrera 29 | Wikimedia Commons | Thomas1313 | CC BY-SA 4.0 | [Original](https://commons.wikimedia.org/wiki/File:Intersection_Pie-IX-Sherbrooke.webm) (clip alterno mientras llega el dedicado) |
 
 > ⚠ Licencias CC BY-SA: la atribución de esta tabla es obligatoria y la
 > obra derivada (el clip servido por la app) comparte la misma licencia.
@@ -107,5 +116,7 @@ informada.
 Get-ChildItem backend\static\clips
 ```
 
-Los formatos `.ogv`/`.webm` funcionan en los navegadores modernos (el
-`<video>` de Fase 3 los reproduce sin plugins).
+Los formatos `.mp4` (H.264/AAC) funcionan en cualquier navegador moderno (el
+`<video>` de Fase 3 los reproduce sin plugins). Los originales `.ogv`/`.webm`
+de Wikimedia NO son confiables en todos los Chromium (hallazgo UAT fase 03):
+si se reemplaza un clip, transcodifíquelo a mp4 H.264 con faststart.

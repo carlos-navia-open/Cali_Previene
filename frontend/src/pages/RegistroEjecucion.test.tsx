@@ -205,8 +205,10 @@ describe("Registro de ejecución (sketch 008, EXEC-01)", () => {
     expect(cuerpo.get("proxima_revision")).toBe("2026-12-18");
     expect(cuerpo.get("responsable_id")).toBe("1");
 
-    // Éxito: bloque visible con el copy bloqueado antes de navegar.
+    // Éxito: el bloque con el copy bloqueado PERMANECE visible (G-04-1 —
+    // sin auto-navegación) y ofrece el botón "Volver al seguimiento".
     expect(await screen.findByText(/El caso pasó a ● Seguimiento/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Volver al seguimiento" })).toBeInTheDocument();
   });
 
   test("Test 4 (WR-03/Pitfall 8): el fallo del POST NO desmonta el formulario — nota y chips se conservan", async () => {
@@ -247,6 +249,31 @@ describe("Registro de ejecución (sketch 008, EXEC-01)", () => {
 
     expect(
       await screen.findByText("Ese archivo no es una foto válida (JPG, PNG o WebP) o supera el tamaño máximo."),
+    ).toBeInTheDocument();
+  });
+
+  test("Test 6 (G-04-1): el éxito persiste sin navegar solo y «Volver al seguimiento» lleva a /seguimiento al clic", async () => {
+    const usuario = userEvent.setup();
+    simularApi();
+    montar();
+    await screen.findByRole("heading", { name: "Registrar ejecución" });
+
+    await elegirFoto(usuario);
+    await usuario.type(screen.getByLabelText(/Nota de ejecución \*/), "Se amplió la ceja de andén.");
+    await usuario.type(screen.getByLabelText(/Fecha real de ejecución \*/), "2026-11-20");
+    await usuario.click(screen.getByRole("button", { name: "Registrar ejecución" }));
+
+    // El bloque de éxito sigue presente: la navegación NO ocurre sola.
+    const bloqueExito = await screen.findByText(/El caso pasó a ● Seguimiento/);
+    await waitFor(() => {
+      expect(bloqueExito).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Volver al seguimiento" })).toBeInTheDocument();
+    });
+
+    // El ÚNICO camino a /seguimiento es el clic del usuario.
+    await usuario.click(screen.getByRole("button", { name: "Volver al seguimiento" }));
+    expect(
+      await screen.findByRole("heading", { name: "Seguimiento", level: 1 }),
     ).toBeInTheDocument();
   });
 });

@@ -242,25 +242,27 @@ td.cp-pet-titular,
   }
 }
 
-/* ENMIENDA G-02-16 (2026-11-20): el panel pasa a UNA columna en TODOS los
-   viewports — video centrado arriba y texto debajo (el espacio bajo el video
-   ya no queda desperdiciado). */
+/* ENMIENDA G-02-16 (2026-11-20): video arriba centrado, texto debajo.
+   HALLAZGO UAT FASE 03 (test 1, 2026-11-24): con el video a 280px y el dl
+   en columna el panel excedía 92vh y el botón "Decidir este caso" quedaba
+   fuera del scroll interno. El panel vuelve a 2 columnas (video | texto,
+   aprovecha el ancho y baja la altura), el video se acota a 200px y el dl
+   pasa a grilla compacta de 2 columnas. */
 .cp-panel-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 200px 1fr;
   gap: 12px;
+  align-items: start;
 }
 
 .cp-panel-video {
   min-width: 0;
-  /* Video centrado horizontalmente; su marco se acota para no inflar la
-     altura del panel (debe caber SIN scroll). */
   display: flex;
   justify-content: center;
 }
 
 .cp-panel-video > * {
-  width: min(100%, 280px);
+  width: min(100%, 200px);
 }
 
 .cp-video-marco {
@@ -304,25 +306,54 @@ td.cp-pet-titular,
 }
 
 .cp-panel-explicacion dt {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--cp-texto-suave);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  margin-top: 8px;
+  margin-top: 0;
 }
 
 .cp-panel-explicacion dd {
   margin-bottom: 0;
   color: var(--cp-tinta);
+  font-size: 13.5px;
+}
+
+/* Hallazgo UAT fase 03 (test 1): dl compacto en 2 columnas — baja la altura
+   del panel para que el pie con "Decidir este caso" quepa sin scroll. */
+.cp-panel-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  margin: 6px 0 0;
+}
+
+.cp-panel-datos .cp-dato-ancho {
+  grid-column: 1 / -1;
+}
+
+.cp-panel-datos .cp-dato dd {
+  font-size: 13px;
+}
+
+@media (max-width: 639.98px) {
+  .cp-panel-datos {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Móvil: KPIs 2×2 (grilla de IndicadoresMes) y tabla desplazable horizontal
-   (contenedor .table-responsive) — NUNCA tarjetas. El panel ya es de 1
-   columna en todos los viewports (G-02-16): no hay grid que colapsar. */
+   (contenedor .table-responsive) — NUNCA tarjetas. El panel colapsa a 1
+   columna (video arriba, texto debajo) y el dl a 1 columna. */
 @media (max-width: 639.98px) {
   .cp-panel-grid {
+    grid-template-columns: 1fr;
     gap: 10px;
+  }
+
+  .cp-panel-video > * {
+    width: min(100%, 280px);
   }
 }
 
@@ -559,8 +590,8 @@ td.cp-pet-titular,
   align-items: center;
   gap: 12px;
   border-top: 1.5px dashed #b6c0d2;
-  margin-top: 14px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   font-size: 13px;
   color: var(--cp-texto-secundario);
 }
@@ -771,6 +802,7 @@ td.cp-pet-titular,
 }
 
 .cp-form-grid input,
+.cp-form-grid select,
 .cp-form-decision textarea {
   width: 100%;
   border: 1px solid var(--cp-borde);

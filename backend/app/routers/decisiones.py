@@ -64,6 +64,9 @@ def registrar_decision(
     if decision.recomendacion_id is not None:
         recomendacion = session.get(RecomendacionCatalogo, decision.recomendacion_id)
         titulo_recomendacion = recomendacion.titulo if recomendacion else None
+    # Hallazgo UAT fase 03 (test 11, minor): a cargo de quién queda el caso —
+    # nombre resuelto en el backend (C-2), nunca por el cliente.
+    responsable_fila = session.get(Persona, decision.responsable_id)
     return DecisionDTO(
         id=decision.id,
         evento_id=decision.evento_id,
@@ -75,6 +78,7 @@ def registrar_decision(
         texto_final=decision.texto_final,
         responsable_id=decision.responsable_id,
         registrado_por_id=decision.registrado_por_id,
+        responsable_nombre=responsable_fila.nombre if responsable_fila else None,
         apoyo_externo=decision.apoyo_externo,
         fecha_objetivo=decision.fecha_objetivo,
         fecha_registro=decision.fecha_registro,

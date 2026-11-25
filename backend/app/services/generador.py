@@ -146,10 +146,13 @@ def slug_interseccion(nombre: str) -> str:
     return "".join(caracteres).strip("-")
 
 
-# WR-01: extensiones reales de los clips. Wikimedia sirve .ogv (Theora) y
-# .webm (VP8/VP9); .mp4 solo llega por el plan B --desde-carpeta. Orden de
-# preferencia al elegir el archivo presente en la carpeta de clips.
-_EXTENSIONES_CLIP = (".ogv", ".webm", ".mp4")
+# WR-01: extensiones reales de los clips. Hallazgo UAT fase 03 (tests 1-2):
+# los contenedores .ogv (Theora) y .webm (VP8/VP9) de Wikimedia NO abren en el
+# demuxer del Chromium de la usuaria (DEMUXER_ERROR_COULD_NOT_OPEN; los .ogv
+# abren sin pistas de video 0×0). Los 5 clips se transcodificaron a
+# .mp4 H.264/AAC (compatibilidad universal) — el mp4 va PRIMERO en la
+# preferencia; los originales .ogv/.webm quedan en disco solo como fuente.
+_EXTENSIONES_CLIP = (".mp4", ".ogv", ".webm")
 
 
 def _carpeta_clips() -> Path:

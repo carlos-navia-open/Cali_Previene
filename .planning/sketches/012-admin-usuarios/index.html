@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 012 · Administración de usuarios y roles</title>
+<link rel="stylesheet" href="../themes/default.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .q {
+    max-width: 1180px; margin: 16px auto 0; padding: 10px 20px;
+    font-size: var(--text-sm); color: var(--color-text-muted);
+  }
+  .q strong { color: var(--color-text); }
+  .q .demo-hint {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--color-surface); border: 1px dashed var(--color-border);
+    border-radius: var(--radius-full); padding: 3px 12px; margin-left: 10px;
+    font-size: var(--text-xs); color: var(--color-text-soft);
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+
+  .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .head h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; }
+  .head .sub { font-size: var(--text-sm); color: var(--color-text-muted); width: 100%; margin-top: -8px; }
+  .head .der { margin-left: auto; }
+
+  .btn-a {
+    font-size: var(--text-sm); font-weight: 600; font-family: var(--font-sans);
+    padding: 8px 16px; border-radius: var(--radius-md); cursor: pointer;
+    border: 1px solid var(--color-primary); background: var(--color-primary); color: #fff;
+    transition: all 0.15s ease; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn-a:hover { background: var(--color-primary-hover); }
+  .btn-a.ghost { background: var(--color-surface); color: var(--color-primary); }
+  .btn-a.ghost:hover { background: var(--color-primary-soft); }
+  .btn-a.peligro { background: var(--color-danger); border-color: var(--color-danger); }
+  .btn-a.peligro:hover { background: #a83425; }
+
+  .card {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden;
+  }
+
+  /* ── Tabla densa (heredada de 001 y del topbar de 011) ── */
+  .tabla { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .tabla th {
+    text-align: left; font-size: var(--text-xs); text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--color-text-soft); font-weight: 600;
+    padding: 9px 14px; border-bottom: 1px solid var(--color-border); background: #fafbfd;
+    white-space: nowrap;
+  }
+  .tabla td { padding: 11px 14px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+  .tabla tr:last-child td { border-bottom: none; }
+  .tabla tr:hover td { background: #f8fafc; }
+  .persona { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: var(--radius-full); flex: none;
+    background: var(--color-text); color: #fff; font-size: var(--text-xs);
+    font-weight: 700; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+  }
+  .persona.inactivo .avatar { background: #a7b0c2; }
+  .persona .nombre { font-weight: 600; line-height: 1.25; }
+  .persona .correo { font-size: var(--text-xs); color: var(--color-text-soft); font-family: var(--font-mono); }
+  .persona.inactivo .nombre { color: var(--color-text-soft); text-decoration: line-through; }
+
+  .rol-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--text-xs); font-weight: 700;
+    padding: 3px 10px; border-radius: var(--radius-full); white-space: nowrap;
+  }
+  .rol-tag .d { width: 7px; height: 7px; border-radius: var(--radius-full); background: currentColor; }
+  .rol-tag.consulta { background: #f1f3f7; color: var(--color-text-muted); }
+  .rol-tag.decision { background: var(--color-primary-soft); color: var(--color-primary); }
+  .rol-tag.operacion { background: var(--color-warning-soft); color: var(--color-warning); }
+  .rol-tag.administracion { background: var(--color-danger-soft); color: var(--color-danger); }
+
+  .estado-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--text-xs); font-weight: 700;
+    padding: 3px 10px; border-radius: var(--radius-full); white-space: nowrap;
+  }
+  .estado-tag .d { width: 7px; height: 7px; border-radius: var(--radius-full); background: currentColor; }
+  .estado-tag.activo { background: var(--color-success-soft); color: var(--color-success); }
+  .estado-tag.inactivo { background: #f1f3f7; color: var(--color-text-soft); }
+
+  .accion-link {
+    background: none; border: none; cursor: pointer; font-family: var(--font-sans);
+    font-size: var(--text-xs); font-weight: 600; color: var(--color-primary);
+    padding: 4px 6px; border-radius: var(--radius-sm); transition: all 0.15s ease;
+  }
+  .accion-link:hover { background: var(--color-primary-soft); }
+  .accion-link.rojo { color: var(--color-danger); }
+  .accion-link.rojo:hover { background: var(--color-danger-soft); }
+
+  .entorno { font-size: var(--text-xs); color: var(--color-text-soft); padding: 10px 14px; background: #f6f8fb; border-top: 1px solid var(--color-border); }
+  .entorno b { color: var(--color-text-muted); }
+
+  /* ── Modal (variantes A y C) ────────────────────────── */
+  .velo {
+    position: fixed; inset: 0; background: rgba(15, 35, 64, 0.42);
+    z-index: 9990; display: none; align-items: flex-start; justify-content: center;
+    padding: 8vh 16px 16px;
+  }
+  .velo.abierto { display: flex; }
+  .modal {
+    background: var(--color-surface); border-radius: var(--radius-lg);
+    box-shadow: 0 18px 50px rgba(15, 35, 64, 0.3);
+    width: 100%; max-width: 460px; padding: 24px 26px;
+    animation: entra 0.18s ease;
+  }
+  @keyframes entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  .modal h2 { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; margin-bottom: 16px; }
+  .modal .pie-modal { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  .campo { margin-bottom: 14px; text-align: left; }
+  .campo label {
+    display: block; font-size: var(--text-sm); font-weight: 600;
+    color: var(--color-text-muted); margin-bottom: 6px;
+  }
+  .campo input, .campo select {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid var(--color-border); border-radius: var(--radius-md);
+    font-size: var(--text-base); font-family: var(--font-sans);
+    color: var(--color-text); background: #fff; transition: all 0.15s ease;
+  }
+  .campo input:focus, .campo select:focus {
+    outline: none; border-color: var(--color-focus);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.16);
+  }
+  .campo .ayuda { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 5px; line-height: 1.45; }
+  .campo.mal input { border-color: var(--color-danger); }
+  .campo .msg { display: none; font-size: var(--text-xs); color: var(--color-danger); margin-top: 5px; }
+  .campo.mal .msg { display: block; }
+
+  /* ── Selector de rol como tarjetas-radio (variante A) ── */
+  .roles-radio { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rol-op {
+    border: 1px solid var(--color-border); border-radius: var(--radius-md);
+    padding: 10px 12px; cursor: pointer; transition: all 0.15s ease;
+    background: var(--color-surface); text-align: left;
+  }
+  .rol-op:hover { border-color: var(--color-primary); }
+  .rol-op.on { border-color: var(--color-primary); background: var(--color-primary-soft); box-shadow: 0 0 0 1px var(--color-primary); }
+  .rol-op .r-nombre { font-size: var(--text-sm); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .rol-op .r-desc { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 3px; line-height: 1.4; }
+
+  /* ── Variante B: edición en línea ───────────────────── */
+  select.mini {
+    padding: 5px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+    font-size: var(--text-xs); font-family: var(--font-sans); color: var(--color-text);
+    background: #fff; cursor: pointer;
+  }
+  select.mini:focus { outline: none; border-color: var(--color-focus); }
+  .flash-ok {
+    background: var(--color-success-soft) !important;
+    transition: background 1.2s ease;
+  }
+
+  /* ── Variante C: tarjetas por usuario ───────────────── */
+  .grid-usuarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .u-tarjeta {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 10px; transition: all 0.15s ease;
+  }
+  .u-tarjeta:hover { box-shadow: var(--shadow-md); }
+  .u-tarjeta.inactiva { opacity: 0.68; background: #fafbfd; }
+  .u-top { display: flex; align-items: center; gap: 10px; }
+  .u-top .datos { line-height: 1.25; min-width: 0; }
+  .u-top .nombre { font-weight: 600; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .u-top .correo { font-size: var(--text-xs); color: var(--color-text-soft); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .u-pie { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+  .u-acciones { display: flex; gap: 4px; flex-wrap: wrap; border-top: 1px solid #eef1f6; padding-top: 10px; }
+
+  /* ── Toast ──────────────────────────────────────────── */
+  #toast-sk {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); z-index: 10000;
+    background: #0f2340; color: #fff; font-size: 13px; padding: 10px 18px;
+    border-radius: 9999px; box-shadow: 0 6px 20px rgba(15,35,64,.25);
+    opacity: 0; transition: opacity .2s; font-family: system-ui; max-width: 560px; text-align: center;
+  }
+
+  /* ── Barra de herramientas del sketch ───────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px; background: rgba(0,0,0,0.72);
+    color: #fff; padding: 8px 12px; border-radius: 8px;
+    opacity: 0.4; transition: opacity 0.2s; display: flex; gap: 10px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-family: system-ui; font-size: 12px; border-radius: 5px; border: none; padding: 3px 8px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 012 · Admin de usuarios</span>
+  <button class="variant-tab active" onclick="showVariant('a', this)">A: Tabla + formulario en modal ★</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Tabla + edición en línea</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Tarjeta por usuario</button>
+</div>
+
+<p class="q">
+  <strong>Pregunta de diseño:</strong> ¿cómo crea, edita y desactiva el rol administración usuarios y sus 4 roles, sin tocar código?
+  <span class="demo-hint">Maqueta: pruebe «+ Nuevo usuario», cambiar el rol en línea (B), y desactivar/reactivar</span>
+</p>
+
+<!-- ═══════════ VARIANTE A ═══════════ -->
+<div id="variant-a" class="variant">
+  <div class="wrap">
+    <div class="head">
+      <h1>Usuarios y roles</h1>
+      <div class="der">
+        <button class="btn-a" onclick="abrirModal('a-modal-alta')">+ Nuevo usuario</button>
+      </div>
+      <p class="sub">Personas autorizadas a usar Cali Previene. El rol define lo que cada quien puede hacer; desactivar no borra el historial.</p>
+    </div>
+    <div class="card">
+      <table class="tabla">
+        <thead><tr>
+          <th>Usuario</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="a-cuerpo"></tbody>
+      </table>
+      <div class="entorno"><b>Recordatorio:</b> «Olvidó su contraseña» la restablece el rol administración desde aquí (Acciones → Restablecer).</div>
+    </div>
+  </div>
+
+  <div class="velo" id="a-modal-alta">
+    <div class="modal">
+      <h2>Nuevo usuario</h2>
+      <div class="campo" id="a-c-nombre">
+        <label for="a-nombre">Nombre completo</label>
+        <input id="a-nombre" type="text" placeholder="Ej.: Diana Pérez">
+        <p class="msg">Escriba el nombre.</p>
+      </div>
+      <div class="campo" id="a-c-correo">
+        <label for="a-correo">Correo institucional</label>
+        <input id="a-correo" type="text" placeholder="nombre.apellido@cali.gov.co">
+        <p class="msg">Escriba un correo válido.</p>
+      </div>
+      <div class="campo">
+        <label>Rol asignado</label>
+        <div class="roles-radio" id="a-roles">
+          <button type="button" class="rol-op" data-rol="consulta" onclick="elegirRolA('consulta')">
+            <span class="r-nombre"><span class="d" style="width:8px;height:8px;border-radius:99px;background:#7a869e"></span>Consulta</span>
+            <span class="r-desc">Ve el tablero y comparativos, solo lectura.</span>
+          </button>
+          <button type="button" class="rol-op" data-rol="decision" onclick="elegirRolA('decision')">
+            <span class="r-nombre"><span class="d" style="width:8px;height:8px;border-radius:99px;background:#146356"></span>Decisión</span>
+            <span class="r-desc">Decide casos, registra seguimiento y exporta.</span>
+          </button>
+          <button type="button" class="rol-op" data-rol="operacion" onclick="elegirRolA('operacion')">
+            <span class="r-nombre"><span class="d" style="width:8px;height:8px;border-radius:99px;background:#c2571a"></span>Operación</span>
+            <span class="r-desc">Registra ejecución con evidencia de sus casos.</span>
+          </button>
+          <button type="button" class="rol-op" data-rol="administracion" onclick="elegirRolA('administracion')">
+            <span class="r-nombre"><span class="d" style="width:8px;height:8px;border-radius:99px;background:#c7402f"></span>Administración</span>
+            <span class="r-desc">Usuarios, catálogos, parámetros y exportación.</span>
+          </button>
+        </div>
+      </div>
+      <div class="pie-modal">
+        <button class="btn-a ghost" onclick="cerrarModal('a-modal-alta')">Cancelar</button>
+        <button class="btn-a" onclick="crearUsuarioA()">Crear usuario</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE B ═══════════ -->
+<div id="variant-b" class="variant" style="display:none">
+  <div class="wrap">
+    <div class="head">
+      <h1>Usuarios y roles</h1>
+      <div class="der">
+        <button class="btn-a" onclick="toast('Formulario de alta (igual que en la A) — foco del sketch: la edición en línea.')">+ Nuevo usuario</button>
+      </div>
+      <p class="sub">Todo se cambia en la misma fila: el rol se ajusta con el desplegable y se guarda solo, con confirmación visual.</p>
+    </div>
+    <div class="card">
+      <table class="tabla">
+        <thead><tr>
+          <th>Usuario</th><th>Rol (editable)</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="b-cuerpo"></tbody>
+      </table>
+      <div class="entorno"><b>Pruebe:</b> cambie el rol de Diana Pérez con el desplegable — la fila destella en verde al guardar. Ventaja: cero clics de más; riesgo: cambios accidentales.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE C ═══════════ -->
+<div id="variant-c" class="variant" style="display:none">
+  <div class="wrap">
+    <div class="head">
+      <h1>Usuarios y roles</h1>
+      <div class="der">
+        <button class="btn-a" onclick="toast('Formulario de alta (igual que en la A) — foco del sketch: la tarjeta por usuario.')">+ Nuevo usuario</button>
+      </div>
+      <p class="sub">Una tarjeta por persona: más aire y contexto por usuario, a costa de densidad (hoy el estándar del sistema es la tabla densa).</p>
+    </div>
+    <div class="grid-usuarios" id="c-grid"></div>
+  </div>
+</div>
+
+<div id="toast-sk"></div>
+
+<div id="sketch-tools">
+  <span>Vista:</span>
+  <button onclick="viewport(this, null)">Completa</button>
+  <button onclick="viewport(this, '768px')">Tablet</button>
+  <button onclick="viewport(this, '375px')">Teléfono</button>
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: institucional</option>
+    <option value="pmv">Tema: PMV</option>
+  </select>
+</div>
+
+<script>
+/* ── Datos ─────────────────────────────────────────── */
+const ETIQUETA_ROL = {
+  consulta: 'Consulta', decision: 'Decisión',
+  operacion: 'Operación', administracion: 'Administración',
+};
+
+let USUARIOS = [
+  { nombre: 'Ana Torres',      correo: 'ana.torres@cali.gov.co',      rol: 'decision',       activo: true,  ingreso: 'Hoy, 8:12 a. m.' },
+  { nombre: 'Carlos Ruiz',     correo: 'carlos.ruiz@enruta.gov.co',   rol: 'operacion',      activo: true,  ingreso: 'Hoy, 7:40 a. m.' },
+  { nombre: 'Laura Gómez',     correo: 'laura.gomez@cali.gov.co',     rol: 'consulta',       activo: true,  ingreso: 'Ayer, 4:55 p. m.' },
+  { nombre: 'Sofía Márquez',   correo: 'sofia.marquez@cali.gov.co',   rol: 'administracion', activo: true,  ingreso: 'Hoy, 8:01 a. m.' },
+  { nombre: 'Diego Pastora',   correo: 'diego.pastora@enruta.gov.co', rol: 'operacion',      activo: false, ingreso: '12 nov' },
+];
+
+const iniciales = n => n.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase();
+
+function tagRol(rol) {
+  return `<span class="rol-tag ${rol}"><span class="d"></span>${ETIQUETA_ROL[rol]}</span>`;
+}
+function tagEstado(u) {
+  return u.activo
+    ? '<span class="estado-tag activo"><span class="d"></span>Activo</span>'
+    : '<span class="estado-tag inactivo"><span class="d"></span>Inactivo</span>';
+}
+
+/* ── Variante A: tabla + modal ─────────────────────── */
+function renderA() {
+  document.getElementById('a-cuerpo').innerHTML = USUARIOS.map((u, i) => `
+    <tr>
+      <td>
+        <div class="persona ${u.activo ? '' : 'inactivo'}">
+          <div class="avatar">${iniciales(u.nombre)}</div>
+          <div><div class="nombre">${u.nombre}</div><div class="correo">${u.correo}</div></div>
+        </div>
+      </td>
+      <td>${tagRol(u.rol)}</td>
+      <td>${tagEstado(u)}</td>
+      <td>${u.ingreso}</td>
+      <td style="white-space:nowrap">
+        <button class="accion-link" onclick="toast('Formulario de edición de ${u.nombre} (mismo modal del alta).')">Editar</button>
+        <button class="accion-link" onclick="toast('Se envía un enlace de restablecimiento a ${u.correo}.')">Restablecer</button>
+        ${u.activo
+          ? `<button class="accion-link rojo" onclick="desactivar('a', ${i})">Desactivar</button>`
+          : `<button class="accion-link" onclick="reactivar('a', ${i})">Reactivar</button>`}
+      </td>
+    </tr>`).join('');
+}
+
+let rolA = null;
+function elegirRolA(rol) {
+  rolA = rol;
+  document.querySelectorAll('#a-roles .rol-op').forEach(b => b.classList.toggle('on', b.dataset.rol === rol));
+}
+
+function crearUsuarioA() {
+  const nombre = document.getElementById('a-nombre').value.trim();
+  const correo = document.getElementById('a-correo').value.trim();
+  const okN = !!nombre, okC = /.+@.+\..+/.test(correo);
+  document.getElementById('a-c-nombre').classList.toggle('mal', !okN);
+  document.getElementById('a-c-correo').classList.toggle('mal', !okC);
+  if (!okN || !okC) return;
+  USUARIOS.unshift({ nombre, correo, rol: rolA || 'consulta', activo: true, ingreso: '—' });
+  renderA(); renderB(); renderC();
+  cerrarModal('a-modal-alta');
+  document.getElementById('a-nombre').value = '';
+  document.getElementById('a-correo').value = '';
+  rolA = null;
+  document.querySelectorAll('#a-roles .rol-op').forEach(b => b.classList.remove('on'));
+  toast(`Usuario ${nombre} creado con rol ${ETIQUETA_ROL[rolA || 'consulta']}.`);
+}
+
+/* ── Variante B: edición en línea ──────────────────── */
+function renderB() {
+  document.getElementById('b-cuerpo').innerHTML = USUARIOS.map((u, i) => `
+    <tr id="b-fila-${i}">
+      <td>
+        <div class="persona ${u.activo ? '' : 'inactivo'}">
+          <div class="avatar">${iniciales(u.nombre)}</div>
+          <div><div class="nombre">${u.nombre}</div><div class="correo">${u.correo}</div></div>
+        </div>
+      </td>
+      <td>
+        <select class="mini" onchange="cambiarRolB(${i}, this.value)">
+          ${Object.keys(ETIQUETA_ROL).map(r =>
+            `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${ETIQUETA_ROL[r]}</option>`).join('')}
+        </select>
+      </td>
+      <td>${tagEstado(u)}</td>
+      <td>${u.ingreso}</td>
+      <td style="white-space:nowrap">
+        <button class="accion-link" onclick="toast('Se envía un enlace de restablecimiento a ${u.correo}.')">Restablecer</button>
+        ${u.activo
+          ? `<button class="accion-link rojo" onclick="desactivar('b', ${i})">Desactivar</button>`
+          : `<button class="accion-link" onclick="reactivar('b', ${i})">Reactivar</button>`}
+      </td>
+    </tr>`).join('');
+}
+
+function cambiarRolB(i, rol) {
+  USUARIOS[i].rol = rol;
+  renderB(); renderC();
+  const fila = document.getElementById('b-fila-' + i);
+  if (fila) {
+    fila.querySelectorAll('td').forEach(td => td.classList.add('flash-ok'));
+    setTimeout(() => fila.querySelectorAll('td').forEach(td => td.classList.remove('flash-ok')), 1200);
+  }
+  toast(`${USUARIOS[i].nombre} ahora tiene rol ${ETIQUETA_ROL[rol]}. Guardado.`);
+}
+
+/* ── Variante C: tarjetas ──────────────────────────── */
+function renderC() {
+  document.getElementById('c-grid').innerHTML = USUARIOS.map((u, i) => `
+    <div class="u-tarjeta ${u.activo ? '' : 'inactiva'}">
+      <div class="u-top">
+        <div class="avatar">${iniciales(u.nombre)}</div>
+        <div class="datos">
+          <div class="nombre">${u.nombre}</div>
+          <div class="correo">${u.correo}</div>
+        </div>
+      </div>
+      <div class="u-pie">${tagRol(u.rol)}${tagEstado(u)}</div>
+      <div class="u-acciones">
+        <button class="accion-link" onclick="toast('Formulario de edición de ${u.nombre}.')">Editar</button>
+        <button class="accion-link" onclick="toast('Se envía un enlace de restablecimiento a ${u.correo}.')">Restablecer</button>
+        ${u.activo
+          ? `<button class="accion-link rojo" onclick="desactivar('c', ${i})">Desactivar</button>`
+          : `<button class="accion-link" onclick="reactivar('c', ${i})">Reactivar</button>`}
+      </div>
+    </div>`).join('');
+}
+
+/* ── Acciones comunes ──────────────────────────────── */
+function desactivar(v, i) {
+  const u = USUARIOS[i];
+  if (!confirm(`¿Desactivar a ${u.nombre}? No podrá ingresar; su historial (decisiones y ejecuciones) se conserva.`)) return;
+  u.activo = false;
+  renderA(); renderB(); renderC();
+  toast(`${u.nombre} desactivado. Su historial se conserva.`);
+}
+
+function reactivar(v, i) {
+  USUARIOS[i].activo = true;
+  renderA(); renderB(); renderC();
+  toast(`${USUARIOS[i].nombre} reactivado.`);
+}
+
+function abrirModal(id) { document.getElementById(id).classList.add('abierto'); }
+function cerrarModal(id) { document.getElementById(id).classList.remove('abierto'); }
+
+function toast(msg) {
+  let t = document.getElementById('toast-sk');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast-sk';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.opacity = '0', 2800);
+}
+
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(el => el.style.display = 'none');
+  document.getElementById('variant-' + id).style.display = 'block';
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function viewport(btn, ancho) {
+  document.querySelectorAll('#sketch-tools button').forEach(b => { if (b.textContent !== btn.textContent) b.style.fontWeight = ''; });
+  btn.style.fontWeight = '700';
+  document.querySelectorAll('.wrap, .q').forEach(w => w.style.maxWidth = ancho || '1180px');
+}
+
+renderA(); renderB(); renderC();
+</script>
+
+</body>
+</html>

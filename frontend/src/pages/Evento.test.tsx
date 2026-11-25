@@ -461,8 +461,8 @@ describe("Causa probable, recomendaciones y registro (D-05, D-09..D-11, REC-01..
     await screen.findByText("¿Qué provocó el casi-accidente?");
 
     await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendación" })[0]);
-    await usuario.type(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
-    await usuario.type(screen.getByLabelText("Decisión registrada por"), "Funcionaria de decisión (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Decisión registrada por"), "Funcionaria de decisión (demo)");
     await usuario.click(screen.getByRole("button", { name: "Registrar decisión" }));
 
     // Confirmación visible DE INMEDIATO (antes del temporizador).
@@ -493,8 +493,8 @@ describe("Causa probable, recomendaciones y registro (D-05, D-09..D-11, REC-01..
     montar();
     await screen.findByText("¿Qué provocó el casi-accidente?");
     await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendación" })[0]);
-    await usuario.type(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
-    await usuario.type(screen.getByLabelText("Decisión registrada por"), "Funcionaria de decisión (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Decisión registrada por"), "Funcionaria de decisión (demo)");
 
     const boton = screen.getByRole("button", { name: "Registrar decisión" });
     await usuario.click(boton);
@@ -518,7 +518,7 @@ describe("Causa probable, recomendaciones y registro (D-05, D-09..D-11, REC-01..
     montar();
     await screen.findByText("¿Qué provocó el casi-accidente?");
     await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendación" })[0]);
-    await usuario.type(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
     await usuario.click(screen.getByRole("button", { name: "Registrar decisión" }));
 
     expect(
@@ -533,7 +533,7 @@ describe("Causa probable, recomendaciones y registro (D-05, D-09..D-11, REC-01..
     montar();
     await screen.findByText("¿Qué provocó el casi-accidente?");
     await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendación" })[0]);
-    await usuario.type(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Responsable de la ejecución"), "Agente de tránsito (demo)");
     await usuario.click(screen.getByRole("button", { name: "Registrar decisión" }));
 
     expect(
@@ -699,8 +699,8 @@ describe("Fase 4: evidencia y cierre del caso (D-05..D-08, EXEC-02)", () => {
     montar();
     await screen.findByText("\u00bfQu\u00e9 provoc\u00f3 el casi-accidente?");
     await usuario.click(screen.getAllByRole("button", { name: "Elegir esta recomendaci\u00f3n" })[0]);
-    await usuario.type(screen.getByLabelText("Responsable de la ejecuci\u00f3n"), "Agente de tr\u00e1nsito (demo)");
-    await usuario.type(screen.getByLabelText("Decisi\u00f3n registrada por"), "Funcionaria de decisi\u00f3n (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Responsable de la ejecuci\u00f3n"), "Agente de tr\u00e1nsito (demo)");
+    await usuario.selectOptions(screen.getByLabelText("Decisi\u00f3n registrada por"), "Funcionaria de decisi\u00f3n (demo)");
     await usuario.click(screen.getByRole("button", { name: "Registrar decisi\u00f3n" }));
 
     await screen.findByText("Decisi\u00f3n registrada \u2713");

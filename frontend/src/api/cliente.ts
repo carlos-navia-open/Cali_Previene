@@ -105,8 +105,21 @@ async function procesar<T>(respuesta: Response): Promise<T> {
   if (!respuesta.ok) {
     let detalle = `Error ${respuesta.status}`;
     try {
-      const cuerpo = (await respuesta.json()) as { detail?: string };
-      if (cuerpo.detail) detalle = cuerpo.detail;
+      // G-04-2: la validación de FastAPI (422) devuelve `detail` como ARRAY
+      // de objetos de validación — se unen los .msg legibles (T-04-13: el
+      // objeto crudo nunca llega a la UI). Un detail string (409/404/500)
+      // se muestra tal cual; sin detail utilizable rige el fallback.
+      const cuerpo = (await respuesta.json()) as {
+        detail?: string | Array<{ msg?: string }>;
+      };
+      if (typeof cuerpo.detail === "string") {
+        detalle = cuerpo.detail;
+      } else if (Array.isArray(cuerpo.detail)) {
+        const mensajes = cuerpo.detail
+          .map((error) => error.msg)
+          .filter((mensaje): mensaje is string => typeof mensaje === "string");
+        if (mensajes.length > 0) detalle = mensajes.join(" ");
+      }
     } catch {
       // cuerpo sin JSON: usar el mensaje genérico
     }
@@ -260,6 +273,8 @@ export interface Decision {
   texto_final: string | null;
   responsable_id: number;
   registrado_por_id: number;
+  /** Hallazgo UAT fase 03 (test 11): a cargo de quién — resuelto por el backend (C-2). */
+  responsable_nombre?: string | null;
   apoyo_externo: string | null;
   fecha_objetivo: string | null;
   fecha_registro: string;

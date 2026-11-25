@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 013 · Exportación de documentos (EXPORT-01..04)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .q {
+    max-width: 1180px; margin: 16px auto 0; padding: 10px 20px;
+    font-size: var(--text-sm); color: var(--color-text-muted);
+  }
+  .q strong { color: var(--color-text); }
+  .q .demo-hint {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--color-surface); border: 1px dashed var(--color-border);
+    border-radius: var(--radius-full); padding: 3px 12px; margin-left: 10px;
+    font-size: var(--text-xs); color: var(--color-text-soft);
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+
+  .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .head h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; }
+  .head .sub { font-size: var(--text-sm); color: var(--color-text-muted); width: 100%; margin-top: -8px; }
+
+  .card {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden;
+  }
+  .card .card-body { padding: 18px 20px; }
+
+  /* ── Botones ────────────────────────────────────────── */
+  .btn-a {
+    font-size: var(--text-sm); font-weight: 600; font-family: var(--font-sans);
+    padding: 8px 16px; border-radius: var(--radius-md); cursor: pointer;
+    border: 1px solid var(--color-primary); background: var(--color-primary); color: #fff;
+    transition: all 0.15s ease; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn-a:hover { background: var(--color-primary-hover); }
+  .btn-a.ghost { background: var(--color-surface); color: var(--color-primary); }
+  .btn-a.ghost:hover { background: var(--color-primary-soft); }
+  .btn-a:disabled { opacity: 0.72; cursor: default; }
+  .girador {
+    width: 13px; height: 13px; border-radius: var(--radius-full);
+    border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
+    animation: girar 0.7s linear infinite; display: none;
+  }
+  .btn-a.ghost .girador { border-color: rgba(20, 99, 86, 0.25); border-top-color: var(--color-primary); }
+  .cargando .girador { display: inline-block; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  /* ── Fichas de documento (variante A) ───────────────── */
+  .grid-docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 14px; }
+  .doc {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 18px; display: flex; flex-direction: column;
+    gap: 10px; transition: all 0.15s ease; box-shadow: var(--shadow-sm);
+  }
+  .doc:hover { box-shadow: var(--shadow-md); border-color: #c9d3e2; }
+  .doc .d-icono {
+    width: 40px; height: 40px; border-radius: var(--radius-md);
+    background: #f1f4f9; display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+  }
+  .doc .d-titulo { font-weight: 700; font-size: var(--text-sm); line-height: 1.3; }
+  .doc .d-desc { font-size: var(--text-xs); color: var(--color-text-soft); line-height: 1.5; flex: 1; }
+  .doc .d-formato {
+    font-family: var(--font-mono); font-size: var(--text-xs);
+    color: var(--color-text-muted); background: #f6f8fb;
+    border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+    padding: 2px 8px; align-self: flex-start;
+  }
+  .doc .d-pie { display: flex; flex-direction: column; gap: 8px; }
+  .doc select {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm); font-size: var(--text-xs); font-family: var(--font-sans);
+    color: var(--color-text); background: #fff; cursor: pointer;
+  }
+  .doc select:focus { outline: none; border-color: var(--color-focus); }
+
+  .nota-simulados {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: var(--text-xs); color: var(--color-accent);
+    background: var(--color-accent-soft); border-radius: var(--radius-md);
+    padding: 9px 14px; margin-bottom: 16px;
+  }
+  .nota-simulados .d { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-accent); flex: none; }
+
+  /* ── Variante B: exportación contextual ─────────────── */
+  .pantalla-b {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .pantalla-b .pb-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 18px; border-bottom: 1px solid var(--color-border); background: #fafbfd;
+  }
+  .pantalla-b .pb-titulo { font-weight: 700; font-size: var(--text-sm); }
+  .pantalla-b .pb-ruta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-soft); }
+  .pantalla-b .pb-der { margin-left: auto; }
+  .pantalla-b .pb-cuerpo { padding: 14px 18px; font-size: var(--text-xs); color: var(--color-text-soft); line-height: 1.55; }
+  .marco-b {
+    border: 1px dashed var(--color-primary); border-radius: var(--radius-sm);
+    padding: 2px 6px; background: var(--color-primary-soft); color: var(--color-primary);
+    font-weight: 700; white-space: nowrap;
+  }
+
+  /* ── Variante C: hub + atajos ───────────────────────── */
+  .dos-col { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
+  .atajo {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); background: var(--color-surface);
+    margin-bottom: 8px; transition: all 0.15s ease; cursor: pointer;
+  }
+  .atajo:hover { border-color: var(--color-primary); }
+  .atajo .at-lugar { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-soft); }
+  .atajo .at-doc { font-size: var(--text-sm); font-weight: 600; }
+  .atajo .at-der { margin-left: auto; }
+  .subtitulo-seccion {
+    font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--color-text-soft); margin: 4px 0 10px;
+  }
+
+  /* ── Toast ──────────────────────────────────────────── */
+  #toast-sk {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); z-index: 10000;
+    background: #0f2340; color: #fff; font-size: 13px; padding: 10px 18px;
+    border-radius: 9999px; box-shadow: 0 6px 20px rgba(15,35,64,.25);
+    opacity: 0; transition: opacity .2s; font-family: system-ui; max-width: 560px; text-align: center;
+  }
+
+  /* ── Barra de herramientas del sketch ───────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px; background: rgba(0,0,0,0.72);
+    color: #fff; padding: 8px 12px; border-radius: 8px;
+    opacity: 0.4; transition: opacity 0.2s; display: flex; gap: 10px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-family: system-ui; font-size: 12px; border-radius: 5px; border: none; padding: 3px 8px; cursor: pointer;
+  }
+
+  @media (max-width: 900px) { .dos-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 013 · Exportación</span>
+  <button class="variant-tab active" onclick="showVariant('a', this)">A: Sección «Exportar» con 4 fichas ★</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Exportar desde cada pantalla</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Híbrido (hub + atajos)</button>
+</div>
+
+<p class="q">
+  <strong>Pregunta de diseño:</strong> ¿dónde viven y cómo se piden los 4 documentos de salida — ficha PDF del caso, informe del periodo, comparativo PDF y Excel crudo (EXPORT-01..04)?
+  <span class="demo-hint">Maqueta: pulse «Descargar» y verá el estado de generación y el mensaje de éxito</span>
+</p>
+
+<!-- ═══════════ VARIANTE A ═══════════ -->
+<div id="variant-a" class="variant">
+  <div class="wrap">
+    <div class="head">
+      <h1>Exportar documentos</h1>
+      <p class="sub">Los 4 documentos de salida para comités y análisis. Se generan con los datos vigentes al momento de la descarga.</p>
+    </div>
+    <div class="nota-simulados"><span class="d"></span>Todos los documentos llevan la marca «DATOS SIMULADOS · PILOTO» en el encabezado mientras no llegue el acceso autorizado a la plataforma CGM.</div>
+    <div class="grid-docs">
+      <div class="doc">
+        <div class="d-icono">🗂️</div>
+        <div class="d-titulo">Ficha PDF del caso</div>
+        <div class="d-desc">Un caso completo: prioridad y PET, video como evidencia, recomendación, decisión y estado. Para llevar al comité o adjuntar.</div>
+        <span class="d-formato">PDF</span>
+        <div class="d-pie">
+          <select id="a-caso">
+            <option>EV-1042 · Carrera 56 - Calle 9</option>
+            <option>EV-1038 · Calle 9 - Carrera 50</option>
+            <option>EV-1031 · Av. 6N - Calle 25</option>
+          </select>
+          <button class="btn-a" onclick="descargar(this, 'Ficha PDF de EV-1042 generada.')"><span class="girador"></span>Descargar</button>
+        </div>
+      </div>
+      <div class="doc">
+        <div class="d-icono">📊</div>
+        <div class="d-titulo">Informe de decisiones del periodo</div>
+        <div class="d-desc">Qué se decidió, quién, cuándo y en qué estado. Para el comité mensual y la trazabilidad institucional.</div>
+        <span class="d-formato">PDF · Excel</span>
+        <div class="d-pie">
+          <select id="a-periodo">
+            <option>Noviembre de 2026</option>
+            <option>Octubre de 2026</option>
+            <option>Últimos 3 meses</option>
+          </select>
+          <button class="btn-a" onclick="descargar(this, 'Informe de decisiones de noviembre generado (PDF).')"><span class="girador"></span>Descargar</button>
+        </div>
+      </div>
+      <div class="doc">
+        <div class="d-icono">📈</div>
+        <div class="d-titulo">Comparativo antes / después</div>
+        <div class="d-desc">Bandas de severidad y PET mínimo por intersección intervenida, antes vs. después. La evidencia del impacto.</div>
+        <span class="d-formato">PDF</span>
+        <div class="d-pie">
+          <select id="a-inter">
+            <option>Carrera 56 - Calle 9</option>
+            <option>Calle 9 - Carrera 50</option>
+            <option>Todas las intervenidas</option>
+          </select>
+          <button class="btn-a" onclick="descargar(this, 'Comparativo antes/después generado (PDF).')"><span class="girador"></span>Descargar</button>
+        </div>
+      </div>
+      <div class="doc">
+        <div class="d-icono">🗃️</div>
+        <div class="d-titulo">Datos crudos</div>
+        <div class="d-desc">Eventos nearness completos del periodo para análisis propios del Observatorio. Sin procesar, tal como llegan.</div>
+        <span class="d-formato">Excel</span>
+        <div class="d-pie">
+          <select id="a-mes">
+            <option>Noviembre de 2026</option>
+            <option>Octubre de 2026</option>
+          </select>
+          <button class="btn-a" onclick="descargar(this, 'Datos crudos de noviembre generados (Excel).')"><span class="girador"></span>Descargar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE B ═══════════ -->
+<div id="variant-b" class="variant" style="display:none">
+  <div class="wrap">
+    <div class="head">
+      <h1>Exportación contextual</h1>
+      <p class="sub">No hay sección de exportación: cada documento se pide desde la pantalla donde ya vive su información.</p>
+    </div>
+
+    <div class="pantalla-b">
+      <div class="pb-head">
+        <span class="pb-titulo">Detalle del evento</span>
+        <span class="pb-ruta">/evento/EV-1042</span>
+        <div class="pb-der"><button class="btn-a ghost" onclick="descargar(this, 'Ficha PDF de EV-1042 generada.')"><span class="girador"></span>Descargar ficha PDF</button></div>
+      </div>
+      <div class="pb-cuerpo">PET 0,74 s · Carrera 56 - Calle 9 · video, recomendación y decisión en pantalla. La ficha sale exactamente de lo que se está viendo.</div>
+    </div>
+
+    <div class="pantalla-b">
+      <div class="pb-head">
+        <span class="pb-titulo">Memoria de decisiones</span>
+        <span class="pb-ruta">/decisiones</span>
+        <div class="pb-der"><button class="btn-a ghost" onclick="descargar(this, 'Informe de decisiones del periodo generado (PDF).')"><span class="girador"></span>Descargar informe</button></div>
+      </div>
+      <div class="pb-cuerpo">Lista del periodo con responsable, fecha y estado — el informe es la misma lista, lista para el comité.</div>
+    </div>
+
+    <div class="pantalla-b">
+      <div class="pb-head">
+        <span class="pb-titulo">Comparativo antes / después</span>
+        <span class="pb-ruta">/comparativo</span>
+        <div class="pb-der"><button class="btn-a ghost" onclick="descargar(this, 'Comparativo antes/después generado (PDF).')"><span class="girador"></span>Descargar PDF</button></div>
+      </div>
+      <div class="pb-cuerpo">Duelo «0,74 s → 1,8 s» con bandas — el PDF congela lo que se ve.</div>
+    </div>
+
+    <div class="pantalla-b">
+      <div class="pb-head">
+        <span class="pb-titulo">Administración</span>
+        <span class="pb-ruta">/admin</span>
+        <div class="pb-der"><button class="btn-a ghost" onclick="descargar(this, 'Datos crudos del periodo generados (Excel).')"><span class="girador"></span>Descargar Excel crudo</button></div>
+      </div>
+      <div class="pb-cuerpo">Los datos crudos viven junto a la ingesta — lugar natural para quien los opera.</div>
+    </div>
+
+    <div class="nota-simulados"><span class="d"></span>Ventaja: cada botón aparece donde ya está el dato. Riesgo: descubrir que existen los 4 documentos exige recorrer las pantallas.</div>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE C ═══════════ -->
+<div id="variant-c" class="variant" style="display:none">
+  <div class="wrap">
+    <div class="head">
+      <h1>Exportar documentos</h1>
+      <p class="sub">Un solo lugar con los 4 documentos, y atajos contextuales desde las pantallas donde ya vive cada dato.</p>
+    </div>
+    <div class="nota-simulados"><span class="d"></span>Todos los documentos llevan la marca «DATOS SIMULADOS · PILOTO» en el encabezado.</div>
+    <div class="dos-col">
+      <div class="card">
+        <div class="card-body">
+          <div class="subtitulo-seccion">Los 4 documentos</div>
+          <div class="grid-docs" style="grid-template-columns: 1fr 1fr;">
+            <div class="doc">
+              <div class="d-titulo">🗂️ Ficha PDF del caso</div>
+              <div class="d-desc">Prioridad, video, recomendación, decisión y estado de un caso.</div>
+              <div class="d-pie">
+                <select><option>EV-1042 · Carrera 56 - Calle 9</option><option>EV-1038 · Calle 9 - Carrera 50</option></select>
+                <button class="btn-a" onclick="descargar(this, 'Ficha PDF de EV-1042 generada.')"><span class="girador"></span>Descargar</button>
+              </div>
+            </div>
+            <div class="doc">
+              <div class="d-titulo">📊 Informe del periodo</div>
+              <div class="d-desc">Qué, quién, cuándo y estado — para el comité mensual.</div>
+              <div class="d-pie">
+                <select><option>Noviembre de 2026</option><option>Octubre de 2026</option></select>
+                <button class="btn-a" onclick="descargar(this, 'Informe de decisiones generado (PDF).')"><span class="girador"></span>Descargar</button>
+              </div>
+            </div>
+            <div class="doc">
+              <div class="d-titulo">📈 Comparativo antes / después</div>
+              <div class="d-desc">Bandas y PET mínimo por intersección intervenida.</div>
+              <div class="d-pie">
+                <select><option>Carrera 56 - Calle 9</option><option>Todas</option></select>
+                <button class="btn-a" onclick="descargar(this, 'Comparativo generado (PDF).')"><span class="girador"></span>Descargar</button>
+              </div>
+            </div>
+            <div class="doc">
+              <div class="d-titulo">🗃️ Datos crudos</div>
+              <div class="d-desc">Eventos nearness del periodo, sin procesar, para el Observatorio.</div>
+              <div class="d-pie">
+                <select><option>Noviembre de 2026</option><option>Octubre de 2026</option></select>
+                <button class="btn-a" onclick="descargar(this, 'Datos crudos generados (Excel).')"><span class="girador"></span>Descargar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="subtitulo-seccion">Atajos desde las pantallas</div>
+        <div class="atajo" onclick="toast('En la app: abre /evento/EV-1042 con el botón «Descargar ficha PDF» en el encabezado.')">
+          <span class="at-doc">🗂️ Ficha del caso</span>
+          <span class="at-lugar">/evento/:id</span>
+          <span class="at-der marco-b">Ver dónde</span>
+        </div>
+        <div class="atajo" onclick="toast('En la app: abre /decisiones con el botón «Descargar informe» en el encabezado.')">
+          <span class="at-doc">📊 Informe del periodo</span>
+          <span class="at-lugar">/decisiones</span>
+          <span class="at-der marco-b">Ver dónde</span>
+        </div>
+        <div class="atajo" onclick="toast('En la app: abre /comparativo con el botón «Descargar PDF» en el encabezado.')">
+          <span class="at-doc">📈 Comparativo</span>
+          <span class="at-lugar">/comparativo</span>
+          <span class="at-der marco-b">Ver dónde</span>
+        </div>
+        <div class="atajo" onclick="toast('En la app: abre /admin con «Descargar Excel crudo» junto a la ingesta.')">
+          <span class="at-doc">🗃️ Datos crudos</span>
+          <span class="at-lugar">/admin</span>
+          <span class="at-der marco-b">Ver dónde</span>
+        </div>
+        <p style="font-size:var(--text-xs); color:var(--color-text-soft); line-height:1.55; margin-top:10px;">
+          El hub garantiza que los 4 documentos se descubran de un vistazo; los atajos evitan el viaje a la sección cuando ya estás en el dato.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-sk"></div>
+
+<div id="sketch-tools">
+  <span>Vista:</span>
+  <button onclick="viewport(this, null)">Completa</button>
+  <button onclick="viewport(this, '768px')">Tablet</button>
+  <button onclick="viewport(this, '375px')">Teléfono</button>
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: institucional</option>
+    <option value="pmv">Tema: PMV</option>
+  </select>
+</div>
+
+<script>
+function descargar(btn, msg) {
+  btn.classList.add('cargando');
+  btn.disabled = true;
+  const txt = btn.lastChild;
+  const original = txt.textContent;
+  txt.textContent = 'Generando…';
+  setTimeout(() => {
+    btn.classList.remove('cargando');
+    btn.disabled = false;
+    txt.textContent = original;
+    toast('✓ ' + msg + ' (marca «DATOS SIMULADOS · PILOTO» incluida)');
+  }, 1100);
+}
+
+function toast(msg) {
+  let t = document.getElementById('toast-sk');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast-sk';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.opacity = '0', 3000);
+}
+
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(el => el.style.display = 'none');
+  document.getElementById('variant-' + id).style.display = 'block';
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function viewport(btn, ancho) {
+  document.querySelectorAll('#sketch-tools button').forEach(b => { if (b.textContent !== btn.textContent) b.style.fontWeight = ''; });
+  btn.style.fontWeight = '700';
+  document.querySelectorAll('.wrap, .q').forEach(w => w.style.maxWidth = ancho || '1180px');
+}
+</script>
+
+</body>
+</html>

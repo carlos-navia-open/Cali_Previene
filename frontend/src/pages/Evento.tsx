@@ -380,7 +380,15 @@ export default function Evento() {
             <span className={`cp-pill cp-punto pill-${vigente.estado}`}>{vigente.estado_etiqueta}</span>{" "}
             {vigente.texto_final} · v{vigente.version}
           </p>
-          {vigente.estado === "decidida" && (
+          {/* Hallazgo UAT fase 03 (test 11, minor): a cargo de quién está el
+              caso — el backend resuelve el nombre del responsable (C-2). */}
+          {vigente.responsable_nombre && <p className="cp-hint">A cargo de: {vigente.responsable_nombre}</p>}
+          {/* Hallazgo UAT fase 03 (test 10, major): con la Enmienda D-05 las
+              decisiones NACEN "en_curso" — condicionar el botón a "decidida"
+              lo escondía SIEMPRE para decisiones nuevas. C-1 permite anular
+              cualquier vigente no anulada (el backend rechaza los demás
+              estados con 409 operable). */}
+          {vigente.estado !== "anulada" && (
             <button
               type="button"
               className="btn btn-outline-danger"
@@ -396,6 +404,7 @@ export default function Evento() {
               <li key={d.id}>
                 v{d.version} — {d.texto_final ?? d.recomendacion_titulo ?? "Decisión del catálogo"} —{" "}
                 {formatoFechaHora(d.fecha_registro)} — {d.estado_etiqueta}
+                {d.responsable_nombre && ` — a cargo de ${d.responsable_nombre}`}
               </li>
             ))}
           </ul>

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 011 · Vistas por rol (ROLE-01/02)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+    padding-bottom: 60px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .q {
+    max-width: 1180px; margin: 16px auto 0; padding: 10px 20px;
+    font-size: var(--text-sm); color: var(--color-text-muted);
+  }
+  .q strong { color: var(--color-text); }
+  .q .demo-hint {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--color-surface); border: 1px dashed var(--color-border);
+    border-radius: var(--radius-full); padding: 3px 12px; margin-left: 10px;
+    font-size: var(--text-xs); color: var(--color-text-soft);
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+
+  /* ── Selector "ver como" ────────────────────────────── */
+  .rol-picker {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 14px;
+  }
+  .rol-picker .lbl {
+    font-size: var(--text-xs); font-weight: 700; color: var(--color-text-soft);
+    text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px;
+  }
+  .rol-chip {
+    font-size: var(--text-sm); padding: 5px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .rol-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .rol-chip.on { background: var(--color-text); border-color: var(--color-text); color: #fff; font-weight: 600; }
+
+  /* ── App simulada: topbar ───────────────────────────── */
+  .app {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden;
+  }
+  .topbar {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 12px 20px; border-bottom: 1px solid var(--color-border);
+  }
+  .marca { font-family: var(--font-display); font-weight: 700; font-size: var(--text-base); white-space: nowrap; }
+  .menu { display: flex; gap: 4px; flex-wrap: wrap; }
+  .menu-item {
+    font-size: var(--text-sm); color: var(--color-text-muted);
+    padding: 6px 12px; border-radius: var(--radius-md); cursor: pointer;
+    transition: all 0.15s ease; border: none; background: none; font-family: var(--font-sans);
+  }
+  .menu-item:hover { background: #eef1f6; color: var(--color-text); }
+  .menu-item.activo { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
+  .menu-item.bloqueado { color: #b3bccb; cursor: not-allowed; }
+  .menu-item.bloqueado:hover { background: none; color: #b3bccb; }
+  .quien {
+    margin-left: auto; display: flex; align-items: center; gap: 9px;
+  }
+  .avatar {
+    width: 30px; height: 30px; border-radius: var(--radius-full);
+    background: var(--color-text); color: #fff; font-size: var(--text-xs);
+    font-weight: 700; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+  }
+  .quien .datos { line-height: 1.2; }
+  .quien .nombre { font-size: var(--text-sm); font-weight: 600; }
+  .quien .rol-tag {
+    font-size: var(--text-xs); color: var(--color-primary);
+    background: var(--color-primary-soft); border-radius: var(--radius-full);
+    padding: 1px 8px; font-weight: 700;
+  }
+
+  /* ── Avisos dentro de la app ────────────────────────── */
+  .nota-app {
+    font-size: var(--text-xs); color: var(--color-text-muted);
+    background: #f6f8fb; border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 8px 12px; margin: 14px 20px 0;
+  }
+  .nota-app b { color: var(--color-text); }
+
+  /* ── Tabla densa (heredada de 001) ──────────────────── */
+  .tabla-zona { padding: 14px 20px 20px; }
+  .tabla { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .tabla th {
+    text-align: left; font-size: var(--text-xs); text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--color-text-soft); font-weight: 600;
+    padding: 8px 10px; border-bottom: 1px solid var(--color-border); background: #fafbfd;
+    white-space: nowrap;
+  }
+  .tabla td { padding: 10px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+  .tabla tr:last-child td { border-bottom: none; }
+  .tabla tr:hover td { background: #f8fafc; }
+  .ev-id { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-soft); }
+  .pet { font-family: var(--font-display); font-weight: 700; font-size: var(--text-base); white-space: nowrap; }
+  .pet.crit { color: var(--color-danger); }
+  .pet.alto { color: var(--color-warning); }
+  .pet.moder { color: var(--color-accent); }
+  .inter { font-weight: 600; }
+  .chip-estado {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--text-xs); font-weight: 700;
+    padding: 3px 10px; border-radius: var(--radius-full); white-space: nowrap;
+  }
+  .chip-estado.sin { background: #f1f3f7; color: var(--color-text-muted); border: 1px solid var(--color-border); }
+  .chip-estado.decidida { background: var(--color-success-soft); color: var(--color-success); }
+  .chip-estado.anulada { background: var(--color-danger-soft); color: var(--color-danger); }
+  .chip-estado.seguim { background: var(--color-success-soft); color: var(--color-success); }
+  .chip-estado.ejec { background: var(--color-primary-soft); color: var(--color-primary); }
+  .mini-frase { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 2px; }
+
+  .btn-a {
+    font-size: var(--text-xs); font-weight: 600; font-family: var(--font-sans);
+    padding: 6px 12px; border-radius: var(--radius-md); cursor: pointer;
+    border: 1px solid var(--color-primary); background: var(--color-primary); color: #fff;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  .btn-a:hover { background: var(--color-primary-hover); }
+  .btn-a.ghost { background: var(--color-surface); color: var(--color-primary); }
+  .btn-a.ghost:hover { background: var(--color-primary-soft); }
+  .btn-a.off {
+    background: #f1f3f7; color: #a7b0c2; border-color: #e3e8f0;
+    cursor: not-allowed; text-decoration: line-through;
+  }
+  .btn-a.off:hover { background: #f1f3f7; }
+  .sin-accion { color: #c3cad6; font-size: var(--text-sm); }
+
+  /* ── Variante C: aterrizajes distintos ──────────────── */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 16px 20px 20px; }
+  .tile {
+    border: 1px solid var(--color-border); border-radius: var(--radius-md);
+    padding: 16px; cursor: pointer; transition: all 0.15s ease; background: var(--color-surface);
+  }
+  .tile:hover { border-color: var(--color-primary); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  .tile .t-icono { font-size: 20px; margin-bottom: 8px; }
+  .tile .t-titulo { font-weight: 600; font-size: var(--text-sm); }
+  .tile .t-desc { font-size: var(--text-xs); color: var(--color-text-soft); margin-top: 3px; line-height: 1.45; }
+
+  .tarjeta-enfocada {
+    margin: 16px 20px 20px; border: 1px solid var(--color-border);
+    border-radius: var(--radius-md); padding: 18px;
+  }
+  .tarjeta-enfocada .te-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tarjeta-enfocada .te-titulo { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
+  .tarjeta-enfocada .te-meta { font-size: var(--text-xs); color: var(--color-text-soft); }
+  .tarjeta-enfocada p { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.5; margin-bottom: 14px; }
+
+  /* ── Leyenda de bloqueos (variante B) ───────────────── */
+  .leyenda-b {
+    font-size: var(--text-xs); color: var(--color-text-soft);
+    padding: 0 20px 14px; line-height: 1.5;
+  }
+  .leyenda-b .candado { display: inline-block; }
+
+  /* ── Barra de herramientas del sketch ───────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px; background: rgba(0,0,0,0.72);
+    color: #fff; padding: 8px 12px; border-radius: 8px;
+    opacity: 0.4; transition: opacity 0.2s; display: flex; gap: 10px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-family: system-ui; font-size: 12px; border-radius: 5px; border: none; padding: 3px 8px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 011 · Vistas por rol</span>
+  <button class="variant-tab active" onclick="showVariant('a', this)">A: Menú adaptado + chip de rol</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Todo visible, deshabilitado</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Aterrizaje propio por rol</button>
+  <button class="variant-tab" onclick="showVariant('d', this)">D: Síntesis A + panel admin (C) ★</button>
+</div>
+
+<p class="q">
+  <strong>Pregunta de diseño:</strong> ¿cómo nota el funcionario qué rol tiene y qué puede hacer, sin fricción? (ROLE-02: operación solo ve sus casos asignados y registra evidencia, sin decidir)
+  <span class="demo-hint">Maqueta: use los chips «Ver como» para cambiar de rol y ver cómo cambia la misma pantalla</span>
+</p>
+
+<!-- ═══════════ VARIANTE A ═══════════ -->
+<div id="variant-a" class="variant">
+  <div class="wrap">
+    <div class="rol-picker" id="a-picker"></div>
+    <div class="app" id="a-app"></div>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE B ═══════════ -->
+<div id="variant-b" class="variant" style="display:none">
+  <div class="wrap">
+    <div class="rol-picker" id="b-picker"></div>
+    <div class="app" id="b-app"></div>
+    <p class="leyenda-b" id="b-leyenda"></p>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE C ═══════════ -->
+<div id="variant-c" class="variant" style="display:none">
+  <div class="wrap">
+    <div class="rol-picker" id="c-picker"></div>
+    <div class="app" id="c-app"></div>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE D (síntesis) ═══════════ -->
+<div id="variant-d" class="variant" style="display:none">
+  <div class="wrap">
+    <div class="rol-picker" id="d-picker"></div>
+    <div class="app" id="d-app"></div>
+    <p class="leyenda-b" style="padding:12px 4px 0"><b>Síntesis:</b> base de la variante A (menú adaptado al rol + chip de rol siempre visible; lo prohibido ni aparece) y, para el rol administración, el panel de tarjetas de la variante C como su sección «Administración» — con el tablero y el seguimiento igualmente alcanzables desde el menú.</p>
+  </div>
+</div>
+
+<div id="sketch-tools">
+  <span>Vista:</span>
+  <button onclick="viewport(this, null)">Completa</button>
+  <button onclick="viewport(this, '768px')">Tablet</button>
+  <button onclick="viewport(this, '375px')">Teléfono</button>
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: institucional</option>
+    <option value="pmv">Tema: PMV</option>
+  </select>
+</div>
+
+<script>
+/* ── Datos ─────────────────────────────────────────── */
+const ROLES = {
+  consulta:      { nombre: 'Laura Gómez',   iniciales: 'LG', etiqueta: 'Consulta' },
+  decision:      { nombre: 'Ana Torres',    iniciales: 'AT', etiqueta: 'Decisión' },
+  operacion:     { nombre: 'Carlos Ruiz',   iniciales: 'CR', etiqueta: 'Operación' },
+  administracion:{ nombre: 'Sofía Márquez', iniciales: 'SM', etiqueta: 'Administración' },
+};
+
+const CASOS = [
+  { id:'EV-1042', inter:'Carrera 56 - Calle 9',  pet:'0,74 s', banda:'crit',  actor:'Motociclista', fecha:'24 nov', estado:'sin',      asignado:null },
+  { id:'EV-1038', inter:'Calle 9 - Carrera 50',  pet:'1,12 s', banda:'alto',  actor:'Motociclista', fecha:'23 nov', estado:'decidida', asignado:'CR' },
+  { id:'EV-1031', inter:'Av. 6N - Calle 25',     pet:'1,86 s', banda:'alto',  actor:'Motociclista', fecha:'22 nov', estado:'decidida', asignado:'DP' },
+  { id:'EV-1029', inter:'Carrera 56 - Calle 9',  pet:'2,40 s', banda:'moder', actor:'Motociclista', fecha:'21 nov', estado:'anulada',  asignado:null },
+  { id:'EV-1024', inter:'Calle 5 - Carrera 100', pet:'3,12 s', banda:'moder', actor:'Motociclista', fecha:'20 nov', estado:'sin',      asignado:null },
+];
+
+const MIS_CASOS = [
+  { id:'EV-1038', inter:'Calle 9 - Carrera 50', pet:'1,12 s', banda:'alto',  estado:'seguim', vence:'vence en 4 días' },
+  { id:'EV-0997', inter:'Av. 6N - Calle 25',    pet:'1,52 s', banda:'alto',  estado:'ejec',   vence:'evidencia registrada el 20 nov' },
+];
+
+const ESTADO_CHIP = {
+  sin:      '<span class="chip-estado sin">○ Sin decisión</span>',
+  decidida: '<span class="chip-estado decidida">✓ Decidida</span>',
+  anulada:  '<span class="chip-estado anulada">✕ Anulada</span>',
+  seguim:   '<span class="chip-estado seguim">● En seguimiento</span>',
+  ejec:     '<span class="chip-estado ejec">✓ Ejecutada</span>',
+};
+
+/* ── Piezas de UI ──────────────────────────────────── */
+function quienSoy(rol) {
+  const r = ROLES[rol];
+  return `<div class="quien">
+    <div class="avatar">${r.iniciales}</div>
+    <div class="datos">
+      <div class="nombre">${r.nombre}</div>
+      <span class="rol-tag">${r.etiqueta}</span>
+    </div>
+  </div>`;
+}
+
+function topbar(items) {
+  return `<div class="topbar">
+    <span class="marca">Cali Previene</span>
+    <nav class="menu">${items}</nav>
+    ${quienSoy(ROL_ACTUAL[vistaActual])}
+  </div>`;
+}
+
+/* El menú de la variante D navega entre secciones reales */
+
+function filaCaso(c) {
+  const frases = {
+    sin: 'Motociclista · PET bajo el umbral crítico',
+    decidida: 'Decidida: señalización temporal + vigilancia',
+    anulada: 'Anulada: falso positivo validado por el agente',
+  };
+  return `<tr>
+    <td><span class="ev-id">${c.id}</span></td>
+    <td><div class="pet ${c.banda}">${c.pet}</div></td>
+    <td><div class="inter">${c.inter}</div><div class="mini-frase">${frases[c.estado] || 'Motociclista'}</div></td>
+    <td>${ESTADO_CHIP[c.estado]}</td>
+    <td>${c.fecha}</td>
+    <td>${accionPara(c)}</td>
+  </tr>`;
+}
+
+function accionPara(c) {
+  const rol = ROL_ACTUAL[vistaActual];
+  if (rol === 'consulta')
+    return `<button class="btn-a ghost" onclick="toast('Detalle del evento: video, causa y recomendación (solo lectura).')">Ver detalle</button>`;
+  if (rol === 'decision' || rol === 'administracion') {
+    if (c.estado === 'sin') return `<button class="btn-a" onclick="toast('Abre /evento/${c.id}: video, recomendaciones y registro de decisión.')">Decidir</button>`;
+    if (c.estado === 'decidida') return `<button class="btn-a ghost" onclick="toast('Memoria de decisión y estado de seguimiento.')">Ver seguimiento</button>`;
+    return '<span class="sin-accion">—</span>';
+  }
+  /* operación */
+  if (c.estado === 'sin') return `<button class="btn-a off" title="Requiere rol decisión. Tu rol es operación: puedes registrar ejecución, no decidir.">Decidir</button>`;
+  if (c.estado === 'decidida') {
+    if (c.asignado === 'CR') return `<button class="btn-a" onclick="toast('Pantalla enfocada de registro de ejecución: nota + mínimo 1 foto.')">Registrar ejecución</button>`;
+    return `<button class="btn-a off" title="No es un caso asignado a ti. Ves solo tus casos asignados (ROLE-02).">Registrar ejecución</button>`;
+  }
+  return '<span class="sin-accion">—</span>';
+}
+
+function tablaCasos() {
+  return `<div class="tabla-zona">
+    <table class="tabla">
+      <thead><tr>
+        <th>Evento</th><th>PET</th><th>Intersección</th><th>Decisión</th><th>Fecha</th><th>Acción</th>
+      </tr></thead>
+      <tbody>${CASOS.map(filaCaso).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+function misCasos() {
+  return `<div class="nota-app"><b>Rol operación.</b> Ves solo los casos de ejecución asignados a tu usuario. No puedes registrar decisiones ni administrar el sistema.</div>
+  <div class="tabla-zona">
+    <table class="tabla">
+      <thead><tr><th>Evento</th><th>PET</th><th>Intersección</th><th>Estado</th><th>Plazo</th><th>Acción</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="ev-id">${MIS_CASOS[0].id}</span></td>
+          <td><div class="pet alto">${MIS_CASOS[0].pet}</div></td>
+          <td><div class="inter">${MIS_CASOS[0].inter}</div></td>
+          <td>${ESTADO_CHIP.seguim}</td>
+          <td>${MIS_CASOS[0].vence}</td>
+          <td><button class="btn-a" onclick="toast('Pantalla enfocada de registro de ejecución: nota + mínimo 1 foto.')">Registrar ejecución</button></td>
+        </tr>
+        <tr>
+          <td><span class="ev-id">${MIS_CASOS[1].id}</span></td>
+          <td><div class="pet alto">${MIS_CASOS[1].pet}</div></td>
+          <td><div class="inter">${MIS_CASOS[1].inter}</div></td>
+          <td>${ESTADO_CHIP.ejec}</td>
+          <td>${MIS_CASOS[1].vence}</td>
+          <td><button class="btn-a ghost" onclick="toast('Evidencia registrada: 2 fotos + nota.')">Ver evidencia</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function tilesAdmin() {
+  const tiles = [
+    { i: '👥', t: 'Usuarios y roles', d: 'Crear usuarios, asignar o desactivar los 4 roles.' },
+    { i: '📋', t: 'Catálogo de recomendaciones', d: 'Recomendaciones por causa probable, activas e inactivas.' },
+    { i: '🎚️', t: 'Parámetros y bandas', d: 'Umbrales de severidad (1/3/5 s) sin tocar código.' },
+    { i: '📄', t: 'Exportar documentos', d: 'Ficha PDF, informe del periodo, comparativo y Excel crudo.' },
+  ];
+  return `<div class="nota-app"><b>Rol administración.</b> Además del tablero y el seguimiento, administras usuarios, catálogos y parámetros.</div>
+  <div class="tiles">${tiles.map(t =>
+    `<div class="tile" onclick="toast('Abre la sección «${t.t}».')">
+      <div class="t-icono">${t.i}</div>
+      <div class="t-titulo">${t.t}</div>
+      <div class="t-desc">${t.d}</div>
+    </div>`).join('')}</div>`;
+}
+
+/* ── Variantes ─────────────────────────────────────── */
+const ROL_ACTUAL = { a: 'operacion', b: 'operacion', c: 'operacion', d: 'administracion' };
+let vistaActual = 'a';
+
+/* Variante D: sección activa por rol (navegable desde el menú) */
+const SEC_D = {};
+function landingDe(rol) {
+  if (rol === 'operacion') return 'Mis casos';
+  if (rol === 'administracion') return 'Administración';
+  return 'Tablero';
+}
+function renderD() {
+  const rol = ROL_ACTUAL.d;
+  if (!SEC_D[rol]) SEC_D[rol] = landingDe(rol);
+  const items = MENU_ITEMS.a[rol].map(([t]) =>
+    `<button class="menu-item ${t === SEC_D[rol] ? 'activo' : ''}" onclick="irD('${t}')">${t}</button>`).join('');
+  let contenido;
+  if (SEC_D[rol] === 'Administración') contenido = tilesAdmin();
+  else if (SEC_D[rol] === 'Mis casos') contenido = misCasos();
+  else contenido = tablaCasos();
+  document.getElementById('d-app').innerHTML = topbar(items) + contenido;
+}
+function irD(t) {
+  const rol = ROL_ACTUAL.d;
+  if (['Tablero', 'Mis casos', 'Administración'].includes(t)) { SEC_D[rol] = t; renderD(); }
+  else toast('Sección «' + t + '» (maqueta).');
+}
+
+const MENU_ITEMS = {
+  a: {
+    consulta:       [['Tablero',1],['Comparativo',1]],
+    decision:       [['Tablero',1],['Seguimiento',1],['Comparativo',1],['Exportar',1]],
+    operacion:      [['Mis casos',1]],
+    administracion: [['Tablero',1],['Seguimiento',1],['Comparativo',1],['Exportar',1],['Administración',1]],
+  },
+  b: {
+    todos: [['Tablero',1],['Seguimiento',1],['Comparativo',1],['Exportar',1],['Administración',1]],
+  },
+};
+
+function itemsMenuA(rol) {
+  return MENU_ITEMS.a[rol].map(([t], i) =>
+    `<button class="menu-item ${i === 0 ? 'activo' : ''}" onclick="toast('Sección «${t}».')">${t}</button>`).join('');
+}
+
+function itemsMenuB(rol) {
+  const bloqueados = {
+    consulta:       { Seguimiento: 'Requiere rol decisión u operación', Exportar: 'Requiere rol decisión', 'Administración': 'Requiere rol administración' },
+    decision:       { 'Administración': 'Requiere rol administración' },
+    operacion:      { Tablero: 'Tu rol ve solo sus casos asignados (sección «Mis casos»)', Comparativo: 'Requiere rol consulta o superior', Exportar: 'Requiere rol decisión', 'Administración': 'Requiere rol administración' },
+    administracion: {},
+  };
+  const b = bloqueados[rol];
+  return MENU_ITEMS.b.todos.map(([t], i) => {
+    if (b[t]) return `<button class="menu-item bloqueado" title="${b[t]}" onclick="toast('${b[t]}')">${t} 🔒</button>`;
+    return `<button class="menu-item ${i === 0 ? 'activo' : ''}" onclick="toast('Sección «${t}».')">${t}</button>`;
+  }).join('');
+}
+
+function renderA() {
+  const rol = ROL_ACTUAL.a;
+  const contenido = rol === 'operacion' ? misCasos() : tablaCasos();
+  document.getElementById('a-app').innerHTML = topbar(itemsMenuA(rol)) + contenido;
+}
+
+function renderB() {
+  const rol = ROL_ACTUAL.b;
+  document.getElementById('b-app').innerHTML = topbar(itemsMenuB(rol)) + tablaCasos();
+  document.getElementById('b-leyenda').innerHTML =
+    '<b>Lección de esta variante:</b> todos los menús y botones se ven para todos; lo que no corresponde al rol aparece deshabilitado (tachado) y al pasar el cursor explica por qué. Ventaja: el usuario descubre qué existe; riesgo: sensación de "puertas cerradas" para el rol operación.';
+}
+
+function renderC() {
+  const rol = ROL_ACTUAL.c;
+  let contenido;
+  if (rol === 'operacion') contenido = misCasos();
+  else if (rol === 'administracion') contenido = tilesAdmin();
+  else contenido = tablaCasos();
+  const aterrizaje = {
+    consulta: 'Aterriza en el tablero de prioridades, solo lectura.',
+    decision: 'Aterriza en el tablero de prioridades, con acciones de decisión.',
+    operacion: 'Aterriza en «Mis casos asignados» — su única sección.',
+    administracion: 'Aterriza en el panel de administración.',
+  }[rol];
+  document.getElementById('c-app').innerHTML =
+    topbar(itemsMenuA(rol)) +
+    `<div class="nota-app"><b>Aterrizaje por rol:</b> ${aterrizaje}</div>` + contenido;
+}
+
+/* ── Selector "ver como" ───────────────────────────── */
+function pickerHTML(v) {
+  return '<span class="lbl">Ver como</span>' + Object.keys(ROLES).map(r =>
+    `<button class="rol-chip ${ROL_ACTUAL[v] === r ? 'on' : ''}" onclick="cambiarRol('${v}','${r}')">${ROLES[r].etiqueta}</button>`).join('');
+}
+
+function cambiarRol(v, rol) {
+  ROL_ACTUAL[v] = rol;
+  document.getElementById(v + '-picker').innerHTML = pickerHTML(v);
+  if (v === 'a') renderA();
+  if (v === 'b') renderB();
+  if (v === 'c') renderC();
+  if (v === 'd') renderD();
+}
+
+['a','b','c','d'].forEach(v => {
+  document.getElementById(v + '-picker').innerHTML = pickerHTML(v);
+});
+renderA(); renderB(); renderC(); renderD();
+
+/* ── Utilidades ────────────────────────────────────── */
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(el => el.style.display = 'none');
+  document.getElementById('variant-' + id).style.display = 'block';
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  vistaActual = id;
+  /* Re-render para que el chip de identidad refleje el rol de esta variante */
+  if (id === 'a') renderA();
+  if (id === 'b') renderB();
+  if (id === 'c') renderC();
+  if (id === 'd') renderD();
+}
+
+function toast(msg) {
+  let t = document.getElementById('toast-sk');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast-sk';
+    t.style.cssText = 'position:fixed;bottom:64px;left:50%;transform:translateX(-50%);z-index:10000;background:#0f2340;color:#fff;font-size:13px;padding:10px 18px;border-radius:9999px;box-shadow:0 6px 20px rgba(15,35,64,.25);opacity:0;transition:opacity .2s;font-family:system-ui;max-width:520px;text-align:center;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.opacity = '0', 2800);
+}
+
+function viewport(btn, ancho) {
+  document.querySelectorAll('#sketch-tools button').forEach(b => { if (b.textContent !== btn.textContent) b.style.fontWeight = ''; });
+  btn.style.fontWeight = '700';
+  document.querySelectorAll('.wrap').forEach(w => w.style.maxWidth = ancho || 'none');
+}
+</script>
+
+</body>
+</html>

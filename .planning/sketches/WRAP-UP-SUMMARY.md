@@ -39,6 +39,33 @@ Tablero institucional sobrio heredado del PMV, ajustado a "no fría": neutrales 
 | 005 | chip-decision-tablero | B — pill "✓ Decidida / ✕ Anulada / ○ Sin decisión" | 005-chip-decision-tablero.md |
 | 006 | selector-causa | D — chips: sugerida resaltada + palabra en el mismo chip | 006-selector-causa.md |
 
+---
+
+## Sesión 2026-11-24 — Sketches 010/011/012/013 (Fase 5)
+
+**Sketches procesados:** 4 (010, 011, 012, 013) — 4 incluidos, 0 excluidos
+
+| # | Name | Winner | Design Area |
+|---|------|--------|-------------|
+| 010 | login-institucional | B — tarjeta centrada discreta | 010-login-institucional.md |
+| 011 | vistas-por-rol | D — síntesis: menú adaptado (A) + panel de tarjetas de administración (C) | 011-vistas-por-rol.md |
+| 012 | admin-usuarios | A — tabla densa + modal con roles como tarjetas-radio | 012-admin-usuarios.md |
+| 013 | exportacion | A — sección «Exportar» con 4 fichas | 013-exportacion.md |
+
+## Excluded Sketches (sesión 2026-11-24)
+| # | Name | Reason |
+|---|------|--------|
+| (ninguno) | | |
+
+## Design Direction (Fase 5)
+La Fase 5 hereda el lenguaje institucional validado y resuelve lo nuevo con sobriedad: el login no necesita drama (tarjeta centrada con marca arriba y avisos como pie), los roles se comunican mostrando solo lo que corresponde con chip de identidad permanente, y la administración/exportación son secciones navegables del mismo menú. Todo documento exportado lleva la marca «DATOS SIMULADOS · PILOTO».
+
+## Key Decisions (Fase 5)
+- **Login (010-B):** tarjeta centrada; badge «DATOS SIMULADOS · PILOTO» y nota Ley 1581 bajo la tarjeta; estados completos (error, carga, éxito); "olvidó su contraseña" la restablece el administrador.
+- **Roles (011-D):** menú adaptado al rol — lo prohibido ni aparece; chip de identidad (avatar + nombre + rol) siempre visible; aterrizaje por rol; administración con panel de 4 tarjetas navegable.
+- **Admin usuarios (012-A):** tabla densa; alta/edición en modal con roles como tarjetas-radio que describen qué puede hacer cada rol; desactivar confirma y conserva historial; columna «Último ingreso» para cuentas muertas.
+- **Exportación (013-A):** sección con 4 fichas (ficha PDF del caso, informe del periodo, comparativo PDF, Excel crudo) con selector + descarga con estado; marca de simulados en el documento y en la pantalla.
+
 ## Key Decisions (Fase 3)
 - **Pantalla del evento:** `/evento/:id` dedicada con video grande (velocidades 1×/0,5×/0,25×), explicación completa repetida y registro de decisión; el panel de Fase 2 queda intacto y gana solo el botón "Decidir este caso" (D-01..D-05).
 - **Chip de decisión:** junto a la intersección, sin columnas nuevas; sub-línea con decisión vigente + versión; leyenda al pie de refuerzo; filtro "Solo sin decisión" funcional (D-16/D-17).

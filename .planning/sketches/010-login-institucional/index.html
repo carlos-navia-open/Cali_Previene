@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 010 · Login institucional (ROLE-01)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding-top: 52px;
+  }
+
+  /* ── Barra de variantes ─────────────────────────────── */
+  #variant-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #variant-nav .sk-title {
+    font-family: var(--font-display); font-size: var(--text-sm);
+    color: var(--color-text-muted); margin-right: 8px;
+  }
+  .variant-tab {
+    font-family: var(--font-sans); font-size: var(--text-sm);
+    padding: 6px 14px; border-radius: var(--radius-full);
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-muted); cursor: pointer; transition: all 0.15s ease;
+  }
+  .variant-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .variant-tab.active {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: #fff; font-weight: 600;
+  }
+
+  .q {
+    max-width: 1180px; margin: 16px auto 0; padding: 10px 20px;
+    font-size: var(--text-sm); color: var(--color-text-muted);
+  }
+  .q strong { color: var(--color-text); }
+  .q .demo-hint {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--color-surface); border: 1px dashed var(--color-border);
+    border-radius: var(--radius-full); padding: 3px 12px; margin-left: 10px;
+    font-size: var(--text-xs); color: var(--color-text-soft);
+  }
+
+  /* ── Elementos comunes del formulario ───────────────── */
+  .campo { margin-bottom: 14px; text-align: left; }
+  .campo label {
+    display: block; font-size: var(--text-sm); font-weight: 600;
+    color: var(--color-text-muted); margin-bottom: 6px;
+  }
+  .campo .control { position: relative; }
+  .campo input {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--color-border); border-radius: var(--radius-md);
+    font-size: var(--text-base); font-family: var(--font-sans);
+    color: var(--color-text); background: #fff; transition: all 0.15s ease;
+  }
+  .campo input:focus {
+    outline: none; border-color: var(--color-focus);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.16);
+  }
+  .campo input::placeholder { color: #a7b0c2; }
+  .campo.mal input { border-color: var(--color-danger); }
+  .campo .msg {
+    display: none; font-size: var(--text-xs); color: var(--color-danger); margin-top: 5px;
+  }
+  .campo.mal .msg { display: block; }
+  .ver-pass {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; font-size: var(--text-sm);
+    color: var(--color-text-soft); padding: 4px; border-radius: var(--radius-sm);
+    transition: all 0.15s ease;
+  }
+  .ver-pass:hover { color: var(--color-text); background: #eef1f6; }
+
+  .btn-ingresar {
+    width: 100%; padding: 11px 16px; border: none; cursor: pointer;
+    border-radius: var(--radius-md); background: var(--color-primary); color: #fff;
+    font-size: var(--text-base); font-weight: 600; font-family: var(--font-sans);
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    transition: all 0.15s ease;
+  }
+  .btn-ingresar:hover { background: var(--color-primary-hover); }
+  .btn-ingresar:disabled { opacity: 0.72; cursor: default; }
+  .girador {
+    width: 15px; height: 15px; border-radius: var(--radius-full);
+    border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
+    animation: girar 0.7s linear infinite; display: none;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .cargando .girador { display: inline-block; }
+
+  .aviso-error {
+    display: none; font-size: var(--text-sm); color: var(--color-danger);
+    background: var(--color-danger-soft); border-radius: var(--radius-md);
+    padding: 9px 12px; margin-bottom: 14px; text-align: left;
+  }
+  .estado-error .aviso-error { display: block; }
+
+  .nota-exito {
+    display: none; font-size: var(--text-sm); color: var(--color-success);
+    background: var(--color-success-soft); border-radius: var(--radius-md);
+    padding: 9px 12px; margin-bottom: 14px; text-align: left;
+  }
+  .estado-exito .nota-exito { display: block; }
+
+  .ayuda-rol {
+    font-size: var(--text-xs); color: var(--color-text-soft);
+    line-height: 1.55; margin-top: 16px; text-align: left;
+  }
+  .olvido {
+    display: block; text-align: center; font-size: var(--text-sm);
+    color: var(--color-primary); text-decoration: none; margin-top: 12px;
+    cursor: pointer; transition: all 0.15s ease; background: none; border: none;
+    width: 100%; font-family: var(--font-sans);
+  }
+  .olvido:hover { text-decoration: underline; }
+
+  .badge-demo {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em;
+    padding: 5px 12px; border-radius: var(--radius-full);
+  }
+  .badge-demo .d { width: 7px; height: 7px; border-radius: var(--radius-full); background: currentColor; }
+  .badge-demo.ink { background: rgba(255,255,255,0.12); color: #dfe8f5; border: 1px solid rgba(255,255,255,0.28); }
+  .badge-demo.papel { background: var(--color-accent-soft); color: var(--color-accent); border: 1px solid #eadfa8; }
+
+  .ley-1581 { font-size: var(--text-xs); line-height: 1.55; }
+
+  .escudo { display: inline-block; vertical-align: middle; }
+
+  /* ══ VARIANTE A: panel lateral institucional ══ */
+  .va { display: grid; grid-template-columns: 46% 54%; min-height: calc(100vh - 52px); }
+  .va-marca {
+    background: var(--color-text); color: #fff;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 48px 52px;
+  }
+  .va-marca .inst {
+    display: flex; align-items: center; gap: 12px;
+    font-size: var(--text-sm); font-weight: 600; color: #c8d4e6;
+    letter-spacing: 0.02em;
+  }
+  .va-marca h1 {
+    font-family: var(--font-display); font-size: 44px; font-weight: 700;
+    line-height: 1.08; margin-top: 26px;
+  }
+  .va-marca .frase {
+    font-size: var(--text-lg); color: #b9c7dd; margin-top: 12px;
+    line-height: 1.5; max-width: 400px;
+  }
+  .va-marca .pie { display: flex; flex-direction: column; gap: 12px; }
+  .va-marca .fuente { font-size: var(--text-xs); color: #8fa1bd; line-height: 1.6; }
+  .va-form {
+    display: flex; align-items: center; justify-content: center; padding: 40px 24px;
+  }
+  .va-form .tarjeta { width: 100%; max-width: 400px; }
+  .va-form h2 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; }
+  .va-form .sub { font-size: var(--text-sm); color: var(--color-text-muted); margin: 4px 0 22px; }
+
+  /* ══ VARIANTE B: tarjeta centrada clásica ══ */
+  .vb {
+    min-height: calc(100vh - 52px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 40px 20px;
+  }
+  .vb .tarjeta {
+    width: 100%; max-width: 420px;
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+    padding: 34px 36px 28px; text-align: center;
+  }
+  .vb .inst {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    margin-bottom: 22px;
+  }
+  .vb .inst .nombre {
+    font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted);
+    text-transform: uppercase; letter-spacing: 0.07em;
+  }
+  .vb h1 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; }
+  .vb .sub { font-size: var(--text-sm); color: var(--color-text-muted); margin: 2px 0 20px; }
+  .vb .pie {
+    max-width: 420px; margin-top: 18px; text-align: center;
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+  }
+  .vb .pie .ley-1581 { color: var(--color-text-soft); }
+
+  /* ══ VARIANTE C: banda superior institucional ══ */
+  .vc { min-height: calc(100vh - 52px); display: flex; flex-direction: column; }
+  .vc-banda {
+    background: var(--color-surface); border-bottom: 3px solid var(--color-primary);
+    padding: 14px 32px; display: flex; align-items: center; gap: 12px;
+  }
+  .vc-banda .inst-nombre { font-size: var(--text-sm); font-weight: 700; }
+  .vc-banda .inst-sub { font-size: var(--text-xs); color: var(--color-text-soft); }
+  .vc-banda .der { margin-left: auto; }
+  .vc-centro {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 40px 20px; text-align: center;
+  }
+  .vc-centro h1 { font-family: var(--font-display); font-size: 38px; font-weight: 700; }
+  .vc-centro .frase { font-size: var(--text-base); color: var(--color-text-muted); margin: 8px 0 26px; }
+  .vc .tarjeta {
+    width: 100%; max-width: 400px; text-align: left;
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+    padding: 28px 30px 24px;
+  }
+  .vc .tarjeta h2 { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; margin-bottom: 16px; }
+  .vc-pie {
+    padding: 14px 32px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    border-top: 1px solid var(--color-border); background: var(--color-surface);
+  }
+  .vc-pie .fuente { font-size: var(--text-xs); color: var(--color-text-soft); line-height: 1.55; }
+  .vc-pie .ley-1581 { color: var(--color-text-soft); margin-left: auto; }
+
+  /* ── Barra de herramientas del sketch ───────────────── */
+  #sketch-tools {
+    position: fixed; bottom: 12px; right: 12px; z-index: 9999;
+    font-family: system-ui; font-size: 12px; background: rgba(0,0,0,0.72);
+    color: #fff; padding: 8px 12px; border-radius: 8px;
+    opacity: 0.4; transition: opacity 0.2s; display: flex; gap: 10px; align-items: center;
+  }
+  #sketch-tools:hover { opacity: 1; }
+  #sketch-tools select, #sketch-tools button {
+    font-family: system-ui; font-size: 12px; border-radius: 5px; border: none; padding: 3px 8px; cursor: pointer;
+  }
+  #sketch-tools .vp.on { background: #fff; color: #000; font-weight: 700; }
+
+  /* ── Responsive de las variantes ────────────────────── */
+  .vp-marco { transition: max-width 0.25s ease; margin: 0 auto; width: 100%; }
+
+  @media (max-width: 860px) {
+    .va { grid-template-columns: 1fr; }
+    .va-marca { padding: 30px 26px; gap: 18px; }
+    .va-marca h1 { font-size: 32px; margin-top: 14px; }
+    .va-form { padding: 26px 20px 44px; }
+    .vc-banda { padding: 12px 18px; }
+    .vc-pie .ley-1581 { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <span class="sk-title">Sketch 010 · Login institucional</span>
+  <button class="variant-tab active" onclick="showVariant('a', this)">A: Panel lateral tinta</button>
+  <button class="variant-tab" onclick="showVariant('b', this)">B: Tarjeta centrada ★</button>
+  <button class="variant-tab" onclick="showVariant('c', this)">C: Banda institucional</button>
+</div>
+
+<p class="q">
+  <strong>Pregunta de diseño:</strong> ¿cómo se siente la puerta de acceso institucional de Cali Previene — dónde vive la marca, el aviso de <em>datos simulados</em> y la nota de Ley 1581 (ROLE-01)?
+  <span class="demo-hint">Maqueta: escriba cualquier usuario y contraseña; con la palabra «error» verá el estado de credenciales incorrectas</span>
+</p>
+
+<!-- ═══════════ VARIANTE A ═══════════ -->
+<div id="variant-a" class="variant vp-marco">
+  <div class="va">
+    <aside class="va-marca">
+      <div>
+        <div class="inst">
+          <svg class="escudo" width="34" height="40" viewBox="0 0 34 40" fill="none" aria-hidden="true">
+            <path d="M17 1 L32 6 V19 C32 30 25 36.5 17 39 C9 36.5 2 30 2 19 V6 Z" stroke="#c8d4e6" stroke-width="2" fill="none"/>
+            <circle cx="17" cy="13" r="3.2" fill="#e05b45"/>
+            <circle cx="17" cy="21" r="3.2" fill="#d98e2b"/>
+            <circle cx="17" cy="29" r="3.2" fill="#d9c53a"/>
+          </svg>
+          <span>Secretaría de Movilidad<br>Santiago de Cali</span>
+        </div>
+        <h1>Cali Previene</h1>
+        <p class="frase">Identificar qué casi-accidente atender primero y prevenir el accidente antes de que ocurra.</p>
+      </div>
+      <div class="pie">
+        <span class="badge-demo ink"><span class="d"></span>DATOS SIMULADOS · PILOTO</span>
+        <p class="fuente">Información de la Plataforma central CGM Cali y analítica de tráfico (operada por ENRUTA).</p>
+      </div>
+    </aside>
+    <main class="va-form">
+      <div class="tarjeta">
+        <h2>Ingreso al sistema</h2>
+        <p class="sub">Para funcionarios autorizados de la Secretaría y de ENRUTA.</p>
+        <div class="aviso-error" id="a-aviso">Usuario o contraseña incorrectos. Verifique sus datos o consulte al administrador.</div>
+        <div class="nota-exito" id="a-exito">Ingreso correcto. Abriendo el tablero de prioridades…</div>
+        <form onsubmit="return enviar('a', event)" novalidate>
+          <div class="campo" id="a-campo-usuario">
+            <label for="a-usuario">Usuario institucional</label>
+            <div class="control">
+              <input id="a-usuario" type="text" placeholder="nombre.apellido" autocomplete="username">
+            </div>
+            <p class="msg">Escriba su usuario institucional.</p>
+          </div>
+          <div class="campo" id="a-campo-pass">
+            <label for="a-pass">Contraseña</label>
+            <div class="control">
+              <input id="a-pass" type="password" placeholder="••••••••" autocomplete="current-password">
+              <button type="button" class="ver-pass" onclick="verPass('a-pass', this)" title="Mostrar u ocultar contraseña">👁</button>
+            </div>
+            <p class="msg">Escriba su contraseña.</p>
+          </div>
+          <button type="submit" class="btn-ingresar" id="a-btn"><span class="girador"></span><span class="txt">Ingresar</span></button>
+        </form>
+        <button class="olvido" onclick="toast('La restablece el administrador del sistema (rol administración).')">¿Olvidó su contraseña?</button>
+        <p class="ayuda-rol">El acceso y las acciones disponibles dependen del rol asignado a su usuario: <b>consulta</b>, <b>decisión</b>, <b>operación</b> o <b>administración</b>.</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE B ═══════════ -->
+<div id="variant-b" class="variant vp-marco" style="display:none">
+  <div class="vb">
+    <div class="tarjeta">
+      <div class="inst">
+        <svg class="escudo" width="30" height="36" viewBox="0 0 34 40" fill="none" aria-hidden="true">
+          <path d="M17 1 L32 6 V19 C32 30 25 36.5 17 39 C9 36.5 2 30 2 19 V6 Z" stroke="#0f2340" stroke-width="2" fill="none"/>
+          <circle cx="17" cy="13" r="3.2" fill="#c7402f"/>
+          <circle cx="17" cy="21" r="3.2" fill="#c2571a"/>
+          <circle cx="17" cy="29" r="3.2" fill="#9a7b0a"/>
+        </svg>
+        <span class="nombre">Secretaría de Movilidad · Santiago de Cali</span>
+        <h1>Cali Previene</h1>
+      </div>
+      <p class="sub">Ingreso para funcionarios autorizados</p>
+      <div class="aviso-error" id="b-aviso">Usuario o contraseña incorrectos. Verifique sus datos o consulte al administrador.</div>
+      <div class="nota-exito" id="b-exito">Ingreso correcto. Abriendo el tablero de prioridades…</div>
+      <form onsubmit="return enviar('b', event)" novalidate>
+        <div class="campo" id="b-campo-usuario">
+          <label for="b-usuario">Usuario institucional</label>
+          <div class="control">
+            <input id="b-usuario" type="text" placeholder="nombre.apellido" autocomplete="username">
+          </div>
+          <p class="msg">Escriba su usuario institucional.</p>
+        </div>
+        <div class="campo" id="b-campo-pass">
+          <label for="b-pass">Contraseña</label>
+          <div class="control">
+            <input id="b-pass" type="password" placeholder="••••••••" autocomplete="current-password">
+            <button type="button" class="ver-pass" onclick="verPass('b-pass', this)" title="Mostrar u ocultar contraseña">👁</button>
+          </div>
+          <p class="msg">Escriba su contraseña.</p>
+        </div>
+        <button type="submit" class="btn-ingresar" id="b-btn"><span class="girador"></span><span class="txt">Ingresar</span></button>
+      </form>
+      <button class="olvido" onclick="toast('La restablece el administrador del sistema (rol administración).')">¿Olvidó su contraseña?</button>
+      <p class="ayuda-rol">Su rol determina lo que puede hacer: <b>consulta</b>, <b>decisión</b>, <b>operación</b> o <b>administración</b>.</p>
+    </div>
+    <div class="pie">
+      <span class="badge-demo papel"><span class="d"></span>DATOS SIMULADOS · PILOTO</span>
+      <p class="ley-1581">Información de la Plataforma central CGM Cali y analítica de tráfico (operada por ENRUTA).<br>
+      Los videos y datos personales se manejan según las salvaguardas de la Ley 1581 de 2012 (habeas data).</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VARIANTE C ═══════════ -->
+<div id="variant-c" class="variant vp-marco" style="display:none">
+  <div class="vc">
+    <div class="vc-banda">
+      <svg class="escudo" width="26" height="31" viewBox="0 0 34 40" fill="none" aria-hidden="true">
+        <path d="M17 1 L32 6 V19 C32 30 25 36.5 17 39 C9 36.5 2 30 2 19 V6 Z" stroke="#0f2340" stroke-width="2" fill="none"/>
+        <circle cx="17" cy="13" r="3.2" fill="#c7402f"/>
+        <circle cx="17" cy="21" r="3.2" fill="#c2571a"/>
+        <circle cx="17" cy="29" r="3.2" fill="#9a7b0a"/>
+      </svg>
+      <div>
+        <div class="inst-nombre">Secretaría de Movilidad de Santiago de Cali</div>
+        <div class="inst-sub">Sistema de prevención de casi-accidentes</div>
+      </div>
+      <span class="der badge-demo papel"><span class="d"></span>DATOS SIMULADOS · PILOTO</span>
+    </div>
+    <div class="vc-centro">
+      <h1>Cali Previene</h1>
+      <p class="frase">Identificar qué casi-accidente atender primero y prevenir el accidente antes de que ocurra.</p>
+      <div class="tarjeta">
+        <h2>Ingreso al sistema</h2>
+        <div class="aviso-error" id="c-aviso">Usuario o contraseña incorrectos. Verifique sus datos o consulte al administrador.</div>
+        <div class="nota-exito" id="c-exito">Ingreso correcto. Abriendo el tablero de prioridades…</div>
+        <form onsubmit="return enviar('c', event)" novalidate>
+          <div class="campo" id="c-campo-usuario">
+            <label for="c-usuario">Usuario institucional</label>
+            <div class="control">
+              <input id="c-usuario" type="text" placeholder="nombre.apellido" autocomplete="username">
+            </div>
+            <p class="msg">Escriba su usuario institucional.</p>
+          </div>
+          <div class="campo" id="c-campo-pass">
+            <label for="c-pass">Contraseña</label>
+            <div class="control">
+              <input id="c-pass" type="password" placeholder="••••••••" autocomplete="current-password">
+              <button type="button" class="ver-pass" onclick="verPass('c-pass', this)" title="Mostrar u ocultar contraseña">👁</button>
+            </div>
+            <p class="msg">Escriba su contraseña.</p>
+          </div>
+          <button type="submit" class="btn-ingresar" id="c-btn"><span class="girador"></span><span class="txt">Ingresar</span></button>
+        </form>
+        <button class="olvido" onclick="toast('La restablece el administrador del sistema (rol administración).')">¿Olvidó su contraseña?</button>
+        <p class="ayuda-rol">Su rol determina lo que puede hacer: <b>consulta</b>, <b>decisión</b>, <b>operación</b> o <b>administración</b>.</p>
+      </div>
+    </div>
+    <div class="vc-pie">
+      <p class="fuente">Información de la Plataforma central CGM Cali y analítica de tráfico (operada por ENRUTA).</p>
+      <p class="ley-1581">Manejo de videos y datos personales según las salvaguardas de la Ley 1581 de 2012 (habeas data).</p>
+    </div>
+  </div>
+</div>
+
+<div id="sketch-tools">
+  <span>Vista:</span>
+  <button class="vp on" onclick="viewport(this, null)">Completa</button>
+  <button class="vp" onclick="viewport(this, '768px')">Tablet</button>
+  <button class="vp" onclick="viewport(this, '375px')">Teléfono</button>
+  <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'">
+    <option value="default">Tema: institucional</option>
+    <option value="pmv">Tema: PMV</option>
+  </select>
+</div>
+
+<script>
+function showVariant(id, btn) {
+  document.querySelectorAll('.variant').forEach(v => v.style.display = 'none');
+  document.getElementById('variant-' + id).style.display = 'block';
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function verPass(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+function enviar(v, ev) {
+  ev.preventDefault();
+  const raiz = document.getElementById('variant-' + v);
+  const cUsuario = document.getElementById(v + '-campo-usuario');
+  const cPass = document.getElementById(v + '-campo-pass');
+  const usuario = document.getElementById(v + '-usuario').value.trim();
+  const pass = document.getElementById(v + '-pass').value;
+
+  cUsuario.classList.toggle('mal', !usuario);
+  cPass.classList.toggle('mal', !pass);
+  raiz.classList.remove('estado-error', 'estado-exito');
+
+  if (!usuario || !pass) return false;
+
+  const btn = document.getElementById(v + '-btn');
+  btn.classList.add('cargando');
+  btn.disabled = true;
+  btn.querySelector('.txt').textContent = 'Verificando…';
+
+  setTimeout(() => {
+    btn.classList.remove('cargando');
+    btn.disabled = false;
+    btn.querySelector('.txt').textContent = 'Ingresar';
+    if (pass.toLowerCase() === 'error') {
+      raiz.classList.add('estado-error');
+    } else {
+      raiz.classList.add('estado-exito');
+      setTimeout(() => raiz.classList.remove('estado-exito'), 3200);
+    }
+  }, 950);
+  return false;
+}
+
+function toast(msg) {
+  let t = document.getElementById('toast-sk');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast-sk';
+    t.style.cssText = 'position:fixed;bottom:64px;left:50%;transform:translateX(-50%);z-index:10000;background:#0f2340;color:#fff;font-size:13px;padding:10px 18px;border-radius:9999px;box-shadow:0 6px 20px rgba(15,35,64,.25);opacity:0;transition:opacity .2s;font-family:system-ui;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.opacity = '0', 2600);
+}
+
+function viewport(btn, ancho) {
+  document.querySelectorAll('#sketch-tools .vp').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.vp-marco').forEach(m => m.style.maxWidth = ancho || 'none');
+}
+</script>
+
+</body>
+</html>

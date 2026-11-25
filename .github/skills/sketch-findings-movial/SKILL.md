@@ -10,7 +10,7 @@ Tablero institucional sobrio heredado del PMV: tinta azul `#0F2340` sobre fondo 
 
 Reference points: `Idea/Context/Panel de Decision - PMV interactivo.html` (referencia visual, no su código), `frontend/src/index.css` (paleta integrada a Bootstrap 5, D-19), `Idea/Context/ALCANCE_PANEL_DECISION.md`.
 
-Sketch sessions wrapped: 2026-11-18, 2026-11-21, 2026-11-22
+Sketch sessions wrapped: 2026-11-18, 2026-11-21, 2026-11-22, 2026-11-24
 </context>
 
 <design_direction>
@@ -22,6 +22,7 @@ Sketch sessions wrapped: 2026-11-18, 2026-11-21, 2026-11-22
 - **Layout:** tabla densa ganadora (no tarjetas grandes ni lista híbrida); KPIs como fila de tarjetas arriba; explicación en panel centrado sobre máscara.
 - **Interacción:** tooltips educativos en TODOS los encabezados de tabla, ayudas de clic en 3 niveles (coach-mark + flecha + texto), fijar con ★ persistente en localStorage, PET siempre con coma decimal.
 - **Fase 4 (ejecución y seguimiento, sesión 2026-11-22):** la urgencia manda (vencido primero siempre visible), la tarea de ejecución se concentra en una tarjeta enfocada (nota obligatoria + mínimo 1 foto) y el impacto se demuestra con la cifra titular del PET mínimo — sin gráficos.
+- **Fase 5 (roles y exportación, sesión 2026-11-24):** la puerta de acceso es discreta (tarjeta centrada, avisos como pie), cada rol solo ve lo suyo (lo prohibido ni aparece; chip de identidad siempre visible), la administración vive en tabla densa + modal con roles como tarjetas-radio descriptivas, y la exportación es una sección con 4 fichas y marca «DATOS SIMULADOS · PILOTO» en todo documento.
 </design_direction>
 
 <findings_index>
@@ -39,6 +40,10 @@ Sketch sessions wrapped: 2026-11-18, 2026-11-21, 2026-11-22
 | Registro de ejecución (Fase 4) | references/008-registro-ejecucion.md | Pantalla enfocada (tarjeta única desde el seguimiento); nota de ejecución OBLIGATORIA y mínimo 1 foto; al registrar el caso pasa a Seguimiento |
 | Comparativo antes/después (Fase 4) | references/009-comparativo-antes-despues.md | Cifra titular sin gráfico: duelo "0,74 s → 1,8 s" en 44 px + frase llana del impacto + tabla de conteos por banda; gráfico semanal rechazado |
 | Transversales | references/000-transversales.md | Tooltips en encabezados, ayudas de clic 1+2+3, Fijar última columna, estado vacío |
+| Login institucional (Fase 5) | references/010-login-institucional.md | Tarjeta centrada discreta: marca arriba, avisos (datos simulados + Ley 1581) como pie bajo la tarjeta |
+| Vistas por rol (Fase 5) | references/011-vistas-por-rol.md | Síntesis D: menú adaptado al rol + chip de identidad; panel de administración con 4 tarjetas navegable; lo prohibido ni aparece |
+| Admin de usuarios (Fase 5) | references/012-admin-usuarios.md | Tabla densa + modal de alta/edición con roles como tarjetas-radio descriptivas; desactivar confirma y conserva historial |
+| Exportación (Fase 5) | references/013-exportacion.md | Sección «Exportar» con 4 fichas (selector + descarga); todo documento con marca «DATOS SIMULADOS · PILOTO» |
 
 ## Theme
 
@@ -61,4 +66,8 @@ Original sketch HTML files are preserved in `sources/` for complete reference.
 - 007-seguimiento-estados (síntesis D)
 - 008-registro-ejecucion (pantalla enfocada B, con reglas de la usuaria)
 - 009-comparativo-antes-despues (cifra titular A)
+- 010-login-institucional (tarjeta centrada B)
+- 011-vistas-por-rol (síntesis D: A + panel admin de C)
+- 012-admin-usuarios (tabla + modal A)
+- 013-exportacion (sección con 4 fichas A)
 </metadata>
