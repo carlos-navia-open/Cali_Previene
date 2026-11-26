@@ -11,6 +11,8 @@ interface ConfirmacionAccionProps {
   abierto: boolean;
   enConfirmar: () => void;
   enCancelar: () => void;
+  /** true deshabilita el botón confirmar mientras la acción está en curso. */
+  ocupado?: boolean;
   /** Contenido extra del cuerpo (p. ej. campos del cierre — Fase 4, D-06/D-08). */
   children?: ReactNode;
 }
@@ -33,6 +35,7 @@ export default function ConfirmacionAccion({
   abierto,
   enConfirmar,
   enCancelar,
+  ocupado = false,
   children,
 }: ConfirmacionAccionProps) {
   const botonQueAbrio = useRef<HTMLElement | null>(null);
@@ -59,7 +62,7 @@ export default function ConfirmacionAccion({
         <Button variant="outline-secondary" onClick={enCancelar}>
           {etiquetaCancelar}
         </Button>
-        <Button variant={variante} onClick={enConfirmar}>
+        <Button variant={variante} onClick={enConfirmar} disabled={ocupado}>
           {etiquetaConfirmar}
         </Button>
       </Modal.Footer>

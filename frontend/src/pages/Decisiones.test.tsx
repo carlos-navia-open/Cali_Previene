@@ -73,6 +73,16 @@ function simularApi(opciones?: { pagina?: DecisionLista }) {
     "fetch",
     vi.fn(async (url: string) => {
       urls.push(url);
+      // Fase 5 (ROLE-01): identidad del SesionProveedor — sesión activa
+      // mantiene las rutas protegidas renderizando.
+      if (url.startsWith("/api/auth/me")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ nombre: "Funcionaria de decisión (demo)", usuario: "funcionaria.d", rol: "decision" }),
+          url,
+        };
+      }
       if (url.startsWith("/api/decisiones")) {
         // Stub consciente del filtro: estado=anulada → página vacía (así los
         // tests de vacío-con-filtros ejercitan el camino real).
@@ -200,6 +210,8 @@ describe("Memoria de decisiones (D-15, contrato C-2)", () => {
   test("Test 6: el enlace 'Decisiones' queda entre Inicio y Administración (D-15)", async () => {
     simularApi();
     montar();
+    // La identidad resuelve async (ROLE-01): el menú aparece con la sesión.
+    await screen.findByTestId("chip-identidad");
     const enlaces = screen.getAllByRole("link");
     const nombres = enlaces.map((e) => e.textContent?.trim());
     const inicio = nombres.indexOf("Inicio");
@@ -214,7 +226,18 @@ describe("Memoria de decisiones (D-15, contrato C-2)", () => {
   test("Test 7: carga y error con copies bloqueados", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ detail: "Error 500" }) })),
+      vi.fn(async (url: string) => {
+        // La sesión sigue válida (ROLE-01): solo falla la carga de datos.
+        if (url.startsWith("/api/auth/me")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ nombre: "Funcionaria de decisión (demo)", usuario: "funcionaria.d", rol: "decision" }),
+            url,
+          };
+        }
+        return { ok: false, status: 500, json: async () => ({ detail: "Error 500" }), url };
+      }),
     );
     montar();
     expect(

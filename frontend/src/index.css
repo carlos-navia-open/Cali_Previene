@@ -1356,3 +1356,155 @@ td.cp-pet-titular,
   color: #7a869e;
   font-weight: 600;
 }
+
+/* ---------------------------------------------------------------- login institucional (Fase 5, sketch 010)
+   Tarjeta centrada discreta: marca arriba, avisos (simulados + Ley 1581)
+   como pie BAJO la tarjeta — jamás dentro del formulario. */
+.cp-login {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 40px 20px;
+}
+
+.cp-login-tarjeta {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-lg);
+  box-shadow: var(--cp-sombra-panel);
+  padding: 34px 36px 28px;
+  text-align: center;
+}
+
+.cp-login-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.cp-login-institucion {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--cp-texto-secundario);
+}
+
+.cp-login-titulo {
+  font-family: var(--cp-font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--cp-tinta);
+  margin: 0;
+}
+
+.cp-login-form {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.cp-login-form label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp-texto-secundario);
+  margin-bottom: 4px;
+}
+
+.cp-login .cp-btn-primario {
+  background-color: var(--cp-teal);
+  border-color: var(--cp-teal);
+  font-weight: 600;
+}
+
+.cp-login .cp-btn-primario:hover:not(:disabled) {
+  background-color: #0e4d43;
+  border-color: #0e4d43;
+}
+
+.cp-login .cp-btn-primario:disabled {
+  opacity: 0.7;
+}
+
+.cp-olvido {
+  background: none;
+  border: none;
+  color: var(--cp-teal);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  margin-top: 12px;
+  text-decoration: underline;
+}
+
+.cp-nota-roles {
+  font-size: 12.5px;
+  color: var(--cp-texto-secundario);
+  margin: 12px 0 0;
+}
+
+.cp-nota-exito {
+  color: var(--cp-teal);
+  font-weight: 600;
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+
+.cp-login-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-login-ley {
+  font-size: 12px;
+  color: var(--cp-texto-secundario);
+  text-align: center;
+  max-width: 460px;
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- chip de identidad (Fase 5, sketch 011)
+   Avatar 30px + nombre + tag de rol (par por privilegio) en la barra superior. */
+.cp-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background-color: var(--cp-tinta);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex: none;
+}
+
+.cp-chip-nombre {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Pares por privilegio del tag de rol (colores existentes del tema).
+   La tabla de usuarios y el chip comparten el mismo significado del color. */
+.cp-chip.ope {
+  background-color: var(--cp-alto-fondo);
+  color: var(--cp-alto);
+  border-color: #ecd5c0;
+}
+
+.cp-chip.cer {
+  background-color: #eef1f6;
+  color: var(--cp-texto-secundario);
+  border-color: var(--cp-borde);
+}

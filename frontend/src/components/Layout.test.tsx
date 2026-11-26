@@ -4,15 +4,28 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, test } from "vitest";
 import type { ReactNode } from "react";
 import Layout from "./Layout";
+import { SesionContexto } from "../contexto/SesionContexto";
+
+/** Sesión activa para el chip de identidad (Fase 5): el menú solo existe con
+ * sesión — sin ella el guardián redirige a /login (sketch 011). */
+const sesionActiva = {
+  sesion: { nombre: "Funcionaria de Pruebas", usuario: "funcionaria.p", rol: "administracion" as const },
+  cargando: false,
+  iniciarSesion: () => Promise.reject(new Error("no aplica en pruebas")),
+  cerrarSesion: () => Promise.resolve(),
+  cambiarContrasena: () => Promise.reject(new Error("no aplica en pruebas")),
+};
 
 function montar(rutaInicial: string, contenido: ReactNode) {
   return render(
     <MemoryRouter initialEntries={[rutaInicial]}>
-      <Layout>{contenido}</Layout>
-      <Routes>
-        <Route path="/" element={<div>Página de inicio</div>} />
-        <Route path="/admin" element={<div>Página de administración</div>} />
-      </Routes>
+      <SesionContexto.Provider value={sesionActiva}>
+        <Layout>{contenido}</Layout>
+        <Routes>
+          <Route path="/" element={<div>Página de inicio</div>} />
+          <Route path="/admin" element={<div>Página de administración</div>} />
+        </Routes>
+      </SesionContexto.Provider>
     </MemoryRouter>,
   );
 }

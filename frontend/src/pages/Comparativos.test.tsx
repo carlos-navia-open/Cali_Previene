@@ -38,6 +38,16 @@ function simularApi(opciones?: { comparativo?: Comparativo; falloLista?: boolean
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
+      // Fase 5 (ROLE-01): identidad del SesionProveedor — sesión activa
+      // mantiene las rutas protegidas renderizando.
+      if (url.startsWith("/api/auth/me")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ nombre: "Funcionaria de decisión (demo)", usuario: "funcionaria.d", rol: "decision" }),
+          url,
+        };
+      }
       if (url.startsWith("/api/comparativos/") && url !== "/api/comparativos/") {
         const cuerpo = opciones?.comparativo ?? comparativoBase({});
         return { ok: true, status: 200, json: async () => cuerpo, url };

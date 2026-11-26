@@ -90,7 +90,11 @@ function simularFetch(
 ) {
   return vi.fn(async (url: string) => {
     let cuerpo: unknown;
-    if (url.startsWith("/api/periodos")) cuerpo = [{ anio: 2026, mes: 10, etiqueta: "octubre 2026" }];
+    // Fase 5 (ROLE-01): el SesionProveedor resuelve la identidad al arrancar —
+    // una sesión activa mantiene las rutas protegidas renderizando.
+    if (url.startsWith("/api/auth/me"))
+      cuerpo = { nombre: "Funcionaria de Pruebas", usuario: "funcionaria.p", rol: "administracion" };
+    else if (url.startsWith("/api/periodos")) cuerpo = [{ anio: 2026, mes: 10, etiqueta: "octubre 2026" }];
     else if (url.startsWith("/api/intersecciones")) cuerpo = [{ id: 1, nombre: "Carrera 56 - Calle 9" }];
     else if (url.startsWith("/api/actores")) cuerpo = [{ id: 5, nombre: "Motocicleta", peso_relativo: 1.4 }];
     else if (url.startsWith("/api/indicadores")) cuerpo = indicadoresVacios;
@@ -117,8 +121,9 @@ describe("Cascarón Cali Previene (smoke)", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("Cali Previene")).toBeInTheDocument();
+    // La identidad resuelve async (ROLE-01): esperar el contenido protegido.
     expect(
-      screen.getByText(/Bienvenido a Cali Previene/i),
+      await screen.findByText(/Bienvenido a Cali Previene/i),
     ).toBeInTheDocument();
   });
 
@@ -129,7 +134,7 @@ describe("Cascarón Cali Previene (smoke)", () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByRole("button", { name: /cargar datos de demostración/i }),
+      await screen.findByRole("button", { name: /cargar datos de demostración/i }),
     ).toBeInTheDocument();
   });
 

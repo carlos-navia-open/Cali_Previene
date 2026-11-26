@@ -1,10 +1,13 @@
 import { Alert, Col, Container, Row } from "react-bootstrap";
 import { Link, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
+import RutaProtegida from "./components/RutaProtegida";
+import { SesionProveedor } from "./contexto/SesionContexto";
 import Admin from "./pages/Admin";
 import Comparativos from "./pages/Comparativos";
 import Decisiones from "./pages/Decisiones";
 import Evento from "./pages/Evento";
+import Login from "./pages/Login";
 import RegistroEjecucion from "./pages/RegistroEjecucion";
 import Seguimiento from "./pages/Seguimiento";
 import Tablero from "./pages/Tablero";
@@ -28,19 +31,74 @@ function NoEncontrado() {
 
 // Rutas del cascarón: / (Tablero de prioridades, D-03) y /admin (ingesta).
 // Las pantallas de las fases 3–4 (decisión, comparativo) se agregan aquí (D-19).
+// Fase 5 (ROLE-01): SesionProveedor resuelve la identidad al arrancar;
+// /login es la única ruta pública — TODAS las demás quedan bajo
+// RutaProtegida (sin sesión → redirección a /login conservando la ruta).
 export default function App() {
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<Tablero />} />
-        <Route path="/evento/:id" element={<Evento />} />
-        <Route path="/decisiones" element={<Decisiones />} />
-        <Route path="/seguimiento" element={<Seguimiento />} />
-        <Route path="/comparativos" element={<Comparativos />} />
-        <Route path="/ejecucion/:decisionId" element={<RegistroEjecucion />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<NoEncontrado />} />
-      </Routes>
-    </Layout>
+    <SesionProveedor>
+      <Layout>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/"
+            element={
+              <RutaProtegida>
+                <Tablero />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/evento/:id"
+            element={
+              <RutaProtegida>
+                <Evento />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/decisiones"
+            element={
+              <RutaProtegida>
+                <Decisiones />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/seguimiento"
+            element={
+              <RutaProtegida>
+                <Seguimiento />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/comparativos"
+            element={
+              <RutaProtegida>
+                <Comparativos />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/ejecucion/:decisionId"
+            element={
+              <RutaProtegida>
+                <RegistroEjecucion />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <RutaProtegida>
+                <Admin />
+              </RutaProtegida>
+            }
+          />
+          <Route path="*" element={<NoEncontrado />} />
+        </Routes>
+      </Layout>
+    </SesionProveedor>
   );
 }

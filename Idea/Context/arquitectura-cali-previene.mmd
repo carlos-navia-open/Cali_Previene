@@ -1,6 +1,8 @@
 %% ============================================================
-%% Cali Previene — Arquitectura de la aplicación (v1)
-%% Fuente: Idea/Context/ALCANCE_PANEL_DECISION.md + sesión /gsd-explore (2026-11-14)
+%% Cali Previene — Arquitectura de la aplicación (v2, 2026-11-25)
+%% Actualizada contra el código implementado (fases 1–4 completas,
+%% fase 5 en curso). Fuente: backend/app/, frontend/src/pages/,
+%% docs/adr/, .planning/ROADMAP.md y docs/CONTEXTO-PROYECTO.md.
 %% El panel NO calcula PET: lo consume, prioriza y explica.
 %% ============================================================
 
@@ -9,87 +11,109 @@ flowchart LR
     %% ---------- Fuentes de datos (solo lectura) ----------
     subgraph FUENTES["Fuentes de datos (solo lectura)"]
         direction TB
-        CGM["Plataforma central CGM Cali<br/>y analítica de tráfico (ENRUTA)<br/>streaming 24/7 · eventos PET<br/>· volúmenes · velocidades · IPAT"]
+        CGM["Plataforma central CGM Cali<br/>y analítica de tráfico (ENRUTA)<br/>eventos PET · volúmenes · velocidades"]
         SAST["Cámaras SAST<br/>5 intersecciones piloto"]
     end
 
-    %% ---------- Ingesta ----------
-    subgraph INGESTA["Ingesta (mecanismo POR CONFIRMAR)"]
+    %% ---------- Ingesta: fuente intercambiable ----------
+    subgraph INGESTA["Ingesta — fuente intercambiable (D-12)"]
         direction TB
-        ING["Ingesta de eventos nearness<br/>API / CSV / carga manual asistida"]
+        PROV["Interfaz única ProveedorEventos<br/>conmutador FUENTE_EVENTOS en .env"]
+        SIM["Proveedor simulado calibrado (hoy)<br/>expande agregados CGM → eventos<br/>semilla fija · verificado por tests"]
+        API["API real de la plataforma CGM<br/>(futuro — sin tocar interfaz)"]
+        ING["Servicio de ingesta<br/>cargar · purgar solo simulados · recargar<br/>CLI + página /admin · bitácora registro_ingesta"]
     end
 
     %% ---------- Aplicación Cali Previene ----------
     subgraph APP["Cali Previene — aplicación web"]
         direction LR
 
-        subgraph BACK["Backend"]
+        subgraph BACK["Backend — FastAPI + SQLAlchemy 2.0"]
             direction TB
-            MOTOR["Motor de priorización<br/>reglas transparentes:<br/>1. motociclista primero (piloto)<br/>2. PET ascendente<br/>3. recurrencia de desempate"]
-            DEC["Gestión de decisiones<br/>y seguimiento<br/>memoria de decisión"]
-            REC["Catálogo de recomendaciones<br/>por patrón + texto libre"]
-            COMP["Comparativo antes/después<br/>bandas PET 1/3/5 s<br/>+ PET mínimo titular"]
-            AUTH["Autenticación y roles<br/>consulta · decisión<br/>operación · administración"]
+            MOTOR["Motor de priorización (backend)<br/>cascada transparente:<br/>1. motociclista primero (piloto)<br/>2. PET ascendente<br/>3. recurrencia de desempate<br/>+ trazabilidad de cada prioridad"]
+            DEC["Decisiones y recomendaciones<br/>memoria de decisión (historial)<br/>catálogo por causa + texto libre"]
+            EJEC["Ejecución y seguimiento<br/>evidencia (fotos, documento, nota)<br/>máquina de estados · casos vencidos"]
+            COMP["Comparativo antes/después<br/>ventanas similares · bandas PET<br/>1/3/5 s configurables + PET mínimo"]
+            AUTH["Autenticación y roles (Fase 5)<br/>sesiones en BD · cookie httpOnly<br/>argon2id · 4 roles · permisos server-side<br/>expiración por inactividad 30 min"]
+            PARAM["Parámetros del sistema<br/>umbrales de bandas sin tocar código"]
         end
 
         subgraph DATOS["Persistencia"]
             direction TB
-            DB[("Base de datos<br/>eventos nearness · decisiones<br/>seguimiento · usuarios<br/>datos simulados marcados al inicio")]
-            VID[("Referencias de video<br/>clips demo marcados<br/>→ API de clips futura")]
+            DB[("SQLite de archivo local (D-03)<br/>eventos nearness · catálogos<br/>decisiones · ejecuciones<br/>usuarios · sesiones<br/>datos simulados marcados")]
+            VID[("Archivos por referencia<br/>clips demo /media/clips<br/>evidencias /media/evidencias<br/>→ API de clips CGM futura")]
         end
     end
 
     %% ---------- Frontend ----------
-    subgraph FRONT["Frontend — 6 pantallas (HTML del PMV = sketch)"]
+    subgraph FRONT["Frontend — React + Vite + TypeScript + Bootstrap 5"]
         direction TB
-        P1["1 · Resumen de prioridades<br/>¿qué requiere mi atención?"]
-        P2["2 · Detalle del evento<br/>¿qué ocurre, dónde y a quién?"]
-        P3["3 · Evidencia y trazabilidad<br/>video embebido + criterios"]
-        P4["4 · Recomendación<br/>¿qué alternativas considero?"]
-        P5["5 · Registro de decisión<br/>¿qué hago, quién y cuándo?"]
-        P6["6 · Seguimiento y comparativo<br/>¿qué pasó con la decisión?"]
+        LOGIN["Login institucional<br/>aviso Ley 1581 + datos simulados"]
+        P1["Tablero de prioridades<br/>¿qué requiere mi atención?<br/>KPIs · filtros · fijar · chip de decisión"]
+        P2["Evento /evento/:id<br/>detalle · video embebido marcado<br/>recomendaciones por causa"]
+        P3["Decisiones /decisiones<br/>memoria de decisión"]
+        P4["Seguimiento /seguimiento<br/>estados · vencidos · cierre de caso"]
+        P5["Registro de ejecución<br/>evidencia + fecha real"]
+        P6["Comparativos /comparativos<br/>cifra titular 0,74 s → 1,8 s"]
+        ADM["Administración /admin<br/>ingesta · usuarios · catálogos<br/>parámetros · exportar"]
     end
 
     %% ---------- Exportación ----------
-    EXP["Exportación<br/>ficha PDF · informe de decisiones<br/>comparativo PDF · Excel crudo"]
+    EXP["Exportación para comités (Fase 5)<br/>ficha PDF del caso · informe del periodo<br/>comparativo PDF · Excel crudo<br/>reportlab + openpyxl · marca de simulados"]
 
     %% ---------- Usuarios ----------
-    subgraph USERS["Usuarios (no técnicos)"]
+    subgraph USERS["Usuarios (no técnicos) — 4 roles"]
         direction TB
         SEC["Secretaría de Movilidad<br/>rol decisión"]
         OBS["Observatorio / análisis<br/>rol consulta"]
-        AGE["Agentes de tránsito<br/>rol operación"]
-        ADM["ENRUTA TI<br/>rol administración"]
+        AGE["Agentes de tránsito<br/>rol operación — sus casos"]
+        ADMU["ENRUTA TI<br/>rol administración"]
     end
 
     %% ---------- Flujo principal ----------
     SAST --> CGM
-    CGM -->|"eventos PET ya detectados"| ING
+    CGM -->|"agregados y eventos PET ya detectados"| PROV
+    PROV --> SIM
+    PROV -.->|"cuando llegue el acceso autorizado"| API
+    SIM --> ING
     ING --> DB
-    ING -.->|"clips por API (futuro)"| VID
+    ING -.->|"clips por slug determinista"| VID
 
     DB --> MOTOR
-    VID --> P3
     MOTOR --> DEC
-    DEC --> REC
-    REC --> COMP
+    DEC --> EJEC
+    EJEC --> COMP
+    PARAM --> COMP
+    PARAM --> MOTOR
 
+    LOGIN --> AUTH
+    AUTH --> P1
     MOTOR --> P1
     MOTOR --> P2
-    DEC --> P5
-    DEC --> P6
-    REC --> P4
+    DEC --> P2
+    DEC --> P3
+    EJEC --> P4
+    EJEC --> P5
     COMP --> P6
+    AUTH --> ADM
+    ING --> ADM
+    PARAM --> ADM
 
-    P1 --> SEC
-    P3 --> AGE
-    P5 --> SEC
+    VID --> P2
+    VID --> P5
+
+    P2 --> SEC
+    P3 --> SEC
+    P4 --> AGE
+    P5 --> AGE
     P6 --> OBS
     P6 --> AGE
+    ADM --> ADMU
 
-    P5 --> EXP
+    P2 --> EXP
+    P4 --> EXP
     P6 --> EXP
-    AUTH -.-> USERS
+    ADM --> EXP
 
     %% ---------- Estilos ----------
     classDef fuente fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
@@ -101,9 +125,9 @@ flowchart LR
     classDef usuario fill:#fce4ec,stroke:#c2185b,stroke-width:2px
 
     class CGM,SAST fuente
-    class ING ingesta
-    class MOTOR,DEC,REC,COMP,AUTH backend
+    class PROV,SIM,API,ING ingesta
+    class MOTOR,DEC,EJEC,COMP,AUTH,PARAM backend
     class DB,VID datos
-    class P1,P2,P3,P4,P5,P6 pantallas
+    class LOGIN,P1,P2,P3,P4,P5,P6,ADM pantallas
     class EXP salida
-    class SEC,OBS,AGE,ADM usuario
+    class SEC,OBS,AGE,ADMU usuario

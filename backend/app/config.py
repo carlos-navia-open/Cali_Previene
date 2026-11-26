@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     # @lru_cache, así que el env var solo aplica tras limpiar la caché.
     evidencias_dir: str = "static/evidencias"
 
+    # D-09 (Fase 5): contraseña inicial del usuario "admin" sembrado en el
+    # arranque (services/seed_usuarios.py) — SOLO se guarda como hash argon2id.
+    # El manual de administración exige cambiarla en el primer ingreso; en
+    # despliegue se fija con la variable ADMIN_CONTRASENA_INICIAL.
+    admin_contrasena_inicial: str = "CaliPreviene2026"
+
 
 @lru_cache
 def get_settings() -> Settings:

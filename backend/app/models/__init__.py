@@ -10,10 +10,12 @@ from app.models.persona import Persona
 from app.models.parametros import ParametrosBandas
 from app.models.recomendacion import CausaProbable, RecomendacionCatalogo
 from app.models.registro_ingesta import RegistroIngesta
+from app.models.usuario import BitacoraDescarga, Sesion, Usuario
 
 __all__ = [
     "ActorVial",
     "AgregadoActor",
+    "BitacoraDescarga",
     "CausaProbable",
     "Decision",
     "ESTADOS_DECISION",
@@ -26,4 +28,6 @@ __all__ = [
     "Persona",
     "RecomendacionCatalogo",
     "RegistroIngesta",
+    "Sesion",
+    "Usuario",
 ]

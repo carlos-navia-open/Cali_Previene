@@ -132,13 +132,31 @@ async function procesar<T>(respuesta: Response): Promise<T> {
  * IN-09: un fallo de red (backend caído, sin conexión) hace que `fetch`
  * lance `TypeError: Failed to fetch` — en inglés. Se envuelve para que la
  * interfaz solo muestre mensajes en español (regla de literales del proyecto).
+ *
+ * Fase 5: además aplica el manejo CENTRAL de 401 — una respuesta 401 en una
+ * ruta distinta de /api/auth/login notifica a SesionContexto (manejador
+ * registrado con `setManejadorSesionExpirado`) para que RutaProtegida
+ * redirija a /login conservando la ruta. 403 NUNCA redirige (Pitfall 2):
+ * sesión válida con permiso insuficiente se maneja en pantalla.
  */
+let manejadorSesionExpirado: (() => void) | null = null;
+
+/** Registra el callback de sesión expirada (lo llama SesionContexto al montar). */
+export function setManejadorSesionExpirado(manejador: () => void): void {
+  manejadorSesionExpirado = manejador;
+}
+
 async function pedir(url: string, opciones?: RequestInit): Promise<Response> {
+  let respuesta: Response;
   try {
-    return await fetch(url, opciones);
+    respuesta = await fetch(url, opciones);
   } catch {
     throw new ErrorApi("No se pudo conectar con el servidor.", 0);
   }
+  if (respuesta.status === 401 && !url.startsWith("/api/auth/login")) {
+    manejadorSesionExpirado?.();
+  }
+  return respuesta;
 }
 
 /** GET /api/admin/ingesta/estado — resumen D-20. */
@@ -612,4 +630,62 @@ export async function guardarParametrosBandas(datos: ParametrosBandas): Promise<
     body: JSON.stringify(datos),
   });
   return procesar<ParametrosBandas>(respuesta);
+}
+
+// ---------------------------------------------------------------- sesión (Fase 5, ROLE-01)
+
+/** Los 4 roles de acceso — espejo de ROLES_USUARIO/UsuarioSesionDTO. */
+export type RolUsuario = "consulta" | "decision" | "operacion" | "administracion";
+
+/**
+ * Identidad de la sesión activa — ESPEJO de UsuarioSesionDTO: nombre del
+ * catálogo, usuario institucional y rol. El backend JAMÁS incluye
+ * password_hash en la respuesta (D-09, T-5-08).
+ */
+export interface SesionActiva {
+  nombre: string;
+  usuario: string;
+  rol: RolUsuario;
+}
+
+/** POST /api/auth/login — ingresa al sistema y emite la cookie httpOnly (200). */
+export async function iniciarSesion(usuario: string, contrasena: string): Promise<SesionActiva> {
+  const respuesta = await pedir("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ usuario, contrasena }),
+  });
+  return procesar<SesionActiva>(respuesta);
+}
+
+/** POST /api/auth/logout — cierra la sesión y borra la cookie (200; 401 sin sesión). */
+export async function cerrarSesion(): Promise<SesionActiva> {
+  const respuesta = await pedir("/api/auth/logout", { method: "POST" });
+  return procesar<SesionActiva>(respuesta);
+}
+
+/** GET /api/auth/me — identidad de la sesión activa (401 sin sesión). */
+export async function obtenerUsuarioActual(): Promise<SesionActiva> {
+  const respuesta = await pedir("/api/auth/me");
+  return procesar<SesionActiva>(respuesta);
+}
+
+/**
+ * POST /api/auth/cambiar-contrasena — cambia la contraseña del usuario en
+ * sesión (D-06: cierra el ciclo de la contraseña temporal; 422 si la actual
+ * no corresponde o la nueva tiene menos de 8 caracteres).
+ */
+export async function cambiarContrasena(
+  contrasenaActual: string,
+  contrasenaNueva: string,
+): Promise<SesionActiva> {
+  const respuesta = await pedir("/api/auth/cambiar-contrasena", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contrasena_actual: contrasenaActual,
+      contrasena_nueva: contrasenaNueva,
+    }),
+  });
+  return procesar<SesionActiva>(respuesta);
 }

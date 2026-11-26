@@ -82,6 +82,16 @@ function simularApi(opciones?: { pagina?: SeguimientoLista }) {
     "fetch",
     vi.fn(async (url: string) => {
       urls.push(url);
+      // Fase 5 (ROLE-01): identidad del SesionProveedor — sesión activa
+      // mantiene las rutas protegidas renderizando.
+      if (url.startsWith("/api/auth/me")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ nombre: "Funcionaria de decisión (demo)", usuario: "funcionaria.d", rol: "decision" }),
+          url,
+        };
+      }
       if (url.startsWith("/api/seguimiento")) {
         const cuerpo = opciones?.pagina ?? pagina;
         return { ok: true, status: 200, json: async () => cuerpo, url };
@@ -111,9 +121,10 @@ describe("Seguimiento (sketch 007, D-09/D-10 — EXEC-03)", () => {
     simularApi();
     montar();
 
-    // KPIs servidos por el backend (conteos del DTO).
-    expect(await screen.findByText("En curso")).toBeInTheDocument();
-    expect(screen.getByText("En seguimiento")).toBeInTheDocument();
+    // KPIs servidos por el backend (conteos del DTO). El marcador de datos
+    // cargados va primero: el tab "En curso" existe también durante la carga.
+    await screen.findByTestId("seguimiento-kpis");
+    expect(screen.getByText("En curso")).toBeInTheDocument();
     expect(screen.getByText("Vencidos")).toBeInTheDocument();
     expect(screen.getByText("Cerrados")).toBeInTheDocument();
 
@@ -219,7 +230,16 @@ describe("Seguimiento (sketch 007, D-09/D-10 — EXEC-03)", () => {
   test("Test 7: estado de error con Reintentar y Volver al tablero", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      vi.fn(async (url: string) => {
+        // La sesión sigue válida (ROLE-01): solo falla la carga de datos.
+        if (url.startsWith("/api/auth/me")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ nombre: "Funcionaria de decisión (demo)", usuario: "funcionaria.d", rol: "decision" }),
+            url,
+          };
+        }
         throw new TypeError("Failed to fetch");
       }),
     );

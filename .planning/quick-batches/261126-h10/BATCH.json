@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "batch_id": "261126-h10",
+  "created_at": "2026-11-26T17:15:37.675Z",
+  "options": {},
+  "base_revision": "3373241f8e5727ceeaf93682f527980f34933a8c",
+  "items": [
+    {
+      "quick_id": "261126-h11",
+      "client_id": null,
+      "description": "Registrar las 4 decisiones del 2026-11-26 en .planning/ (memo .planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md con fecha/fuente/rationale, filas en PROJECT.md Key Decisions, notas en research/*.md y docs/datos/generador.md) según docs/ajustes-comparacion-plataforma-real-2026-11-26.md. NUNCA ejecutes git commit ni git add.",
+      "status": "pending",
+      "depends_on": [],
+      "planned_files": [
+        ".planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md",
+        ".planning/PROJECT.md",
+        ".planning/research/ARCHITECTURE.md",
+        ".planning/research/FEATURES.md",
+        ".planning/research/STACK.md",
+        "docs/datos/generador.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": null,
+      "failure_reason": null
+    },
+    {
+      "quick_id": "261126-h12",
+      "client_id": null,
+      "description": "Ajuste 1: agregar \"Peatón\" a los datos simulados (PET 0,59 s Calle 25 - Av. 2N, 0,90 s resto, volumen ~8%, peso 0,8) y activar priorización peatón primero (ACTOR_PRIORITARIO, criterios derivados del actor, tarjeta \"Eventos con actor prioritario\", causa \"Prioridad de vía\" para peatón; actualizar tests). Plan completo en docs/ajustes-comparacion-plataforma-real-2026-11-26.md ajuste 1. NUNCA ejecutes git commit ni git add.",
+      "status": "pending",
+      "depends_on": [
+        "261126-h11"
+      ],
+      "planned_files": [
+        "backend/app/providers/simulado_cgm.py",
+        "backend/app/services/generador.py",
+        "backend/app/services/priorizacion.py",
+        "backend/tests/test_tracer.py",
+        "backend/tests/test_api.py",
+        "backend/tests/test_calibracion.py",
+        "backend/tests/test_recomendaciones.py",
+        "backend/tests/test_priorizacion.py",
+        "frontend/src/components/IndicadoresMes.tsx",
+        "frontend/src/components/TablaPrioridades.tsx",
+        "frontend/src/App.test.tsx",
+        "frontend/src/pages/Tablero.test.tsx",
+        "frontend/src/pages/Evento.test.tsx",
+        "frontend/src/pages/RegistroEjecucion.test.tsx"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 1,
+      "commit": null,
+      "failure_reason": null
+    },
+    {
+      "quick_id": "261126-h13",
+      "client_id": null,
+      "description": "Ajuste 2: unificar cifras de eventos críticos — ambas cuentan banda congelada \"critico\", recurrencia del detalle acotada al mes del evento, rótulos exactos en Inicio y detalle del evento; actualizar tests. Plan en docs/ajustes-comparacion-plataforma-real-2026-11-26.md ajuste 2. NUNCA ejecutes git commit ni git add.",
+      "status": "pending",
+      "depends_on": [
+        "261126-h12"
+      ],
+      "planned_files": [
+        "backend/app/services/priorizacion.py",
+        "backend/tests/test_priorizacion.py",
+        "frontend/src/components/IndicadoresMes.tsx",
+        "frontend/src/pages/Tablero.tsx",
+        "frontend/src/pages/Evento.tsx",
+        "frontend/src/pages/Evento.test.tsx",
+        "frontend/src/pages/Tablero.test.tsx"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 2,
+      "commit": null,
+      "failure_reason": null
+    },
+    {
+      "quick_id": "261126-h14",
+      "client_id": null,
+      "description": "Ajuste 3: comparativo — con ventana \"después\" incompleta mostrar \"Pendiente\" (sin conteos, sin tendencia, sin frase de impacto); efecto de intervención simulado en el generador (−35% eventos, PET medio ×2 desde fecha real en la intersección demo, documentado en docs/datos/generador.md); nueva cifra backend críticos antes/después y % de disminución mostrada solo con ventana completa; actualizar tests. Plan en docs/ajustes-comparacion-plataforma-real-2026-11-26.md ajuste 3. NUNCA ejecutes git commit ni git add.",
+      "status": "pending",
+      "depends_on": [
+        "261126-h12"
+      ],
+      "planned_files": [
+        "backend/app/services/generador.py",
+        "backend/app/services/comparativos.py",
+        "backend/app/schemas/ejecucion.py",
+        "backend/tests/test_comparativos.py",
+        "backend/tests/test_calibracion.py",
+        "frontend/src/api/cliente.ts",
+        "frontend/src/components/Comparativo.tsx",
+        "frontend/src/pages/Comparativos.test.tsx",
+        "docs/datos/generador.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 2,
+      "commit": null,
+      "failure_reason": null
+    },
+    {
+      "quick_id": "261126-h15",
+      "client_id": null,
+      "description": "Ajuste 4: caso vencido demo (Carrera 56 - Calle 9) con recomendación del catálogo en la siembra + parche de idempotencia para BD ya cargadas; actualizar tests. Plan en docs/ajustes-comparacion-plataforma-real-2026-11-26.md ajuste 4. NUNCA ejecutes git commit ni git add.",
+      "status": "pending",
+      "depends_on": [
+        "261126-h12",
+        "261126-h13",
+        "261126-h14"
+      ],
+      "planned_files": [
+        "backend/app/services/ingesta.py",
+        "backend/tests/test_ingesta.py"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 3,
+      "commit": null,
+      "failure_reason": null
+    }
+  ]
+}

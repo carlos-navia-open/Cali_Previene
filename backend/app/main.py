@@ -17,6 +17,7 @@ from app.config import BACKEND_ROOT
 from app.db import Base, asegurar_directorios_runtime
 from app.routers import (
     admin_ingesta,
+    auth,
     catalogos,
     comparativos,
     decisiones,
@@ -29,6 +30,7 @@ from app.routers import (
 )
 from app.services.parametros import sembrar_parametros
 from app.services.seed_catalogos import sembrar_catalogos
+from app.services.seed_usuarios import sembrar_admin_inicial
 
 
 @asynccontextmanager
@@ -44,6 +46,9 @@ async def lifespan(app: FastAPI):
         # D-16/D-17 (Fase 4): umbrales globales de bandas — misma sesión,
         # idempotente (get-or-create), fuera del ciclo purgar/recargar.
         sembrar_parametros(sesion)
+        # Fase 5 (Pitfall 10): primer usuario Administración para que una BD
+        # nueva pueda entrar al sistema — idempotente, hash argon2id (D-09).
+        sembrar_admin_inicial(sesion)
     yield
 
 
@@ -64,6 +69,7 @@ def salud() -> dict:
 
 
 app.include_router(admin_ingesta.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")
 app.include_router(catalogos.router, prefix="/api")
 app.include_router(comparativos.router, prefix="/api")
 app.include_router(decisiones.router, prefix="/api")

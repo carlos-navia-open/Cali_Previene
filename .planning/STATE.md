@@ -1,17 +1,17 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 04
-current_phase_name: Ejecución, seguimiento y comparativo antes/después
-status: verifying
-stopped_at: Phase 04 complete (5/5 plans) — ready for /gsd-verify-work 4
-last_updated: "2026-11-25T05:05:00.000Z"
+current_phase: 05
+current_phase_name: Roles, seguridad y exportación
+status: executing
+stopped_at: "Pausa media Wave 1: plan 05-01 con código completo (auth backend 137 tests ✓, tsc ✓); faltan 2 tests frontend rojos (App.test /admin smoke, Seguimiento Test 1), crear 05-01-SUMMARY.md y actualizar ROADMAP — NADA commiteado, todo en working tree"
+last_updated: "2026-11-26T02:11:01.503Z"
 last_activity: 2026-11-25
-last_activity_desc: "Plan 04-05 ejecutado: gaps G-04-1 y G-04-2 cerrados (éxito persistente sin auto-navegación; 422 legible); suite frontend 92 ✓, build ✓, backend 121 ✓"
-state_head: 6d9eabf39a7e9429184956fa547226032c91ad8f
+last_activity_desc: "Wave 1 pausada: 05-01 Task 1+2 implementadas (94/96 tests front ✓); pendiente cerrar 2 tests, SUMMARY y seguir Waves 2-5"
+state_head: 3373241f8e5727ceeaf93682f527980f34933a8c
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 19
+  total_plans: 25
   completed_plans: 19
   percent: 20
 ---
@@ -23,15 +23,15 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** Que un funcionario identifique sin ayuda qué casi-accidente atender primero, entienda por qué y decida con una recomendación explicada — para prevenir accidentes antes de que ocurran.
-**Current focus:** Phase 04 — Ejecución, seguimiento y comparativo antes/después
+**Current focus:** Phase 05 — Roles, seguridad y exportación
 
 ## Current Position
 
-Phase: 04 (Ejecución, seguimiento y comparativo antes/después) — EXECUTING
-Plan: 5 of 5
-Status: Phase complete — ready for verification (/gsd-verify-work 4)
-Total Plans in Phase: 5
-Last activity: 2026-11-25 — Plan 04-05 (gap closure) ejecutado; 04-05-SUMMARY.md creado
+Phase: 05 (Roles, seguridad y exportación) — EXECUTING
+Plan: 1 of 6
+Status: Executing Phase 05
+Total Plans in Phase: 6
+Last activity: 2026-11-25 — Phase 05 execution started
 
 Progress: [██░░░░░░░░] 20%
 
