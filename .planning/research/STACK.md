@@ -75,7 +75,7 @@ Power BI / Metabase / Retool sobre la BD. **Por qué no como base:** el producto
 
 ## Decisiones de stack ya fijadas (independientes de A/B/C)
 
-- **Motor de priorización en el backend**, no en el navegador: las reglas (actor prioritario → PET → recurrencia; en el piloto motociclista primero, revisada 2026-11-16) deben ser auditables y ajustables sin tocar UI.
+- **Motor de priorización en el backend**, no en el navegador: las reglas (actor prioritario → PET → recurrencia; en el piloto motociclista primero, revisada 2026-11-16; revisada 2026-11-26: el actor prioritario vuelve a ser **peatón** tras el acceso a la plataforma real — ver PROJECT.md y .planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md) deben ser auditables y ajustables sin tocar UI.
 - **Fuente intercambiable:** capa de ingesta desacoplada (interfaz única: `ProveedorEventos`), con implementación simulada y futuras implementaciones API/CSV.
 - **Almacén de video por referencia:** `video_url` en BD; los archivos viven donde la plataforma los sirva (hoy: clips demo locales marcados; mañana: API de clips CGM).
 - **Responsive obligatorio** (escritorio + móvil), contraste y foco visible (accesibilidad básica).

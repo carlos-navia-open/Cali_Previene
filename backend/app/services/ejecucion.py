@@ -86,6 +86,14 @@ class EstadoInvalido(ValueError):
     """La transición de estado pedida no es válida (→ 409)."""
 
 
+class CasoNoPropio(LookupError):
+    """El rol operación intenta ejecutar un caso ajeno (→ 403, T-5-05).
+
+    Guard de propiedad (D-01, ROLE-02): Decision.responsable_id debe ser la
+    Persona del usuario autenticado; administración ejecuta en cualquier caso.
+    """
+
+
 def _directorio_evidencias() -> Path:
     """Carpeta de evidencias resuelta contra BACKEND_ROOT (patrón clips_dir).
 
@@ -103,6 +111,18 @@ class ServicioEjecucion:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    def _validar_propiedad(self, decision: Decision, usuario: object) -> None:
+        """Guard de propiedad (ROLE-02, T-5-05): el rol operación SOLO ejecuta
+        casos propios (Decision.responsable_id == usuario.persona_id).
+        Administración ejecuta en cualquier caso (matriz D-01). Otros roles no
+        llegan aquí (require_rol del router los rechaza con 403)."""
+        if usuario is None or getattr(usuario, "rol", None) != "operacion":
+            return
+        if decision.responsable_id != getattr(usuario, "persona_id", None):
+            raise CasoNoPropio(
+                "Solo puede registrar ejecución en los casos que tiene asignados."
+            )
+
     # ------------------------------------------------------------- registro
     def registrar_ejecucion(
         self,
@@ -110,6 +130,7 @@ class ServicioEjecucion:
         datos: EjecucionNuevaDTO,
         fotos: list[UploadFile],
         documento: UploadFile | None = None,
+        usuario: object | None = None,
     ) -> Ejecucion:
         """Registra la ejecución de la decisión VIGENTE y pasa el caso a
         seguimiento (D-01..D-05, D-11; EXEC-01/EXEC-02).
@@ -117,13 +138,17 @@ class ServicioEjecucion:
         Validaciones operables: decisión existente (404), decisión VIGENTE del
         evento (409 si llega una versión histórica), estado origen
         decidida/en_curso (409), nota + fecha real + ≥1 foto (422 con los
-        copies del UI-SPEC), límites de archivos (422) y responsable existente
-        (422 — D-04).
+        copies del UI-SPEC), límites de archivos (422), responsable existente
+        (422 — D-04) y caso PROPIO para el rol operación (403 — ROLE-02).
         """
         with cerradura_ingesta:  # C-3: misma cerradura que ingesta y decisiones
             decision = self.session.get(Decision, decision_id)
             if decision is None:
                 raise DecisionNoEncontrado("Decisión no encontrada.")
+
+            # Guard de propiedad ANTES de cualquier validación de contenido
+            # (T-5-05): operación solo en casos propios — 403 CasoNoPropio.
+            self._validar_propiedad(decision, usuario)
 
             # Solo la fila VIGENTE del evento acepta ejecución (hallazgo de
             # revisión: un decision_id de versión histórica es 409 operable).

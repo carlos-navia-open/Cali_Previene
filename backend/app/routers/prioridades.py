@@ -9,6 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.auth import usuario_actual
 from app.db import get_session
 from app.schemas.api import IndicadoresDTO, PaginaPrioridadesDTO, PeriodoDTO
 from app.services.priorizacion import ServicioPriorizacion
@@ -29,6 +30,7 @@ def listar_prioridades(
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
 ) -> PaginaPrioridadesDTO:
     """Prioridades del periodo (D-09): el tablero siempre envía mes.
 
@@ -55,7 +57,10 @@ def listar_prioridades(
 
 
 @router.get("/periodos", response_model=list[PeriodoDTO])
-def listar_periodos(session: Session = Depends(get_session)) -> list[PeriodoDTO]:
+def listar_periodos(
+    session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
+) -> list[PeriodoDTO]:
     """Meses con eventos en orden descendente (D-09): el más reciente primero."""
     return ServicioPriorizacion(session).periodos()
 
@@ -68,6 +73,7 @@ def obtener_indicadores(
     actor_id: int | None = None,
     franja: Franja | None = None,
     session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
 ) -> IndicadoresDTO:
     """Indicadores del mes (D-16) con los MISMOS filtros de la lista (D-11).
 

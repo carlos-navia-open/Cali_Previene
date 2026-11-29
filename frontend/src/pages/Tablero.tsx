@@ -287,10 +287,18 @@ export default function Tablero() {
         </Alert>
       )}
 
+      {/* Ajuste 2 (2026-11-26): la cola del rótulo de críticos refleja si hay
+          filtros activos (el mes NO cuenta — la tarjeta ya dice "del mes"). */}
       <IndicadoresMes
         indicadores={indicadores}
         cargando={cargandoIndicadores}
         etiquetaMes={mesSeleccionado?.etiqueta ?? null}
+        filtrosActivos={
+          filtros.interseccionId !== null ||
+          filtros.actorId !== null ||
+          filtros.franja !== null ||
+          filtros.soloSinDecision
+        }
       />
 
       <FiltrosTablero

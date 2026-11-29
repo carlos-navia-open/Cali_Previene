@@ -30,6 +30,13 @@ const BANDAS: Array<{ clave: keyof Comparativo["conteos_antes"]; etiqueta: strin
 export default function Comparativo({ intervenciones, activa, enElegir, datos }: ComparativoProps) {
   if (datos === null || activa === null) return null;
 
+  // Ajuste 3 (2026-11-26): gating de PRESENTACIÓN — con la ventana después
+  // incompleta ningún parcial se presenta como final (T-261126-h14-01): la
+  // tabla muestra "Pendiente", el duelo muestra "Pendiente", la tendencia es
+  // "—" y la frase de impacto se reemplaza por el texto neutro. Los datos
+  // SIGUEN viajando del backend (D-13 a nivel API se mantiene).
+  const ventanaIncompleta = !datos.ventana_completa;
+
   const mejora =
     datos.pet_minimo_despues !== null &&
     datos.pet_minimo_antes !== null &&
@@ -122,8 +129,12 @@ export default function Comparativo({ intervenciones, activa, enElegir, datos }:
               bloqueado — teal SOLO con mejora real entre cifras SERVIDAS;
               sin mejora, la cifra no lleva color de banda (el color de banda
               nunca indica si el cambio es bueno). */}
-          <div className={`pet ${mejora ? "pet-mejora" : ""}`}>
-            {datos.pet_minimo_despues === null ? "—" : formatoPet(datos.pet_minimo_despues)}
+          <div className={`pet ${!ventanaIncompleta && mejora ? "pet-mejora" : ""}`}>
+            {ventanaIncompleta
+              ? "Pendiente"
+              : datos.pet_minimo_despues === null
+                ? "—"
+                : formatoPet(datos.pet_minimo_despues)}
           </div>
         </div>
         <OverlayTrigger
@@ -131,7 +142,8 @@ export default function Comparativo({ intervenciones, activa, enElegir, datos }:
           trigger={["hover", "focus"]}
           overlay={
             <Tooltip id="tooltip-duelo">
-              PET mínimo de cada ventana: el evento más peligroso. Más segundos = más margen de reacción.
+              PET mínimo de cada ventana: el evento más peligroso. Más segundos = más margen de
+              reacción; más alejado de 0 es mejor.
             </Tooltip>
           }
         >
@@ -141,9 +153,25 @@ export default function Comparativo({ intervenciones, activa, enElegir, datos }:
         </OverlayTrigger>
       </div>
 
-      {/* (d) Frase llana del impacto (banda success-soft). */}
+      {/* (d) Frase llana del impacto (banda success-soft). Ajuste 3: con la
+          ventana después incompleta se reemplaza por el texto neutro — los
+          parciales nunca se presentan como finales. */}
       <p className="frase-impacto mx-auto" data-testid="frase-impacto">
-        {fraseImpacto()}
+        {ventanaIncompleta && datos.dias_restantes !== null
+          ? `El comparativo se completa cuando la ventana después cumpla 4 semanas; faltan ${datos.dias_restantes} días.`
+          : fraseImpacto()}
+      </p>
+
+      {/* (d-bis) Ajuste 3: línea destacada de críticos — la cifra titular
+          servida por el backend (el cliente nunca deriva conteos). Con la
+          ventana incompleta: "Pendiente"; sin % computable (null), sin el
+          paréntesis porcentual. */}
+      <p className="linea-criticos mx-auto" data-testid="linea-criticos">
+        {ventanaIncompleta
+          ? "Eventos críticos: Pendiente"
+          : datos.disminucion_criticos_pct === null
+            ? `Eventos críticos: ${datos.criticos_antes} → ${datos.criticos_despues}`
+            : `Eventos críticos: ${datos.criticos_antes} → ${datos.criticos_despues} (−${datos.disminucion_criticos_pct} %)`}
       </p>
 
       {/* (e) Aviso honesto D-13 — el dato parcial se muestra, nunca se oculta. */}
@@ -173,8 +201,8 @@ export default function Comparativo({ intervenciones, activa, enElegir, datos }:
                   <span className={claseBanda(banda.clave)}>{textoBanda(banda.clave)}</span>
                 </td>
                 <td>{datos.conteos_antes[banda.clave] ?? 0}</td>
-                <td>{datos.conteos_despues[banda.clave] ?? 0}</td>
-                <td className="tendencia">{tendencia(banda.clave)}</td>
+                <td>{ventanaIncompleta ? "Pendiente" : (datos.conteos_despues[banda.clave] ?? 0)}</td>
+                <td className="tendencia">{ventanaIncompleta ? "—" : tendencia(banda.clave)}</td>
               </tr>
             ))}
           </tbody>

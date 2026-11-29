@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased
 
+from app.auth import require_rol, usuario_actual
 from app.db import get_session
 from app.models import (
     Decision,
@@ -47,6 +48,7 @@ def registrar_decision(
     evento_id: int,
     cuerpo: DecisionNuevaDTO,
     session: Session = Depends(get_session),
+    usuario: object = Depends(require_rol("decision", "administracion")),
 ) -> DecisionDTO:
     """Registra una decisión (o la anulación de la vigente) como versión nueva (D-06/D-07)."""
     servicio = ServicioDecisiones(session)
@@ -93,6 +95,7 @@ def listar_decisiones(
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
 ) -> DecisionListaDTO:
     """Memoria de decisión con filtros y datos resueltos en el backend (C-2).
 

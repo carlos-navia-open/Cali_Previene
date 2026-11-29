@@ -9,7 +9,7 @@
       "quick_id": "261126-h11",
       "client_id": null,
       "description": "Registrar las 4 decisiones del 2026-11-26 en .planning/ (memo .planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md con fecha/fuente/rationale, filas en PROJECT.md Key Decisions, notas en research/*.md y docs/datos/generador.md) según docs/ajustes-comparacion-plataforma-real-2026-11-26.md. NUNCA ejecutes git commit ni git add.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         ".planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md",
@@ -25,14 +25,14 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "165f141",
       "failure_reason": null
     },
     {
       "quick_id": "261126-h12",
       "client_id": null,
       "description": "Ajuste 1: agregar \"Peatón\" a los datos simulados (PET 0,59 s Calle 25 - Av. 2N, 0,90 s resto, volumen ~8%, peso 0,8) y activar priorización peatón primero (ACTOR_PRIORITARIO, criterios derivados del actor, tarjeta \"Eventos con actor prioritario\", causa \"Prioridad de vía\" para peatón; actualizar tests). Plan completo en docs/ajustes-comparacion-plataforma-real-2026-11-26.md ajuste 1. NUNCA ejecutes git commit ni git add.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261126-h11"
       ],
@@ -58,14 +58,14 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 1,
-      "commit": null,
+      "commit": "165f141",
       "failure_reason": null
     },
     {
       "quick_id": "261126-h13",
       "client_id": null,
       "description": "Ajuste 2: unificar cifras de eventos críticos — ambas cuentan banda congelada \"critico\", recurrencia del detalle acotada al mes del evento, rótulos exactos en Inicio y detalle del evento; actualizar tests. Plan en docs/ajustes-comparacion-plataforma-real-2026-11-26.md ajuste 2. NUNCA ejecutes git commit ni git add.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261126-h12"
       ],
@@ -84,14 +84,14 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 2,
-      "commit": null,
+      "commit": "165f141",
       "failure_reason": null
     },
     {
       "quick_id": "261126-h14",
       "client_id": null,
       "description": "Ajuste 3: comparativo — con ventana \"después\" incompleta mostrar \"Pendiente\" (sin conteos, sin tendencia, sin frase de impacto); efecto de intervención simulado en el generador (−35% eventos, PET medio ×2 desde fecha real en la intersección demo, documentado en docs/datos/generador.md); nueva cifra backend críticos antes/después y % de disminución mostrada solo con ventana completa; actualizar tests. Plan en docs/ajustes-comparacion-plataforma-real-2026-11-26.md ajuste 3. NUNCA ejecutes git commit ni git add.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261126-h12"
       ],
@@ -112,7 +112,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 2,
-      "commit": null,
+      "commit": "165f141",
       "failure_reason": null
     },
     {

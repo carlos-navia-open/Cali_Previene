@@ -355,6 +355,24 @@ class ServicioIngesta:
 
 
 # ------------------------------------------------------------------ escenario demo (D-19/D-20, Fase 4)
+def _recomendacion_coherente(session: Session, evento: EventoNearness | None):
+    """Primera recomendacion del catalogo coherente con la causa del evento
+    (ajuste 4, 26-nov-2026): misma causa_probable_id; si el evento es None, su
+    causa es None o no hay recomendacion para esa causa, cae a la primera del
+    catalogo. Devuelve None solo si el catalogo esta vacio."""
+    from app.models import RecomendacionCatalogo
+
+    if evento is not None and evento.causa_probable_id is not None:
+        por_causa = session.scalar(
+            select(RecomendacionCatalogo).where(
+                RecomendacionCatalogo.causa_probable_id == evento.causa_probable_id
+            )
+        )
+        if por_causa is not None:
+            return por_causa
+    return session.scalar(select(RecomendacionCatalogo).limit(1))
+
+
 def sembrar_escenario_demo(session) -> None:
     """Siembra la historia completa del producto tras cada carga (D-19/D-20).
 
@@ -363,6 +381,12 @@ def sembrar_escenario_demo(session) -> None:
       completas) con evidencia foto marcada y proxima revision a +28 dias.
     - UN caso con fecha objetivo pasada SIN ejecucion (queda vencido � las
       tres capas del sketch 007 que la usuaria valido).
+
+    - Ajuste 4 (26-nov-2026): el caso vencido nace con una recomendacion real
+      del catalogo coherente con la causa de su evento; el parche de
+      idempotencia (antes del retorno temprano por la nota de ejecucion)
+      actualiza sin duplicar la decision vencida sin recomendacion en bases
+      ya cargadas al recargar.
 
     IDEMPOTENCIA (Pitfall 6): get-or-create por marca determinista � la nota
     de ejecucion con texto fijo y la decision vencida por su fecha objetivo
@@ -384,6 +408,21 @@ def sembrar_escenario_demo(session) -> None:
         NOTA_EJECUCION_DEMO,
         NOMBRE_ARCHIVO_FOTO_DEMO,
     )
+
+    # Ajuste 4 (26-nov-2026): parche de idempotencia ANTES del retorno temprano
+    # — en bases ya cargadas, la decision vencida sembrada sin recomendacion se
+    # actualiza aqui (mismo id, sin duplicar) al recargar. Solo toca decisiones
+    # con la marca determinista del sembrado Y recomendacion_id nula
+    # (T-261126-01: jamas toca decisiones de usuarios reales).
+    vencida_parche = session.scalar(
+        select(Decision).where(Decision.texto_final == CASO_VENCIDO_DEMO)
+    )
+    if vencida_parche is not None and vencida_parche.recomendacion_id is None:
+        evento_parche = session.get(EventoNearness, vencida_parche.evento_id)
+        rec_parche = _recomendacion_coherente(session, evento_parche)
+        if rec_parche is not None:
+            vencida_parche.recomendacion_id = rec_parche.id
+            session.commit()
 
     # Marca de idempotencia: la ejecucion demo existe ya (por su nota fija).
     if session.scalar(select(Ejecucion).where(Ejecucion.nota == NOTA_EJECUCION_DEMO)):
@@ -461,6 +500,9 @@ def sembrar_escenario_demo(session) -> None:
             select(Decision).where(Decision.texto_final == CASO_VENCIDO_DEMO)
         )
         if vencida_existente is None:
+            # Ajuste 4 (26-nov-2026): el caso vencido nace con una recomendacion
+            # real del catalogo, coherente con la causa de su evento.
+            rec_vencido = _recomendacion_coherente(session, evento_vencido)
             session.add(
                 Decision(
                     evento_id=evento_vencido.id,
@@ -474,6 +516,7 @@ def sembrar_escenario_demo(session) -> None:
                     )
                     + 1,
                     estado="en_curso",
+                    recomendacion_id=rec_vencido.id if rec_vencido else None,
                     texto_final=CASO_VENCIDO_DEMO,  # MARCA de idempotencia
                     responsable_id=responsable.id,
                     registrado_por_id=registrador.id,

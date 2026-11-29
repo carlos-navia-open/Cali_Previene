@@ -121,6 +121,17 @@ class ServicioComparativos:
         ventana_completa = hoy >= despues_fin
         dias_restantes = (despues_fin - hoy).days if not ventana_completa else None
 
+        # Ajuste 3 (2026-11-26): cifra titular de críticos calculada AQUÍ — el
+        # cliente nunca deriva conteos (C-2). Sin críticos antes, el % de
+        # disminución NO es computable: viaja None — no se inventa 0 ni 100.
+        criticos_antes = conteos["antes"]["critico"]
+        criticos_despues = conteos["despues"]["critico"]
+        disminucion_criticos_pct = (
+            round((criticos_antes - criticos_despues) / criticos_antes * 100, 1)
+            if criticos_antes > 0
+            else None
+        )
+
         return ComparativoDTO(
             interseccion_id=interseccion.id,
             interseccion_nombre=interseccion.nombre,
@@ -133,6 +144,9 @@ class ServicioComparativos:
             conteos_despues=conteos["despues"],
             pet_minimo_antes=pet_min["antes"],
             pet_minimo_despues=pet_min["despues"],
+            criticos_antes=criticos_antes,
+            criticos_despues=criticos_despues,
+            disminucion_criticos_pct=disminucion_criticos_pct,
             ventana_completa=ventana_completa,
             dias_restantes=dias_restantes,
         )

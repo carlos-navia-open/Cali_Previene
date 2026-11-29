@@ -146,6 +146,75 @@ nombre) resuelta con la regla demostrativa `causa_para(actor, hora)` de
   `CausaProbable` (patrón de intersecciones/actores) y guarda la FK
   `evento_nearness.causa_probable_id` — el catálogo sembrado no se duplica.
 
+### 8. Efecto de intervención simulado (intersección demo) — DATOS SIMULADOS
+
+Ajuste 3 (2026-11-26). **Supuesto simulado, rotulado como tal** (restricción
+"Datos controlados" de PROJECT.md): modela el efecto esperado de una
+intervención para que el comparativo del pitch cuente la historia deseada
+(D-19/D-20) — **menos eventos críticos y PET mínimo que sube**.
+
+| Constante (`services/generador.py`) | Valor | Efecto |
+|---|---|---|
+| `EFECTO_INTERVENCION_REDUCCION_EVENTOS` | **0.35** | ≈ −35 % de eventos en la ventana después |
+| `EFECTO_INTERVENCION_FACTOR_PET` | **2.0** | PET medio ×≈ 2 (más alejado de la colisión) |
+
+**Alcance exacto:** SOLO la intersección demo (`INTERSECCION_DEMO` =
+Carrera 56 - Calle 9, la que tiene clips reales) y SOLO dentro de la ventana
+después del comparativo demo **[15-ago, 12-sep de 2026)** —
+`[FECHA_REAL_DEMO, FECHA_REAL_DEMO + 28 días)`. El descarte de cada evento
+consume el sorteo del mismo `rng`: misma semilla, mismos eventos
+(reproducibilidad intacta).
+
+**Por qué está acotado a la ventana (y no a todo evento posterior a la fecha
+real):** extender el efecto a sep+oct desvía la media PET de Automóvil un
+~4,9 % — por encima de la tolerancia del 3,0 % del Test 1 de calibración —
+mientras el acote a la ventana la deja en ≈1 %. Y el comparativo solo lee las
+dos ventanas de 4 semanas: un efecto fuera de la ventana sería invisible en
+la UI. El acote protege la calibración base que verifican los Tests 1 y 5.
+
+**Verificación:** `test_efecto_intervencion_simulado_solo_en_ventana_despues_de_la_demo`
+en `backend/tests/test_calibracion.py` — media PET después ≥ 1,5× la antes en
+la demo, menos críticos después, y el efecto NO alcanza a Calle 25 - Avenida 2N.
+
+## Supuestos nuevos — peatón y efecto de intervención (2026-11-26)
+
+Tras el acceso a la **Plataforma central CGM Cali y analítica de tráfico**
+(25-nov-2026) y la comparación contra Cali Previene se acordaron dos bloques
+de supuestos nuevos. **Todos son datos simulados rotulados como tales**
+(restricción "Datos controlados" de PROJECT.md); el registro formal de las
+decisiones está en
+`.planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md` y el
+detalle en `docs/ajustes-comparacion-plataforma-real-2026-11-26.md`.
+Esta sección solo documenta los supuestos: se implementan en los ítems
+rápidos 261126-h12 (peatón) y 261126-h14 (efecto de intervención) — aquí no
+se toca código.
+
+### Supuestos del peatón (Ajuste 1)
+
+| Supuesto | Valor | Sustento |
+|---|---|---|
+| PET medio peatón, Calle 25 - Av. 2N | **0,59 s** | Evidencia real de la plataforma (semana 19–25 nov) |
+| PET medio peatón, demás intersecciones | **0,90 s** | Supuesto documentado mientras llegan más datos |
+| Volumen peatón | **≈ 8 %** del volumen vehicular de la intersección | Supuesto documentado |
+| Peso de severidad | **0,8** — "actor vulnerable sin carrocería" [POR CONFIRMAR] | Parámetro por confirmar |
+
+Por cada intersección y periodo se genera una fila sintética de peatón sin
+editar el JSON original (que documenta la extracción jun–ago sin peatones).
+
+### Supuesto del efecto de intervención simulado (Ajuste 3)
+
+A partir de la fecha real de intervención en la intersección intervenida del
+escenario demo (Carrera 56 - Calle 9, ejecución del 15-ago-2026), la ventana
+"después" se genera con:
+
+- **≈ −35 % de eventos** respecto del patrón del periodo.
+- **PET medio ×≈ 2** (más alejado de la colisión).
+
+Calibrado para la historia esperada del demo: el evento más peligroso pasa de
+**0,74 s** (antes) a **1,8 s** (después). Queda documentado como supuesto
+nuevo con marca de datos simulados; el % de disminución de eventos críticos
+que lo consume se calcula en el backend.
+
 ## Cómo se verifica la calibración
 
 ```powershell

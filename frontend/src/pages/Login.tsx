@@ -40,6 +40,34 @@ function Escudo() {
   );
 }
 
+/**
+ * Ojo de la contraseña (ajuste 26-nov-2026): SVG de Bootstrap Icons en lugar
+ * de emoji — el ojo abierto (bi-eye) muestra la contraseña y el ojo con raya
+ * (bi-eye-slash) la oculta, la convención estándar que la usuaria pidió
+ * (el mono 🙈 se ve distinto en cada sistema operativo). Decorativos: el
+ * aria-label del botón ya comunica la acción.
+ */
+function OjoAbierto() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" focusable="false">
+      <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+      <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+    </svg>
+  );
+}
+
+function OjoTachado() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" focusable="false">
+      {/* El MISMO ojo abierto con una raya encima (ajuste 26-nov-2026):
+          simple y convencional — no un icono distinto. */}
+      <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+      <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+      <path d="M2.5 14.5 14.5 2.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
 type EstadoIngreso = "inactivo" | "verificando" | "exito";
 
 export default function Login() {
@@ -55,6 +83,16 @@ export default function Login() {
   const [errorContrasena, setErrorContrasena] = useState(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [toastOlvido, setToastOlvido] = useState(false);
+
+  // D-07: el cierre por inactividad deja el flag en sessionStorage (sobrevive
+  // a la carrera de redirecciones con RutaProtegida) — alerta INFORMATIVA (no
+  // de error) con el copy bloqueado del UI-SPEC. Se lee UNA vez y se limpia:
+  // recargar el login de nuevo no vuelve a mostrarla.
+  const [sesionExpirada] = useState(() => {
+    const expirada = sessionStorage.getItem("cp:sesion-expirada") === "1";
+    if (expirada) sessionStorage.removeItem("cp:sesion-expirada");
+    return expirada;
+  });
 
   // Ruta solicitada antes del guardián: al ingresar se vuelve a ella.
   const desde = (location.state as { from?: string } | null)?.from ?? "/";
@@ -106,6 +144,12 @@ export default function Login() {
           <h1 className="cp-login-titulo">Cali Previene</h1>
         </div>
 
+        {sesionExpirada && !mensajeError && (
+          <Alert variant="info" role="status" data-testid="alerta-sesion-expirada" className="mb-3">
+            Tu sesión se cerró por inactividad. Vuelve a ingresar.
+          </Alert>
+        )}
+
         {mensajeError && (
           <Alert variant="danger" role="alert" data-testid="alerta-login" className="mb-3">
             {mensajeError}
@@ -119,15 +163,15 @@ export default function Login() {
               type="text"
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
-              placeholder="nombre.apellido"
+              placeholder="Usuario"
               autoComplete="username"
               isInvalid={errorUsuario}
               data-testid="campo-usuario"
             />
-            {errorUsuario ? (
+            {/* Ajuste 26-nov-2026: sin hint bajo el campo — solo dice
+                "Usuario" (el placeholder); el error solo cuando falta. */}
+            {errorUsuario && (
               <Form.Text className="cp-error-campo">Escriba su usuario institucional.</Form.Text>
-            ) : (
-              <Form.Text className="cp-hint">nombre.apellido</Form.Text>
             )}
           </Form.Group>
 
@@ -150,7 +194,10 @@ export default function Login() {
                 aria-pressed={mostrar}
                 data-testid="toggle-contrasena"
               >
-                {mostrar ? "🙈" : "👁"}
+                {/* Convención correcta (ajuste 26-nov-2026): contraseña
+                    OCULTA → ojo abierto (clic para verla); VISIBLE → ojo
+                    con raya (clic para ocultarla). */}
+                {mostrar ? <OjoTachado /> : <OjoAbierto />}
               </Button>
             </InputGroup>
             {errorContrasena && (

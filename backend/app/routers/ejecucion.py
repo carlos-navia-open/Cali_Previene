@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import require_rol, usuario_actual
 from app.db import get_session
 from app.models import Ejecucion, Evidencia, Persona
 from app.schemas.decisiones import DecisionDTO, etiqueta_estado
@@ -24,6 +25,7 @@ from app.schemas.ejecucion import (
 )
 from app.services.decisiones import PersonaNoEncontrada
 from app.services.ejecucion import (
+    CasoNoPropio,
     DecisionNoEncontrado,
     EvidenciaInvalida,
     EstadoInvalido,
@@ -81,6 +83,7 @@ def registrar_ejecucion(
     fotos: list[UploadFile] | None = File(None),
     documento: UploadFile | None = File(None),
     session: Session = Depends(get_session),
+    usuario: object = Depends(require_rol("operacion", "administracion")),
 ) -> EjecucionDTO:
     """Registra la ejecución de la decisión vigente con evidencia (D-01..D-04).
 
@@ -97,10 +100,13 @@ def registrar_ejecucion(
     )
     try:
         ejecucion = servicio.registrar_ejecucion(
-            decision_id, datos, fotos or [], documento
+            decision_id, datos, fotos or [], documento, usuario=usuario
         )
     except DecisionNoEncontrado as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+    except CasoNoPropio as error:
+        # ROLE-02/T-5-05: el rol operación solo ejecuta casos propios (403).
+        raise HTTPException(status_code=403, detail=str(error)) from error
     except EstadoInvalido as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except (EvidenciaInvalida, PersonaNoEncontrada) as error:
@@ -113,6 +119,7 @@ def cerrar_caso(
     decision_id: int,
     cuerpo: CierreDTO,
     session: Session = Depends(get_session),
+    usuario: object = Depends(require_rol("decision", "administracion")),
 ) -> DecisionDTO:
     """Cierra el caso con auditoría (D-05/D-06/D-08; EXEC-02).
 

@@ -33,7 +33,7 @@ def _ids(sesion: Session) -> tuple[int, int]:
 
 
 # ---------------------------------------------------------------- catálogos (D-15)
-def test_catalogos_devuelven_5_intersecciones_y_6_actores_con_peso(
+def test_catalogos_devuelven_5_intersecciones_y_7_actores_con_peso(
     cliente_con_datos: TestClient,
 ) -> None:
     intersecciones = cliente_con_datos.get("/api/intersecciones")
@@ -51,10 +51,11 @@ def test_catalogos_devuelven_5_intersecciones_y_6_actores_con_peso(
     actores = cliente_con_datos.get("/api/actores")
     assert actores.status_code == 200
     cuerpo_act = actores.json()
-    assert len(cuerpo_act) == 6
+    assert len(cuerpo_act) == 7  # 6 del JSON + Peatón sintético (ajuste 1, 2026-11-26)
     por_nombre = {a["nombre"]: a["peso_relativo"] for a in cuerpo_act}
     assert por_nombre["Camión"] == 2.2
     assert por_nombre["Bicicleta"] == 0.25
+    assert por_nombre["Peatón"] == 0.8
 
 
 # ---------------------------------------------------------------- eventos (DATA-02)

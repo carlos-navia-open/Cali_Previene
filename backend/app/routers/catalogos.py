@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import usuario_actual
 from app.db import get_session
 from app.models import ActorVial, CausaProbable, Interseccion, Persona
 from app.schemas.decisiones import CausaDTO, PersonaDTO
@@ -37,12 +38,18 @@ class ActorVialDTO(BaseModel):
 
 
 @router.get("/intersecciones", response_model=list[InterseccionDTO])
-def listar_intersecciones(session: Session = Depends(get_session)) -> list[Interseccion]:
+def listar_intersecciones(
+    session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
+) -> list[Interseccion]:
     return list(session.scalars(select(Interseccion).order_by(Interseccion.nombre)))
 
 
 @router.get("/actores", response_model=list[ActorVialDTO])
-def listar_actores(session: Session = Depends(get_session)) -> list[ActorVial]:
+def listar_actores(
+    session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
+) -> list[ActorVial]:
     return list(session.scalars(select(ActorVial).order_by(ActorVial.nombre)))
 
 
@@ -50,6 +57,7 @@ def listar_actores(session: Session = Depends(get_session)) -> list[ActorVial]:
 def listar_personas(
     rol: Literal["decision", "ejecucion"] | None = None,
     session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
 ) -> list[PersonaDTO]:
     """Decisores y ejecutores del catálogo (D-09) — sin login en Fase 3
     (ADR-0002); filtro opcional por rol, orden alfabético."""
@@ -62,7 +70,10 @@ def listar_personas(
 
 
 @router.get("/causas", response_model=list[CausaDTO])
-def listar_causas(session: Session = Depends(get_session)) -> list[CausaDTO]:
+def listar_causas(
+    session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
+) -> list[CausaDTO]:
     """Catálogo completo de causas probables (D-11) — alimenta los chips de
     causa de la pantalla del evento (03-04)."""
     return list(session.scalars(select(CausaProbable).order_by(CausaProbable.nombre)))

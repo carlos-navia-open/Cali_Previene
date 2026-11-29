@@ -9,6 +9,7 @@ import {
 } from "../api/cliente";
 import { formatoFechaHora, formatoPet } from "../utils/formato";
 import { guardarSoloVencidos, leerSoloVencidos } from "../utils/preferencias";
+import { useSesion } from "../contexto/SesionContexto";
 
 /** Tamaño de página del seguimiento (patrón Decisiones). */
 const CASOS_POR_PAGINA = 25;
@@ -34,6 +35,10 @@ const PESTANAS: Array<{ etiqueta: string; estado: "" | EstadoDecision; esVencida
  */
 export default function Seguimiento() {
   const navigate = useNavigate();
+  // Fase 5 (D-01): «Registrar ejecución» solo para operación/administración
+  // (el guard de propiedad del backend es el control real).
+  const { sesion } = useSesion();
+  const puedeEjecutar = sesion?.rol === "operacion" || sesion?.rol === "administracion";
   const [pagina, setPagina] = useState<SeguimientoLista | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pestaña, setPestaña] = useState<string>("Todas");
@@ -219,10 +224,10 @@ export default function Seguimiento() {
             <tbody>
               {grupos.length > 0 ? (
                 grupos.map((grupo) => (
-                  <FilaGrupo key={grupo.titulo} grupo={grupo} navigate={navigate} />
+                  <FilaGrupo key={grupo.titulo} grupo={grupo} navigate={navigate} puedeEjecutar={puedeEjecutar} />
                 ))
               ) : (
-                filas.map((f) => <FilaCaso key={f.decision_id} fila={f} navigate={navigate} />)
+                filas.map((f) => <FilaCaso key={f.decision_id} fila={f} navigate={navigate} puedeEjecutar={puedeEjecutar} />)
               )}
             </tbody>
           </Table>
@@ -263,9 +268,11 @@ function conteoPestaña(
 function FilaGrupo({
   grupo,
   navigate,
+  puedeEjecutar,
 }: {
   grupo: { titulo: string; filas: SeguimientoFila[]; vencidos?: boolean };
   navigate: (ruta: string) => void;
+  puedeEjecutar: boolean;
 }) {
   return (
     <>
@@ -275,19 +282,23 @@ function FilaGrupo({
         </td>
       </tr>
       {grupo.filas.map((f) => (
-        <FilaCaso key={f.decision_id} fila={f} navigate={navigate} />
+        <FilaCaso key={f.decision_id} fila={f} navigate={navigate} puedeEjecutar={puedeEjecutar} />
       ))}
     </>
   );
 }
 
-/** Fila densa del sketch 007: vencida con banda naranja + tag de días. */
+/** Fila densa del sketch 007: vencida con banda naranja + tag de días.
+ * Fase 5 (D-01): «Registrar ejecución» SOLO para operación/administración
+ * (el backend aplica el guard de propiedad — el botón es UX). */
 function FilaCaso({
   fila,
   navigate,
+  puedeEjecutar,
 }: {
   fila: SeguimientoFila;
   navigate: (ruta: string) => void;
+  puedeEjecutar: boolean;
 }) {
   const irAlEvento = () => navigate(`/evento/${fila.evento_id}`);
   return (
@@ -323,7 +334,7 @@ function FilaCaso({
         <span className={`cp-pill cp-punto pill-${fila.estado}`}>{fila.estado_etiqueta}</span>
       </td>
       <td onClick={(e) => e.stopPropagation()}>
-        {fila.estado === "en_curso" || fila.estado === "decidida" ? (
+        {puedeEjecutar && (fila.estado === "en_curso" || fila.estado === "decidida") ? (
           <button
             type="button"
             className="btn btn-link btn-sm p-0 cp-ver"

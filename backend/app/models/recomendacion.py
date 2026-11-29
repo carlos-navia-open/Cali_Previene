@@ -2,8 +2,10 @@
 
 La recomendación debe ser lógica según qué provocó el casi-accidente: cada
 ítem declara su causa probable y el sistema filtra las sugerencias por la
-causa marcada en el evento (D-11). Seed de solo lectura (D-12/D-13): sin CRUD
-en la UI y fuera del ciclo de purga de la ingesta.
+causa marcada en el evento (D-11). El seed sigue siendo el punto de partida,
+pero desde la Fase 5 (D-04/D-13) el CRUD vive en /admin
+(routers/admin_catalogos.py): el catálogo se gestiona desde la interfaz. Sigue
+FUERA del ciclo de purga de la ingesta: son datos de referencia del producto.
 """
 from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column

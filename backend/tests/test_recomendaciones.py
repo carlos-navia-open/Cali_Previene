@@ -183,12 +183,15 @@ def test_regla_del_generador_solo_asigna_causas_del_seed() -> None:
 
     # Partición completa de horas (0..23) y actores de la regla → causas del seed.
     for hora in range(24):
-        for actor in ("Motocicleta", "Automóvil", "Camión", "Bus", "Van", "Bicicleta"):
+        for actor in ("Motocicleta", "Automóvil", "Camión", "Bus", "Van", "Bicicleta", "Peatón"):
             assert causa_para(actor, hora) in set(CAUSAS_SEMILLA)
 
-    # La regla de partida es la aprobada: Motocicleta → Prioridad de vía;
+    # La regla de partida es la aprobada: Motocicleta y Peatón → Prioridad de
+    # vía (el peatón invadido no cedió el paso, ajuste 1 del 2026-11-26);
     # noche → Iluminación; resto → Velocidad.
     assert causa_para("Motocicleta", 13) == CAUSE_PRIORIDAD
+    # Hora 13 = franja mediodía: aísla la regla del actor de la de iluminación.
+    assert causa_para("Peatón", 13) == CAUSE_PRIORIDAD
     assert causa_para("Automóvil", 22) == CAUSE_ILUMINACION
     assert causa_para("Automóvil", 13) == CAUSE_VELOCIDAD
 

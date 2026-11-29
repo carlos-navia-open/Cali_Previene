@@ -26,7 +26,7 @@ function detalleBase(sobre: Partial<DetalleEvento>): DetalleEvento {
     video_url: "/media/clips/carrera56-calle9.ogv",
     fuente: "Plataforma central CGM Cali y analítica de tráfico (simulada)",
     banda: "critico",
-    criterio: "Prioritario: motociclista · PET 0,74 s",
+    criterio: "Prioritario: peatón · PET 0,74 s",
     recurrencia_critica: 12,
     periodo: "octubre 2026",
     limitaciones:
@@ -226,6 +226,20 @@ function simularApi(opciones?: {
           url,
         };
       }
+      // Fase 5 (ROLE-01): identidad del SesionProveedor — con sesión de
+      // decisión el menú por rol renderiza y las acciones de decisión aparecen.
+      if (url.startsWith("/api/auth/me")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            nombre: "Funcionaria de decisión (demo)",
+            usuario: "funcionaria.d",
+            rol: "decision",
+          }),
+          url,
+        };
+      }
       if (url.startsWith("/api/causas")) {
         return {
           ok: (opciones?.causasEstado ?? 200) === 200,
@@ -321,8 +335,12 @@ describe("Entrada al flujo y pantalla del evento (D-01..D-04, VIDEO-01..03)", ()
     // explicación y en el aviso al pie del layout.
     expect(screen.getAllByText(/Plataforma central CGM Cali y analítica de tráfico/).length).toBeGreaterThan(0);
     expect(screen.getByText("octubre 2026")).toBeInTheDocument();
-    expect(screen.getByText(/12 eventos críticos en el periodo/)).toBeInTheDocument();
-    expect(screen.getByText(/Prioritario: motociclista · PET 0,74 s/)).toBeInTheDocument();
+    // Ajuste 2 (2026-11-26): rótulo con alcance exacto y valor sin repetirlo.
+    expect(
+      screen.getByText(/Casi-accidentes críticos de esta intersección en octubre 2026 \(PET < 1 s\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/12 eventos críticos/)).toBeInTheDocument();
+    expect(screen.getByText(/Prioritario: peatón · PET 0,74 s/)).toBeInTheDocument();
   });
 
   test("Test 3: rótulo largo de demostración con video y aviso sin clip (VIDEO-02, D-07)", async () => {
@@ -362,7 +380,10 @@ describe("Entrada al flujo y pantalla del evento (D-01..D-04, VIDEO-01..03)", ()
     simularApi({ estadoDetalle: 404 });
     montar("/evento/99999");
     expect(await screen.findByText(/Evento no encontrado/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /tablero/i })).toBeInTheDocument();
+    // Fase 5 (sketch 011): el menú por rol añade "Tablero" en la barra —
+    // el enlace del aviso y el del menú comparten nombre: usar getAllByRole.
+    const enlacesTablero = screen.getAllByRole("link", { name: /tablero/i });
+    expect(enlacesTablero.length).toBeGreaterThanOrEqual(1);
 
     // Id no numérico: ni siquiera llama a la API.
     const { urls } = simularApi();

@@ -7,7 +7,9 @@ import Admin from "./pages/Admin";
 import Comparativos from "./pages/Comparativos";
 import Decisiones from "./pages/Decisiones";
 import Evento from "./pages/Evento";
+import Exportar from "./pages/Exportar";
 import Login from "./pages/Login";
+import MisCasos from "./pages/MisCasos";
 import RegistroEjecucion from "./pages/RegistroEjecucion";
 import Seguimiento from "./pages/Seguimiento";
 import Tablero from "./pages/Tablero";
@@ -91,8 +93,36 @@ export default function App() {
           <Route
             path="/admin"
             element={
-              <RutaProtegida>
+              <RutaProtegida roles={["administracion"]}>
                 <Admin />
+              </RutaProtegida>
+            }
+          />
+          {/* Fase 5 (D-01/ROLE-02): Mis casos — solo rol operación. */}
+          <Route
+            path="/mis-casos"
+            element={
+              <RutaProtegida roles={["operacion"]}>
+                <MisCasos />
+              </RutaProtegida>
+            }
+          />
+          {/* Fase 5 (D-01..D-04): registro de ejecución — operación (caso
+              propio, guard server-side) y administración. */}
+          <Route
+            path="/ejecucion/:decisionId"
+            element={
+              <RutaProtegida roles={["operacion", "administracion"]}>
+                <RegistroEjecucion />
+              </RutaProtegida>
+            }
+          />
+          {/* Fase 5 (D-02, sketch 013): exportación de documentos por rol. */}
+          <Route
+            path="/exportar"
+            element={
+              <RutaProtegida roles={["consulta", "decision", "administracion"]}>
+                <Exportar />
               </RutaProtegida>
             }
           />

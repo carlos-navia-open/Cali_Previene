@@ -84,6 +84,24 @@ NOMBRE_ARCHIVO_FOTO_DEMO = "demo-evidencia.png"
 INTERSECCION_DEMO = "Carrera 56 - Calle 9"  # intersección con clips reales (01-04)
 CASO_VENCIDO_DEMO = "Caso de demostración — vencido sin ejecución"  # marca determinista
 
+# Ajuste 3 (2026-11-26): EFECTO DE INTERVENCIÓN SIMULADO — DATOS SIMULADOS.
+# Historia esperada del comparativo del pitch (D-19/D-20): menos críticos y
+# PET mínimo que sube tras la intervención del 15-ago-2026 en la intersección
+# demo. Constantes con nombre y supuestos documentados en
+# docs/datos/generador.md (§8) — jamás confundibles con medición real.
+EFECTO_INTERVENCION_REDUCCION_EVENTOS = 0.35  # ≈ −35 % de eventos
+EFECTO_INTERVENCION_FACTOR_PET = 2.0  # PET medio ×≈ 2 (más margen de reacción)
+
+# DECISIÓN DE ALCANCE: el efecto se aplica SOLO en INTERSECCION_DEMO y SOLO
+# dentro de la ventana después del comparativo demo [FECHA_REAL_DEMO,
+# FECHA_REAL_DEMO + 28 días) — NO a todo evento posterior a la fecha real.
+# Razón medida: extenderlo a sep+oct desvía la media PET de Automóvil un
+# ~4,9 % — por encima de la tolerancia del 3,0 % del Test 1 de calibración —
+# mientras el acote a la ventana la deja en ≈1 %; y el comparativo solo lee
+# las dos ventanas de 4 semanas, así que un efecto fuera de la ventana sería
+# invisible en la UI.
+_VENTANA_DESPUES_DEMO_FIN = FECHA_REAL_DEMO + timedelta(days=28)
+
 _FRANJAS = (
     (8, PESO_FRANJA_MANANA),
     (13, PESO_FRANJA_MEDIODIA),
@@ -92,8 +110,12 @@ _FRANJAS = (
 
 # Actores que la regla demostrativa de causa distingue (los demás caen en el
 # caso "resto"). El nombre EXACTO del actor prioritario vive en
-# priorizacion.ACTOR_PRIORITARIO; para la regla basta la cadena del catálogo CGM.
+# priorizacion.ACTOR_PRIORITARIO; para la regla basta la cadena del catálogo.
+# Ajuste 1 (2026-11-26): el Peatón (actor sintético del proveedor simulado,
+# constants ACTOR_PEATON en providers/simulado_cgm.py) entra a la misma
+# partición — el peatón invadido tampoco cedió el paso.
 _ACTOR_MOTOCICLETA = "Motocicleta"
+_ACTOR_PEATON = "Peatón"
 
 
 def causa_para(actor_principal: str, hora: int) -> str:
@@ -103,8 +125,8 @@ def causa_para(actor_principal: str, hora: int) -> str:
     datos reales (DATA-03): no es un algoritmo validado, es la semilla de la
     demo con los nombres aprobados por la usuaria (D-12).
 
-    - Actor principal Motocicleta → "Prioridad de vía" (el actor prioritario
-      del piloto y su causa más frecuente).
+    - Actor principal Motocicleta O Peatón → "Prioridad de vía" (el peatón
+      invadido no cedió el paso — decisión del 2026-11-26, ajuste 1).
     - Franja noche (18–6, fronteras de FRANJAS vía `franja_de_hora`) →
       "Iluminación".
     - Resto → "Velocidad".
@@ -114,7 +136,7 @@ def causa_para(actor_principal: str, hora: int) -> str:
     literales duplicados; la partición de franjas SIEMPRE sale de
     `franja_de_hora` (mismas fronteras de FRANJAS del contrato del tablero).
     """
-    if actor_principal == _ACTOR_MOTOCICLETA:
+    if actor_principal in (_ACTOR_MOTOCICLETA, _ACTOR_PEATON):
         return CAUSE_PRIORIDAD
     if franja_de_hora(hora) == "noche":
         return CAUSE_ILUMINACION
@@ -331,6 +353,21 @@ class GeneradorCalibrado:
                 second=rng.randrange(60),
             )
             pet = max(PET_MINIMO_SEGUNDOS, rng.lognormvariate(mu_ln, SIGMA_LOGNORMAL))
+
+            # Ajuste 3: efecto de intervención simulado (supuesto documentado,
+            # docs/datos/generador.md §8) — SOLO intersección demo, SOLO ventana
+            # después [FECHA_REAL_DEMO, +28 días). (a) El sorteo de descarte se
+            # consume del MISMO rng ANTES de seguir: misma semilla, mismos
+            # eventos (reproducibilidad). (b) El PET ya clampeado se multiplica
+            # por el factor — más alejado de la colisión.
+            if (
+                interseccion == INTERSECCION_DEMO
+                and FECHA_REAL_DEMO <= fecha_hora.date() < _VENTANA_DESPUES_DEMO_FIN
+            ):
+                if rng.random() < EFECTO_INTERVENCION_REDUCCION_EVENTOS:
+                    continue  # evento descartado: la intervención lo previene
+                pet *= EFECTO_INTERVENCION_FACTOR_PET
+
             eventos.append(
                 EventoDTO(
                     interseccion=interseccion,

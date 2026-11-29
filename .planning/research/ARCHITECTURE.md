@@ -69,7 +69,7 @@ USUARIO: id, nombre, email, rol (consulta/decision/operacion/administracion),
 
 **Decisiones implícitas que Phase 1 debe respetar:**
 
-1. **La prioridad no se persiste, se calcula** en cada consulta con la regla cascada (actor prioritario → PET ascendente → recurrencia de desempate; revisada 2026-11-16: en el piloto el actor prioritario es el **motociclista** — el Excel CGM no incluye peatones — ver PROJECT.md). Así los umbrales son ajustables sin migraciones, y el orden siempre es explicable.
+1. **La prioridad no se persiste, se calcula** en cada consulta con la regla cascada (actor prioritario → PET ascendente → recurrencia de desempate; revisada 2026-11-16: en el piloto el actor prioritario es el **motociclista** — el Excel CGM no incluye peatones; revisada 2026-11-26: el actor prioritario vuelve a ser **peatón** tras el acceso a la plataforma real — evidencia de casi-accidentes con peatón, PET ≈ 0,59 s en Calle 25 - Av. 2N — ver PROJECT.md y el memo .planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md). Así los umbrales son ajustables sin migraciones, y el orden siempre es explicable.
 2. **El origen del dato se marca en la fila** (`origen_carga: simulado|api|csv|manual`): es el mecanismo que permite mostrar "DATOS SIMULADOS" y auditar qué es real.
 3. **Ejecución es el evento que abre la ventana "después"** del comparativo: su `fecha_real` define el corte.
 4. **Evidencia polimórfica** (foto/documento/nota) en una sola tabla con `tipo` — simplifica el registro del ejecutor.

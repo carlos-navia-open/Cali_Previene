@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -27,6 +27,8 @@ from app.providers.factory import get_proveedor
 from app.schemas.proveedor import AgregadoDTO, EventoDTO
 from app.services.generador import (
     EVENTOS_POR_INTERSECCION_MES,
+    FECHA_REAL_DEMO,
+    INTERSECCION_DEMO,
     PET_MINIMO_SEGUNDOS,
     SIGMA_LOGNORMAL,
     GeneradorCalibrado,
@@ -309,6 +311,42 @@ def test_expansion_feb_oct_conserva_medias_y_no_crea_intersecciones(
         )
 
 
+# ---------------------------------------------------------------- Ajuste 1 (2026-11-26)
+def test_fila_sintetica_de_peaton_por_celda_con_supuestos_documentados(
+    celdas_reales: list[AgregadoDTO],
+) -> None:
+    """Ajuste 1: el proveedor agrega UNA fila de Peatón por celda real.
+
+    Determinista a nivel agregados (sin muestreo): PET medio 0,59 s en
+    Calle 25 - Avenida 2N (evidencia real, semana 19–25 nov), 0,90 s en las
+    demás (supuesto); peso_relativo 0,8; velocidad nula; volumen ≈ 8 % del
+    vehicular de la celda (tolerancia ±1 por redondeo, mínimo 1).
+    """
+    from app.providers.simulado_cgm import (
+        INTERSECCION_EVIDENCIA_PEATON,
+        PET_PEATON_EVIDENCIA,
+        PET_PEATON_RESTO,
+        PESO_PEATON,
+    )
+
+    celdas: dict[tuple[str, date], list[AgregadoDTO]] = defaultdict(list)
+    for a in celdas_reales:
+        celdas[(a.interseccion, a.fecha_inicio)].append(a)
+
+    filas_peaton = [a for a in celdas_reales if a.actor == "Peatón"]
+    # Una fila de Peatón por CADA celda intersección×periodo real (5 × 2 = 10).
+    assert len(filas_peaton) == len(celdas) == 10
+    for (inter, _inicio), filas in celdas.items():
+        peaton = next(a for a in filas if a.actor == "Peatón")
+        volumen_vehicular = sum(a.volumen for a in filas if a.actor != "Peatón")
+        assert peaton.ttc_segundos == (
+            PET_PEATON_EVIDENCIA if inter == INTERSECCION_EVIDENCIA_PEATON else PET_PEATON_RESTO
+        ), f"{inter}: PET {peaton.ttc_segundos}"
+        assert peaton.peso_relativo == PESO_PEATON
+        assert peaton.velocidad_kmh is None
+        assert abs(peaton.volumen - round(0.08 * volumen_vehicular)) <= 1 or peaton.volumen == 1
+
+
 # ---------------------------------------------------------------- Test 6 (Pitfalls 3-4)
 def test_sin_pet_no_positivo_ni_eventos_de_periodos_promedio_ni_celdas_null(
     eventos: list[EventoDTO], celdas_reales: list[AgregadoDTO]
@@ -327,6 +365,7 @@ def test_sin_pet_no_positivo_ni_eventos_de_periodos_promedio_ni_celdas_null(
     assert GeneradorCalibrado().generar(promedio_only, fuente="simulado") == []
 
     # Verificación ESTRUCTURAL: cualquier celda con TTC null se omite sin error.
+    # (La fila sintética de Peatón siempre trae PET definido: no suma celdas null.)
     celdas_null = [
         a for a in celdas_reales if a.ttc_segundos is None
     ]
@@ -356,6 +395,62 @@ def test_misma_semilla_produce_los_mismos_eventos(celdas_reales: list[AgregadoDT
     # Y una semilla distinta produce otra secuencia.
     tercera = GeneradorCalibrado(semilla=999).generar(celdas_reales, fuente="simulado")
     assert [e.model_dump() for e in tercera] != [e.model_dump() for e in primera]
+
+
+# ---------------------------------------------------------------- Ajuste 3 (2026-11-26)
+def test_efecto_intervencion_simulado_solo_en_ventana_despues_de_la_demo(
+    eventos: list[EventoDTO], celdas_reales: list[AgregadoDTO]
+) -> None:
+    """Ajuste 3: el efecto de intervención simulado (−35 % eventos, PET ×2)
+
+    Alcance y dirección, con la semilla fija del proveedor:
+    (1) en la intersección demo la media PET de la ventana después
+    [FECHA_REAL_DEMO, +28 d) sube a ≥ 1,5× la de su ventana antes;
+    (2) los críticos (PET < 1 s) de la ventana después son menos que los de
+    la antes (historia esperada D-19 del comparativo);
+    (3) el efecto es EXCLUSIVO de la demo: en Calle 25 - Avenida 2N la media
+    después NO alcanza 1,5× la antes.
+    """
+    fin_despues = FECHA_REAL_DEMO + timedelta(days=28)
+
+    def _ventanas(inter: str) -> tuple[list[float], list[float]]:
+        antes = [
+            e.pet_segundos
+            for e in eventos
+            if e.interseccion == inter
+            and FECHA_REAL_DEMO - timedelta(days=28) <= e.fecha_hora.date() < FECHA_REAL_DEMO
+        ]
+        despues = [
+            e.pet_segundos
+            for e in eventos
+            if e.interseccion == inter
+            and FECHA_REAL_DEMO <= e.fecha_hora.date() < fin_despues
+        ]
+        return antes, despues
+
+    # (1) + (2): la intervención simulada mejora la ventana después de la demo.
+    antes_demo, despues_demo = _ventanas(INTERSECCION_DEMO)
+    assert antes_demo and despues_demo, "La demo debe tener eventos en ambas ventanas"
+    media_antes = sum(antes_demo) / len(antes_demo)
+    media_despues = sum(despues_demo) / len(despues_demo)
+    assert media_despues >= 1.5 * media_antes, (
+        f"Demo: media PET después {media_despues:.3f} < 1,5 × antes {media_antes:.3f}"
+    )
+    criticos_antes = sum(1 for p in antes_demo if p < 1.0)
+    criticos_despues = sum(1 for p in despues_demo if p < 1.0)
+    assert criticos_despues < criticos_antes, (
+        f"Demo: críticos después {criticos_despues} ≥ antes {criticos_antes}"
+    )
+
+    # (3): sin efecto en las demás intersecciones (la calibración base queda
+    # protegida — los Tests 1 y 5 verifican sus medias con el efecto activo).
+    antes_otra, despues_otra = _ventanas("Calle 25 - Avenida 2N")
+    assert antes_otra and despues_otra
+    media_antes_otra = sum(antes_otra) / len(antes_otra)
+    media_despues_otra = sum(despues_otra) / len(despues_otra)
+    assert media_despues_otra < 1.5 * media_antes_otra, (
+        "El efecto de intervención NO debe alcanzar a Calle 25 - Avenida 2N"
+    )
 
 
 # ---------------------------------------------------------------- Sanity A1

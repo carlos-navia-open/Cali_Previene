@@ -78,6 +78,11 @@ def _crear_evento(sesion: Session, nombre: str, pet: float = 0.8) -> int:
         actor = ActorVial(nombre="Motocicleta", peso_relativo=1.0)
         sesion.add(actor)
         sesion.flush()
+    # Ajuste 1 (2026-11-26): el detalle del evento resuelve el actor prioritario
+    # vigente ("Peatón") contra el catálogo — el catálogo artesanal debe traerlo.
+    if sesion.query(ActorVial).filter(ActorVial.nombre == "Peatón").first() is None:
+        sesion.add(ActorVial(nombre="Peatón", peso_relativo=0.8))
+        sesion.flush()
     sesion.add(inter)
     sesion.flush()  # asigna inter.id ANTES de crear el evento
     ev = EventoNearness(

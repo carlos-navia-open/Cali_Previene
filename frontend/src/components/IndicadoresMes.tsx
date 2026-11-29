@@ -3,10 +3,16 @@ import type { Indicadores } from "../api/cliente";
 import { etiquetaFranja, formatoPet } from "../utils/formato";
 
 const TITULOS = {
-  criticos: "Eventos críticos del mes (PET < 1 s)",
+  // Ajuste 2 (2026-11-26): cabecera común de la tarjeta de críticos — la
+  // cola del alcance ("· todas las intersecciones" / "· según filtros") se
+  // agrega al render según la prop filtrosActivos.
+  criticos: "Eventos críticos del mes (banda crítica, PET < 1 s)",
   petMinimo: "PET mínimo del mes",
   interseccion: "Intersección más crítica",
-  motociclistas: "Eventos con motociclista",
+  // Ajuste 1 (2026-11-26): el backend calcula la tarjeta con el actor
+  // prioritario VIGENTE del catálogo (hoy Peatón) — el campo de API sigue
+  // llamándose eventos_con_motociclista (contrato intacto), solo cambia el rótulo.
+  motociclistas: "Eventos con actor prioritario",
 } as const;
 
 /**
@@ -19,11 +25,16 @@ export default function IndicadoresMes({
   indicadores,
   cargando,
   etiquetaMes,
+  filtrosActivos = false,
 }: {
   indicadores: Indicadores | null;
   cargando: boolean;
   /** IN-03: pill del mes junto al título (UI-SPEC paso 3). */
   etiquetaMes: string | null;
+  /** Ajuste 2 (2026-11-26): con filtros activos (intersección, actor, franja
+   * o solo sin decisión) la cola del rótulo cambia a "· según filtros". El
+   * mes NO cuenta (la tarjeta ya dice "del mes" y la pill lo muestra). */
+  filtrosActivos?: boolean;
 }) {
   return (
     <section className="mb-4" data-testid="indicadores-mes">
@@ -49,7 +60,11 @@ export default function IndicadoresMes({
             <Col>
               <Card className="h-100">
                 <Card.Body>
-                  <div className="text-muted small">{TITULOS.criticos}</div>
+                  <div className="text-muted small">
+                    {filtrosActivos
+                      ? `${TITULOS.criticos} · según filtros`
+                      : `${TITULOS.criticos} · todas las intersecciones`}
+                  </div>
                   <div className="fs-4 fw-bold">
                     {indicadores.eventos_criticos ?? "—"}
                   </div>

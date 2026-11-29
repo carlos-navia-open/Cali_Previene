@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.auth import usuario_actual
 from app.db import get_session
 from app.models import EventoNearness
 
@@ -49,6 +50,7 @@ def listar_eventos(
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
 ) -> PaginaEventosDTO:
     consulta = select(EventoNearness)
     if interseccion_id is not None:

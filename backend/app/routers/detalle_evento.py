@@ -9,6 +9,7 @@ test_api.py).
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth import usuario_actual
 from app.db import get_session
 from app.schemas.decisiones import DetalleEventoDTO
 from app.services.priorizacion import EventoNoEncontrado, ServicioPriorizacion
@@ -21,6 +22,7 @@ def obtener_detalle(
     evento_id: int,
     causa_id: int | None = None,
     session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
 ) -> DetalleEventoDTO:
     """Detalle completo del evento: catálogos resueltos, explicación repetible,
     causa sugerida, recomendaciones de la causa pedida y historial de decisiones."""

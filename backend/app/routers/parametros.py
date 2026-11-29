@@ -7,6 +7,7 @@ automática con el mensaje operable.
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.auth import require_rol, usuario_actual
 from app.db import get_session
 from app.schemas.parametros import ParametrosBandasDTO
 from app.services.parametros import guardar_parametros, leer_parametros
@@ -15,7 +16,10 @@ router = APIRouter(prefix="/parametros", tags=["administración"])
 
 
 @router.get("/bandas", response_model=ParametrosBandasDTO)
-def obtener_bandas(session: Session = Depends(get_session)) -> ParametrosBandasDTO:
+def obtener_bandas(
+    session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
+) -> ParametrosBandasDTO:
     """Umbrales vigentes de bandas de severidad (la fila única de la BD)."""
     critico_max, alto_max = leer_parametros(session)
     return ParametrosBandasDTO(critico_max=critico_max, alto_max=alto_max)
@@ -25,6 +29,7 @@ def obtener_bandas(session: Session = Depends(get_session)) -> ParametrosBandasD
 def actualizar_bandas(
     cuerpo: ParametrosBandasDTO,
     session: Session = Depends(get_session),
+    usuario: object = Depends(require_rol("administracion")),
 ) -> ParametrosBandasDTO:
     """Actualiza los umbrales (0 < crítico < alto — validación server-side).
 

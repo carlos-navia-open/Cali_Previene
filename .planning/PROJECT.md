@@ -76,7 +76,7 @@ Que un funcionario de la Secretaría identifique sin ayuda qué casi-accidente a
 | App completa (backend + BD + auth); HTML del PMV como sketch | El flujo exige persistencia, roles, video e ingesta | ✓ |
 | Unidad de datos: evento nearness (no "corredor" genérico) | El agente decide sobre eventos concretos con video, no promedios | ✓ |
 | Priorización: peatón primero → PET asc → recurrencia de desempate | Protege al actor más vulnerable; explicable sin caja negra | ⚠️ Revisada 2026-11-16 |
-| Priorización de piloto: motociclista primero → PET asc → recurrencia | El Excel CGM no trae peatones; la Motocicleta tiene el menor TTC en las 5 intersecciones (2,3–2,7 s) y es el actor con mayor siniestralidad en Cali. Al llegar datos de peatón (pregunta abierta #8), la regla vuelve a peatón primero | — Pending |
+| Priorización de piloto: motociclista primero → PET asc → recurrencia | El Excel CGM no trae peatones; la Motocicleta tiene el menor TTC en las 5 intersecciones (2,3–2,7 s) y es el actor con mayor siniestralidad en Cali. Al llegar datos de peatón (pregunta abierta #8), la regla vuelve a peatón primero | Revertida a peatón primero — 2026-11-26 |
 | Recomendaciones: catálogo por patrón + texto libre | Accionable (H2) sin ser automática; parametrizable con agentes | ✓ |
 | Severidad: bandas PET 1/3/5 s + PET mínimo titular | Explicable para no técnicos; umbral 1 s es el propio de la plataforma; 3/5 s [POR VALIDAR] | ✓ |
 | Video: reproductor embebido con clips demo marcados | La plataforma no guarda clips aún (futura API); experiencia completa para demo de aprobación | ✓ |
@@ -85,6 +85,9 @@ Que un funcionario de la Secretaría identifique sin ayuda qué casi-accidente a
 | Roles: consulta, decisión, operación, administración | El ejecutor necesita cuenta propia para registrar evidencia | ✓ |
 | Comparativo antes/después promovido a v1 | idea.md lo exige como parte del flujo; es descriptivo, no causal | ✓ |
 | Exportación: ficha PDF, informe, comparativo PDF, Excel crudo | Comités y análisis propios del Observatorio | ✓ |
+| Cifras de críticos: banda congelada "crítico" como criterio único; recurrencia del detalle acotada al mes del evento | Coherencia tablero ↔ detalle y rótulos honestos (fuente: acceso a la plataforma real, 25-nov-2026) — memo en .planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md | ✓ 2026-11-26 |
+| Comparativo: ventana "después" incompleta muestra "Pendiente"; el generador modela un efecto de intervención simulado y documentado (≈ −35 % eventos, PET medio ×≈ 2) para el escenario demo | La interfaz deja de presentar parciales como finales; el % de disminución se calcula en backend (fuente: acceso a la plataforma real, 25-nov-2026) | ✓ 2026-11-26 |
+| Caso vencido del demo (Carrera 56 - Calle 9): se nombra con una recomendación real del catálogo en la siembra | Conserva la demostración del estado "Vencida" (fuente: acceso a la plataforma real, 25-nov-2026); alternativa descartada: retirarlo del demo | ✓ 2026-11-26 |
 
 ---
-*Last updated: 2026-11-14 después de sesión /gsd-explore (exploración Socrática completada)*
+*Last updated: 2026-11-26 (4 decisiones de la comparación con la plataforma real; memo en .planning/decisions/)*

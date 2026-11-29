@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { PaginaPrioridades, Prioridad } from "../api/cliente";
 import Tablero from "./Tablero";
+import { SesionContexto } from "../contexto/SesionContexto";
 
 function prioridadBase(sobre: Partial<Prioridad>): Prioridad {
   return {
@@ -21,7 +22,7 @@ function prioridadBase(sobre: Partial<Prioridad>): Prioridad {
     video_url: "/media/clips/carrera56-calle9.ogv",
     fuente: "Plataforma central CGM Cali y analítica de tráfico (simulada)",
     periodo: "octubre 2026",
-    criterio: "Prioritario: motociclista · PET 0,74 s",
+    criterio: "Prioritario: peatón · PET 0,74 s",
     limitaciones:
       "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
     estado_decision: null,
@@ -112,7 +113,20 @@ function simularApi(opciones?: { prioridades?: PaginaPrioridades }) {
 function montar() {
   return render(
     <MemoryRouter initialEntries={["/"]}>
-      <Tablero />
+      {/* Fase 5 (sketch 011): PanelExplicacion usa useSesion para condicionar
+          "Decidir este caso" — el test monta el componente suelto con una
+          sesión de administración inyectada. */}
+      <SesionContexto.Provider
+        value={{
+          sesion: { nombre: "Admin", usuario: "admin", rol: "administracion" },
+          cargando: false,
+          iniciarSesion: () => Promise.reject(new Error("no aplica")),
+          cerrarSesion: () => Promise.resolve(),
+          cambiarContrasena: () => Promise.reject(new Error("no aplica")),
+        }}
+      >
+        <Tablero />
+      </SesionContexto.Provider>
     </MemoryRouter>,
   );
 }
@@ -132,7 +146,7 @@ describe("Tablero de prioridades (D-01/D-03/D-08/D-09/D-16)", () => {
     expect(fila).toBeInTheDocument();
     // PET con coma decimal (D-14) y mini-frase de criterio visible (PRIOR-02).
     expect(screen.getAllByText(/0,74 s/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Prioritario: motociclista/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Prioritario: peatón/).length).toBeGreaterThan(0);
   });
 
   test("inicializa el selector de mes en el más reciente con datos (D-09)", async () => {
@@ -166,6 +180,10 @@ describe("Tablero de prioridades (D-01/D-03/D-08/D-09/D-16)", () => {
       expect(extraer(lista!)).toBe(extraer(resumen!));
       expect(extraer(lista!)).toContain("franja=tarde");
     });
+    // Ajuste 2 (2026-11-26): con el filtro de franja activo, la tarjeta de
+    // críticos cambia la cola del rótulo (ya no son "todas las intersecciones").
+    expect(await screen.findByText(/según filtros/)).toBeInTheDocument();
+    expect(screen.queryByText(/todas las intersecciones/)).not.toBeInTheDocument();
   });
 
   test("muestra los cuatro indicadores, la pill del mes y el chip de franja crítica (D-11/D-16, IN-03)", async () => {
@@ -175,12 +193,15 @@ describe("Tablero de prioridades (D-01/D-03/D-08/D-09/D-16)", () => {
     // espera una tarjeta de datos, no el título de la sección (que está
     // presente desde el primer render).
     expect(await screen.findByText(/Eventos críticos del mes/i)).toBeInTheDocument();
+    // Ajuste 2 (2026-11-26): sin filtros activos, la cola del rótulo dice
+    // "todas las intersecciones".
+    expect(screen.getByText(/todas las intersecciones/)).toBeInTheDocument();
     expect(screen.getByText("Resumen de indicadores del mes")).toBeInTheDocument();
     // IN-03: pill del mes junto al título (UI-SPEC paso 3).
     expect(screen.getByTestId("pill-mes")).toHaveTextContent("octubre 2026");
     expect(screen.getByText(/PET mínimo del mes/i)).toBeInTheDocument();
     expect(screen.getByText(/Intersección más crítica/i)).toBeInTheDocument();
-    expect(screen.getByText(/Eventos con motociclista/i)).toBeInTheDocument();
+    expect(screen.getByText(/Eventos con actor prioritario/i)).toBeInTheDocument();
     // D-11: chip textual, sin gráficas — partes servidas por el backend.
     expect(screen.getByTestId("franja-critica")).toHaveTextContent(
       "Franja más crítica: tarde (12–18 h)",
@@ -458,7 +479,7 @@ describe("Panel de explicación, fijar y coach-mark (D-04/D-07/D-17/D-18, 02-03)
     expect(within(panel).queryByText("Limitaciones")).not.toBeInTheDocument();
     expect(within(panel).getByText("12")).toBeInTheDocument();
     expect(within(panel).queryByText(/casi-accidente\(s\) crítico\(s\)/)).not.toBeInTheDocument();
-    expect(within(panel).getByText(/Prioritario: motociclista · PET 0,74 s/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Prioritario: peatón · PET 0,74 s/)).toBeInTheDocument();
     // T-02-06: la marca simulada lee es_simulado del evento.
     expect(screen.getByTestId("marca-simulada")).toBeInTheDocument();
   });

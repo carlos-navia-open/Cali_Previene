@@ -138,6 +138,12 @@ class ComparativoDTO(BaseModel):
     - D-13: si la ventana después aún no cumple las 4 semanas,
       `ventana_completa=false` con `dias_restantes>0` y los datos PARCIALES
       viajan igual — nunca se ocultan.
+    - Ajuste 3 (2026-11-26): los datos parciales SIGUEN viajando siempre (D-13
+      se mantiene a nivel de API); lo que cambia es la PRESENTACIÓN — la
+      interfaz muestra "Pendiente" mientras `ventana_completa` sea falsa. La
+      cifra titular de críticos (antes/después y su % de disminución) se
+      calcula AQUÍ: el cliente nunca deriva conteos. Sin críticos antes, el
+      % de disminución no es computable y viaja `null` — no se inventa.
     """
 
     interseccion_id: int
@@ -151,5 +157,9 @@ class ComparativoDTO(BaseModel):
     conteos_despues: dict[str, int]
     pet_minimo_antes: float | None = None  # D-14: cifra titular
     pet_minimo_despues: float | None = None
+    # Ajuste 3: críticos por lado y % de disminución (None sin críticos antes).
+    criticos_antes: int = 0
+    criticos_despues: int = 0
+    disminucion_criticos_pct: float | None = None
     ventana_completa: bool
     dias_restantes: int | None = None

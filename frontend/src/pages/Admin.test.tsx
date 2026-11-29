@@ -83,6 +83,84 @@ function simularApi(opciones?: {
       if (url === "/api/parametros/bandas" && metodo === "GET") {
         return respuestaJson({ critico_max: 1, alto_max: 3 });
       }
+      // Fase 5 (D-04): la sección "Usuarios y roles" consulta el listado al
+      // montar — el stub devuelve dos filas de muestra.
+      if (url === "/api/admin/usuarios" && metodo === "GET") {
+        return respuestaJson([
+          {
+            id: 1,
+            persona_id: 1,
+            nombre: "Administrador del sistema",
+            usuario: "admin",
+            rol: "administracion",
+            activo: true,
+            ultimo_ingreso: "2026-11-27T10:00:00",
+          },
+          {
+            id: 2,
+            persona_id: 2,
+            nombre: "Agente de tránsito Uno",
+            usuario: "operador.c",
+            rol: "operacion",
+            activo: false,
+            ultimo_ingreso: null,
+          },
+        ]);
+      }
+      // Fase 5 (D-04/D-13): CRUD del catálogo de recomendaciones/causas.
+      if (url === "/api/causas" && metodo === "GET") {
+        return respuestaJson([
+          { id: 1, nombre: "Distancia entre vehículos corta" },
+          { id: 2, nombre: "Cruce peatonal repentino" },
+        ]);
+      }
+      if (url === "/api/admin/catalogo/recomendaciones" && metodo === "GET") {
+        return respuestaJson([
+          {
+            id: 10,
+            causa_probable_id: 1,
+            causa_nombre: "Distancia entre vehículos corta",
+            titulo: "Ampliar el tiempo de cruce peatonal",
+            tipo_intervencion: "Señalización",
+            riesgo_que_ataca: "Cruces precipitados",
+            descripcion: "Aumentar el tiempo del semáforo peatonal.",
+            responsable_tipico: "Secretaría de Movilidad",
+            plazo_tipico: "Corto plazo",
+            prerrequisitos: "Estudio de tiempos",
+            requiere_apoyo_externo: false,
+          },
+        ]);
+      }
+      if (url.startsWith("/api/admin/catalogo/") && metodo === "POST") {
+        if (url.endsWith("/causas")) {
+          return respuestaJson({ id: 3, nombre: "Nueva causa" }, 201);
+        }
+        return respuestaJson(
+          {
+            id: 11,
+            causa_probable_id: 1,
+            causa_nombre: "Distancia entre vehículos corta",
+            titulo: "Nueva recomendación",
+            tipo_intervencion: "",
+            riesgo_que_ataca: "",
+            descripcion: "",
+            responsable_tipico: "",
+            plazo_tipico: "",
+            prerrequisitos: "",
+            requiere_apoyo_externo: false,
+          },
+          201,
+        );
+      }
+      if (url.startsWith("/api/admin/catalogo/") && metodo === "DELETE") {
+        if (url.includes("/causas/")) {
+          return respuestaJson(
+            { detail: "No se puede eliminar la causa: tiene recomendaciones asociadas." },
+            409,
+          );
+        }
+        return respuestaJson(null, 204);
+      }
       if (url === "/api/parametros/bandas" && metodo === "PUT") {
         const cuerpo = JSON.parse(String(init?.body)) as { critico_max: number; alto_max: number };
         if (cuerpo.critico_max <= 0 || cuerpo.alto_max <= cuerpo.critico_max) {
@@ -272,5 +350,140 @@ describe("Bandas de severidad (PET) � COMP-03 (Fase 4, D-16/D-17/D-18)", () =>
     expect(await screen.findByTestId("error-umbrales")).toHaveTextContent(
       "El umbral alto debe ser mayor que el cr\u00edtico (0 < cr\u00edtico < alto).",
     );
+  });
+});
+
+describe("Usuarios y roles (Fase 5, D-04/D-05/D-08 — sketch 012)", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("Test V1: la tabla lista usuarios con nombre, cuenta, rol y estado", async () => {
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    const filaAdmin = await screen.findByTestId("fila-usuario-admin");
+    expect(filaAdmin.textContent).toContain("Administrador del sistema");
+    expect(filaAdmin.textContent).toContain("admin");
+    expect(filaAdmin.textContent).toContain("Administración");
+    expect(filaAdmin.textContent).toContain("Activo");
+    // Último ingreso servido con formato es-CO de formatoFechaHora.
+    expect(filaAdmin.textContent).toContain("27 de nov de 2026 · 10:00");
+  });
+
+  test("Test V2: el inactivo se ve tachado/gris con acción Reactivar (D-05)", async () => {
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    const filaInactiva = await screen.findByTestId("fila-usuario-operador.c");
+    expect(filaInactiva.textContent).toContain("Inactivo");
+    expect(screen.getByTestId("boton-reactivar-operador.c")).toBeInTheDocument();
+    expect(screen.queryByTestId("boton-desactivar-operador.c")).not.toBeInTheDocument();
+  });
+
+  test("Test V3: Nuevo usuario abre el modal de alta con radios de rol (D-08)", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    await usuario.click(await screen.findByTestId("boton-nuevo-usuario"));
+    // El modal de alta se identifica por sus CAMPOS (el dump del DOM se
+    // trunca antes del diálogo — body con class modal-open ya lo delata).
+    expect(await screen.findByLabelText("Nombre")).toBeInTheDocument();
+    expect(screen.getByLabelText("Contraseña")).toBeInTheDocument();
+    // Radios reales agrupados con nombre "rol".
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(4);
+    for (const radio of radios) expect(radio).toHaveAttribute("name", "rol");
+  });
+
+  test("Test V4: desactivar pide confirmación con el copy bloqueado y llama a la API (D-05)", async () => {
+    const usuario = userEvent.setup();
+    const api = simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    await usuario.click(await screen.findByTestId("boton-desactivar-admin"));
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo.textContent).toContain("¿Desactivar a Administrador del sistema?");
+    expect(dialogo.textContent).toContain("su historial de decisiones y ejecuciones se conserva");
+    await usuario.click(screen.getByRole("button", { name: /sí, desactivar/i }));
+    await waitFor(() => {
+      expect(api.llamadas.some((l) => l.includes("/desactivar"))).toBe(true);
+    });
+  });
+});
+
+describe("Sección Catálogo de recomendaciones (Fase 5, D-04/D-13 — sketch 012)", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("Test C1: la tarjeta 📋 abre la sección con tabla densa y filtro por causa", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    await usuario.click(await screen.findByRole("button", { name: "Administrar catálogo" }));
+    // La sección reemplaza el landing: tabla + filtro + botón de regreso.
+    expect(await screen.findByTestId("seccion-catalogo")).toBeInTheDocument();
+    expect(await screen.findByTestId("tabla-catalogo")).toBeInTheDocument();
+    expect(screen.getByTestId("filtro-causa")).toBeInTheDocument();
+    expect(screen.getByTestId("boton-regreso-catalogo")).toBeInTheDocument();
+    // La fila sembrada por el stub con su causa como tag.
+    expect(screen.getByTestId("tabla-catalogo").textContent).toContain(
+      "Ampliar el tiempo de cruce peatonal",
+    );
+    expect(screen.getByTestId("tabla-catalogo").textContent).toContain(
+      "Distancia entre vehículos corta",
+    );
+    // Bloque compacto de causas con chips.
+    expect(screen.getByTestId("seccion-causas")).toBeInTheDocument();
+  });
+
+  test("Test C2: eliminar una recomendación pide confirmación y llama a la API", async () => {
+    const usuario = userEvent.setup();
+    const api = simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    await usuario.click(await screen.findByRole("button", { name: "Administrar catálogo" }));
+    await usuario.click(await screen.findByTestId("boton-eliminar-recomendacion-10"));
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo.textContent).toContain("¿Eliminar la recomendación");
+    await usuario.click(screen.getByRole("button", { name: /sí, eliminar/i }));
+    await waitFor(() => {
+      expect(
+        api.llamadas.some((l) => l.includes("DELETE") && l.includes("/recomendaciones/10")),
+      ).toBe(true);
+    });
+  });
+
+  test("Test C3: eliminar una causa en uso muestra el 409 del backend en español", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    await usuario.click(await screen.findByRole("button", { name: "Administrar catálogo" }));
+    await usuario.click(await screen.findByLabelText("Eliminar causa Distancia entre vehículos corta"));
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo.textContent).toContain("¿Eliminar la causa");
+    await usuario.click(screen.getByRole("button", { name: /sí, eliminar/i }));
+    // El 409 del guard de referencias llega como alerta operable.
+    expect(await screen.findByTestId("error-catalogo")).toBeInTheDocument();
+    expect(screen.getByTestId("error-catalogo").textContent).toContain(
+      "No se puede eliminar la causa: tiene recomendaciones asociadas.",
+    );
+  });
+
+  test("Test C4: regreso al panel del administrador", async () => {
+    const usuario = userEvent.setup();
+    simularApi({ iniciaCon: estadoCargado });
+    montar();
+
+    await usuario.click(await screen.findByRole("button", { name: "Administrar catálogo" }));
+    expect(await screen.findByTestId("seccion-catalogo")).toBeInTheDocument();
+    await usuario.click(screen.getByTestId("boton-regreso-catalogo"));
+    // El landing vuelve: tarjetas de ingesta y usuarios.
+    expect(screen.getByRole("button", { name: "Administrar catálogo" })).toBeInTheDocument();
+    expect(screen.getByText("Usuarios y roles")).toBeInTheDocument();
   });
 });

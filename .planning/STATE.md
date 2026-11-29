@@ -2,12 +2,12 @@
 gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Roles, seguridad y exportación
-status: executing
-stopped_at: "Pausa media Wave 1: plan 05-01 con código completo (auth backend 137 tests ✓, tsc ✓); faltan 2 tests frontend rojos (App.test /admin smoke, Seguimiento Test 1), crear 05-01-SUMMARY.md y actualizar ROADMAP — NADA commiteado, todo en working tree"
-last_updated: "2026-11-26T02:11:01.503Z"
-last_activity: 2026-11-25
-last_activity_desc: "Wave 1 pausada: 05-01 Task 1+2 implementadas (94/96 tests front ✓); pendiente cerrar 2 tests, SUMMARY y seguir Waves 2-5"
-state_head: 3373241f8e5727ceeaf93682f527980f34933a8c
+status: phase_complete
+stopped_at: "Fase 05 COMPLETA (6/6 planes con SUMMARY, ROADMAP 6/6): 05-01 auth/roles, 05-02 media/bitácora/usuarios, 05-03 UX por rol/Mis casos, 05-04 exportaciones+manuales+ADR-0002 cerrado, 05-05 CRUD catálogo. Backend 212 passed, frontend 131 passed, tsc y build verdes. NADA commiteado — todo en working tree. Falta: gate post-fase (verify-work)"
+last_updated: "2026-11-28T22:30:00.000Z"
+last_activity: 2026-11-28
+last_activity_desc: "Fase 05 completa: 05-04 (exportaciones por rol + manuales + ADR-0002 CERRADO) y 05-05 (CRUD catálogo con guard de referencias 409) terminados con suites verdes"
+state_head: 165f1410e0243bf13c23c164d125d4adf6ba34f7
 progress:
   total_phases: 5
   completed_phases: 1
@@ -40,6 +40,10 @@ Progress: [██░░░░░░░░] 20%
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 1 | Tablero lento (UAT fase 03 test 13): recurrencia crítica por JOIN a subconsulta agrupada en vez de subconsulta correlacionada en ORDER BY — 11,6 s → 0,04-0,07 s, mismo ranking | 2026-11-24 | 6d9eabf | — |
+| 261126-h11 | Registrar las 4 decisiones del 2026-11-26 en .planning/ (memo, PROJECT.md, research, generador.md) | 2026-11-26 | 165f141 | C:/Users/cenavia/Documents/IA/Movial/.planning/quick/261126-h11-registrar-las-4-decisiones-del-2026-11-26-en-planning-memo-p |
+| 261126-h12 | Ajuste 1: Peatón en datos simulados y priorización peatón primero | 2026-11-26 | 165f141 | C:/Users/cenavia/Documents/IA/Movial/.planning/quick/261126-h12-ajuste-1-agregar-peat-n-a-los-datos-simulados-y-activar-prio |
+| 261126-h13 | Ajuste 2: unificar cifras de eventos críticos (banda congelada, recurrencia mensual, rótulos exactos) | 2026-11-26 | 165f141 | C:/Users/cenavia/Documents/IA/Movial/.planning/quick/261126-h13-ajuste-2-unificar-cifras-de-eventos-cr-ticos-ambas-cuentan-b |
+| 261126-h14 | Ajuste 3: comparativo Pendiente en ventana incompleta + efecto de intervención + % de disminución de críticos | 2026-11-26 | 165f141 | C:/Users/cenavia/Documents/IA/Movial/.planning/quick/261126-h14-ajuste-3-comparativo-ventana-despu-s-incompleta-muestra-pend |
 
 
 ## Performance Metrics

@@ -76,19 +76,24 @@ const pagina: SeguimientoLista = {
   ],
 };
 
-function simularApi(opciones?: { pagina?: SeguimientoLista }) {
+function simularApi(opciones?: { pagina?: SeguimientoLista; rol?: "decision" | "operacion" | "administracion" | "consulta" }) {
   const urls: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
       urls.push(url);
       // Fase 5 (ROLE-01): identidad del SesionProveedor — sesión activa
-      // mantiene las rutas protegidas renderizando.
+      // mantiene las rutas protegidas renderizando. Rol parametrizable:
+      // Test 5 usa operación (ve «Registrar ejecución»).
       if (url.startsWith("/api/auth/me")) {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ nombre: "Funcionaria de decisión (demo)", usuario: "funcionaria.d", rol: "decision" }),
+          json: async () => ({
+            nombre: "Funcionaria de decisión (demo)",
+            usuario: "funcionaria.d",
+            rol: opciones?.rol ?? "decision",
+          }),
           url,
         };
       }
@@ -122,9 +127,11 @@ describe("Seguimiento (sketch 007, D-09/D-10 — EXEC-03)", () => {
     montar();
 
     // KPIs servidos por el backend (conteos del DTO). El marcador de datos
-    // cargados va primero: el tab "En curso" existe también durante la carga.
+    // cargados va primero. "En curso" aparece 2 veces (KPI + pestaña) — se
+    // afirma por presencia múltiple, sin derivar nada en el cliente.
     await screen.findByTestId("seguimiento-kpis");
-    expect(screen.getByText("En curso")).toBeInTheDocument();
+    expect(screen.getAllByText("En curso").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("En seguimiento")).toBeInTheDocument();
     expect(screen.getByText("Vencidos")).toBeInTheDocument();
     expect(screen.getByText("Cerrados")).toBeInTheDocument();
 
@@ -188,7 +195,9 @@ describe("Seguimiento (sketch 007, D-09/D-10 — EXEC-03)", () => {
   });
 
   test("Test 5: acciones por fila — 'Registrar ejecución' en En curso, 'Ver' en las demás", async () => {
-    simularApi();
+    // Rol operación: ve «Registrar ejecución» en casos ejecutables (D-01);
+    // el guard de propiedad del backend filtra los casos propios.
+    simularApi({ rol: "operacion" });
     montar();
 
     // Botón por TIPO de caso sin navegar (la navegación a /ejecucion/:id y

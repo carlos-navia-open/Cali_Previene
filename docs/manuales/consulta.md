@@ -2,8 +2,9 @@
 
 Guía para funcionarios de la Secretaría de Movilidad de Santiago de Cali.
 Todo lo que se describe aquí corresponde a funcionalidades ya desplegadas en
-la Fase 2. No se requiere usuario ni contraseña: la pantalla está disponible
-en la ruta `/` de la aplicación.
+la Fase 2. Desde la Fase 5 la aplicación pide **usuario y contraseña** — vea
+la sección «Ingresar al sistema» al final de este manual; el tablero sigue
+disponible en la ruta `/` tras ingresar.
 
 ## Qué es el tablero de prioridades
 
@@ -206,3 +207,49 @@ analítica de tráfico". Documento de la Fase 3 (D-01..D-17).*
 *Denominación autorizada de la fuente: "Plataforma central CGM Cali y
 analítica de tráfico". Documento de la Fase 2 (D-08, D-12, D-13, D-14, D-17,
 D-18).*
+
+---
+
+# Ingresar al sistema (Fase 5)
+
+Desde la Fase 5 la aplicación pide **usuario y contraseña** (antes era libre
+de acceso). Su cuenta la crea el administrador del sistema — si no tiene una,
+sólcitela.
+
+## Ingreso
+
+1. Abra la aplicación: la pantalla de ingreso aparece sola.
+2. Escriba su **usuario** y **contraseña** y pulse **Ingresar**.
+3. La aplicación lo lleva directo al tablero de prioridades.
+
+## ¿Olvidó su contraseña?
+
+No hay recuperación automática por correo en el piloto: pida al
+**administrador** que le asigne una **contraseña temporal** (D-06). El
+administrador se la entrega personalmente; al ingresar con ella, cámbiela
+desde el menú de usuario → **Cambiar contraseña**.
+
+## Cierre de sesión y expiración por inactividad
+
+- **Salir:** menú de usuario (arriba a la derecha) → **Cerrar sesión**. El
+  cierre es inmediato y lo devuelve a la pantalla de ingreso.
+- **Expiración por inactividad (D-07):** si no hay actividad durante
+  **30 minutos**, la sesión se cierra sola por seguridad. A los **28
+  minutos** aparece un aviso con cuenta regresiva: pulse **Seguir conectado**
+  para continuar trabajando, o deje que expire.
+
+## Exportar documentos según su rol
+
+La sección **Exportar** (barra superior) ofrece documentos según lo que su
+rol permite (D-02):
+
+| Si su rol es… | Puede descargar… |
+|---|---|
+| **Consulta** | La **ficha PDF de un caso** (el caso completo: prioridad, recomendación, decisión y estado). |
+| **Decisión** | La ficha PDF + el **informe de decisiones del periodo** (Excel) + el **comparativo antes/después** (PDF). |
+| **Operación** | Ningún documento (su trabajo vive en **Mis casos**). |
+| **Administración** | Todo lo anterior + los **datos crudos** (Excel de 3 hojas para cruzar libremente). |
+
+Todos los documentos llevan la marca **«DATOS SIMULADOS · PILOTO»** mientras
+la fuente sea la carga de demostración. Cada descarga queda registrada en la
+bitácora del sistema (Ley 1581 de 2012).

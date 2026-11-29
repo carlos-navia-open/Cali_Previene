@@ -207,20 +207,27 @@ describe("Memoria de decisiones (D-15, contrato C-2)", () => {
     );
   });
 
-  test("Test 6: el enlace 'Decisiones' queda entre Inicio y Administración (D-15)", async () => {
+  test("Test 6: el enlace 'Decisiones' queda entre Tablero y Comparativos (D-15)", async () => {
     simularApi();
     montar();
     // La identidad resuelve async (ROLE-01): el menú aparece con la sesión.
-    await screen.findByTestId("chip-identidad");
+    // UAT 26-nov: el chip fue sustituido por el menú de usuario (icono).
+    // Fase 5 (sketch 011): el menú es POR ROL — con sesión de decisión el
+    // orden del contrato es Tablero · Decisiones · Seguimiento · Comparativos
+    // · Exportar (sin Administración, que no corresponde a este rol).
+    await screen.findByTestId("boton-menu-usuario");
     const enlaces = screen.getAllByRole("link");
     const nombres = enlaces.map((e) => e.textContent?.trim());
-    const inicio = nombres.indexOf("Inicio");
+    const tablero = nombres.indexOf("Tablero");
     const decisiones = nombres.indexOf("Decisiones");
-    const admin = nombres.indexOf("Administración");
+    const seguimiento = nombres.indexOf("Seguimiento");
     expect(decisiones).toBeGreaterThan(-1);
-    expect(inicio).toBeGreaterThan(-1);
-    expect(admin).toBeGreaterThan(decisiones);
-    expect(decisiones).toBeGreaterThan(inicio);
+    expect(tablero).toBeGreaterThan(-1);
+    expect(seguimiento).toBeGreaterThan(-1);
+    expect(decisiones).toBeGreaterThan(tablero);
+    expect(seguimiento).toBeGreaterThan(decisiones);
+    // Lo prohibido ni aparece: el rol decisión no ve Administración.
+    expect(nombres).not.toContain("Administración");
   });
 
   test("Test 7: carga y error con copies bloqueados", async () => {

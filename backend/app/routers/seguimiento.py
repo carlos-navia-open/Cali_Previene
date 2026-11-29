@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased
 
+from app.auth import require_rol, usuario_actual
 from app.db import get_session
 from app.models import (
     Decision,
@@ -40,6 +41,7 @@ def listar_seguimiento(
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     session: Session = Depends(get_session),
+    usuario: object = Depends(usuario_actual),
 ) -> SeguimientoListaDTO:
     """Casos vigentes (decisión de mayor versión por evento) con nombres
     resueltos (C-2), próxima revisión de la ejecución (D-11), vencidos
@@ -153,3 +155,98 @@ def listar_seguimiento(
     return SeguimientoListaDTO(
         total=total, offset=offset, limit=limit, conteos=conteos, filas=pagina
     )
+
+
+@router.get("/ejecucion/mis-casos", response_model=SeguimientoListaDTO)
+def mis_casos(
+    session: Session = Depends(get_session),
+    usuario: object = Depends(require_rol("operacion")),
+) -> SeguimientoListaDTO:
+    """Casos del rol operación (ROLE-02, D-01): decisiones VIGENTES (mayor
+    versión por evento) con Decision.responsable_id == usuario.persona_id y
+    estado en (decidida, en_curso, seguimiento) — los casos PENDIENTES de
+    ejecutar deben verse para poder ejecutarlos (decisión del planner sobre
+    la Pregunta Abierta 4: filtrar por filas de Ejecucion dejaría invisibles
+    los casos aún no ejecutados). Orden fecha_objetivo ascendente — vencida
+    primero (hereda la regla del sketch 007), con ejecución y evidencias
+    cuando existan (mismo contrato de fila del seguimiento)."""
+    usuario_ope = usuario  # require_rol garantiza el tipo Usuario
+    vigentes = (
+        select(Decision.evento_id, func.max(Decision.version).label("max_version"))
+        .group_by(Decision.evento_id)
+        .subquery()
+    )
+    responsable = aliased(Persona)
+    recomendacion = aliased(RecomendacionCatalogo)
+    filas = session.execute(
+        select(Decision, EventoNearness, Interseccion, responsable, recomendacion)
+        .join(
+            vigentes,
+            (Decision.evento_id == vigentes.c.evento_id)
+            & (Decision.version == vigentes.c.max_version),
+        )
+        .join(EventoNearness, Decision.evento_id == EventoNearness.id)
+        .join(Interseccion, EventoNearness.interseccion_id == Interseccion.id)
+        .join(responsable, Decision.responsable_id == responsable.id, isouter=True)
+        .join(recomendacion, Decision.recomendacion_id == recomendacion.id, isouter=True)
+        .where(
+            Decision.responsable_id == usuario_ope.persona_id,
+            Decision.estado.in_(("decidida", "en_curso", "seguimiento")),
+        )
+        .order_by(
+            Decision.fecha_objetivo.is_(None),  # nulos al final
+            Decision.fecha_objetivo.asc(),
+            Decision.id.asc(),
+        )
+    ).all()
+
+    hoy = date.today()
+    ids_vigentes = [decision.id for decision, *_ in filas]
+    ejecuciones: dict[int, Ejecucion] = {}
+    if ids_vigentes:
+        for ejecucion in session.scalars(
+            select(Ejecucion)
+            .where(Ejecucion.decision_id.in_(ids_vigentes))
+            .order_by(Ejecucion.id)
+        ).all():
+            ejecuciones[ejecucion.decision_id] = ejecucion  # la última gana
+
+    filas_dto: list[SeguimientoFilaDTO] = []
+    conteos = {"en_curso": 0, "seguimiento": 0, "vencidos": 0, "cerrados": 0}
+    for decision, evento, interseccion, resp, rec in filas:
+        ejecucion = ejecuciones.get(decision.id)
+        vencida = (
+            decision.estado in ESTADOS_VENCIBLES
+            and decision.fecha_objetivo is not None
+            and decision.fecha_objetivo < hoy
+            and decision.id not in ejecuciones
+        )
+        filas_dto.append(
+            SeguimientoFilaDTO(
+                decision_id=decision.id,
+                evento_id=evento.id,
+                version=decision.version,
+                estado=decision.estado,
+                estado_etiqueta=etiqueta_estado(decision.estado),
+                interseccion_id=interseccion.id,
+                interseccion_nombre=interseccion.nombre,
+                recomendacion_titulo=rec.titulo if rec is not None else None,
+                pet_segundos=evento.pet_segundos,
+                responsable_id=resp.id if resp is not None else None,
+                responsable_nombre=resp.nombre if resp is not None else None,
+                fecha_objetivo=decision.fecha_objetivo,
+                proxima_revision=ejecucion.proxima_revision if ejecucion else None,
+                fecha_real_ejecucion=ejecucion.fecha_real if ejecucion else None,
+                es_vencida=vencida,
+                dias_vencido=(hoy - decision.fecha_objetivo).days if vencida else None,
+            )
+        )
+        if decision.estado == "en_curso":
+            conteos["en_curso"] += 1
+        elif decision.estado == "seguimiento":
+            conteos["seguimiento"] += 1
+        if vencida:
+            conteos["vencidos"] += 1
+
+    total = len(filas_dto)
+    return SeguimientoListaDTO(total=total, offset=0, limit=total or 1, conteos=conteos, filas=filas_dto)

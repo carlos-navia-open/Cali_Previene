@@ -102,4 +102,80 @@ Reglas operativas del escenario demo:
 
 *Documento actualizado en la Fase 4: escenario demo (D-19/D-20), guardia de
 purga con decisiones demo (Pitfall 6) y reset completo con la columna
-congelada `banda` (Pitfall 1) — sin login en el piloto (ADR-0002).*
+congelada `banda` (Pitfall 1).*
+
+*Actualizado en la Fase 5: primer ingreso con usuario y contraseña, gestión
+de usuarios, matriz de permisos, bitácora de descargas y exportación de
+documentos (D-01/D-02, D-05/D-06, D-10 — ADR-0002 cerrado).*
+
+---
+
+## Primer ingreso al sistema
+
+Desde la Fase 5 la aplicación **sí pide usuario y contraseña**. La primera
+vez que se inicia con la base de datos vacía, el sistema crea automáticamente
+el usuario **admin** con la contraseña inicial definida en la configuración
+del servidor (variable `ADMIN_CONTRASENA_INICIAL`; por defecto
+`CaliPreviene2026`).
+
+**Cambie la contraseña del admin en el primer ingreso** desde el menú de
+usuario (arriba a la derecha) → **Cambiar contraseña**. Mientras no la
+cambie, cualquier persona con acceso al equipo podría entrar como
+administrador.
+
+## Gestionar usuarios
+
+Desde **Administración → Usuarios** el rol administración crea y edita las
+cuentas de las demás funcionarias (D-05). No se necesita ayuda de TI ni
+correo corporativo:
+
+- **Crear usuario:** botón **Nuevo usuario** → nombre, usuario, contraseña y
+  rol (consulta, decisión, operación o administración).
+- **Contraseña temporal:** cuando una funcionaria olvida su contraseña, el
+  administrador le asigna una temporal desde **Editar usuario** y **se la
+  entrega personalmente** (D-06). No hay recuperación automática por correo
+  en el piloto.
+- **Editar o cambiar rol:** desde **Editar usuario**. El cambio aplica en el
+  próximo ingreso.
+- **Desactivar / reactivar:** las cuentas **nunca se borran** — se
+  desactivan para revocar el acceso conservando el historial (quién decidió
+  y quién ejecutó queda intacto). Una cuenta desactivada se reactiva con el
+  mismo botón.
+- El usuario admin **no puede desactivarse a sí mismo** (el sistema lo
+  bloquea con un aviso).
+
+## Matriz de permisos por rol (lenguaje llano)
+
+| Rol | Qué puede hacer |
+|---|---|
+| **Consulta** | Ver todo el tablero y los casos. Exportar solo la **ficha PDF de un caso**. |
+| **Decisión** | Todo lo anterior + **decidir casos** + informe de decisiones del periodo y comparativo antes/después (PDF). |
+| **Operación** | Ver todo (solo lectura) + su vista **Mis casos** + registrar evidencia de ejecución en los casos asignados. **No exporta documentos.** |
+| **Administración** | Todo: decide, ejecuta, gestiona usuarios y catálogos, ve la bitácora y exporta **además el Excel de datos crudos**. |
+
+El backend hace cumplir estos permisos: aunque alguien manipule la pantalla,
+el servidor rechaza la acción con el aviso "No tiene permiso para esta
+acción".
+
+## Bitácora de descargas
+
+Cada descarga de evidencia o exportación de documentos queda registrada
+(quién, cuándo, qué documento) en cumplimiento de la **Ley 1581 de 2012**
+(tratamiento de datos de personas en espacio público). El rol administración
+la consulta al pie de **Exportar documentos**.
+
+## Exportar documentos
+
+La sección **Exportar** (barra superior) ofrece 4 documentos según el rol
+(D-02):
+
+| Documento | Formato | Contenido | Roles |
+|---|---|---|---|
+| **Ficha PDF del caso** | PDF | Un caso completo: prioridad con evidencia, recomendación, decisión y estado. | Consulta, Decisión, Administración |
+| **Informe de decisiones del periodo** | Excel | Qué se decidió, quién, cuándo y en qué estado, filtrado por fechas. | Decisión, Administración |
+| **Comparativo antes/después** | PDF | Bandas de severidad y PET mínimo antes y después de la intervención, por intersección o todas. | Decisión, Administración |
+| **Datos crudos** | Excel | Tres hojas (eventos, decisiones con ejecución, catálogos) para cruzar libremente. | Administración |
+
+Todos los documentos llevan la marca **«DATOS SIMULADOS · PILOTO»** en el
+encabezado mientras la fuente sea la carga de demostración, y cada generación
+queda en la bitácora.

@@ -265,10 +265,29 @@ export interface Recomendacion {
   requiere_apoyo_externo: boolean;
 }
 
+/** Ítem del listado plano de administración: añade el nombre de la causa (C-2). */
+export interface RecomendacionAdmin extends Recomendacion {
+  causa_nombre: string;
+}
+
 /** Causa probable del catálogo (D-11). */
 export interface CausaProbable {
   id: number;
   nombre: string;
+}
+
+/** Cuerpo de alta/edición de recomendación del catálogo (Fase 5, D-04):
+ * los 6 campos REC-02 + causa (solo en alta — no se reasigna) + apoyo externo. */
+export interface DatosRecomendacion {
+  causa_probable_id?: number;
+  titulo: string;
+  tipo_intervencion: string;
+  riesgo_que_ataca: string;
+  descripcion: string;
+  responsable_tipico: string;
+  plazo_tipico: string;
+  prerrequisitos: string;
+  requiere_apoyo_externo: boolean;
 }
 
 /** Persona del catálogo (D-09): decisores y ejecutores sin login (ADR-0002). */
@@ -405,6 +424,85 @@ export async function obtenerCausas(): Promise<CausaProbable[]> {
   return procesar<CausaProbable[]>(respuesta);
 }
 
+/* ---------------------------------------------------------------- CRUD del catálogo
+   (Fase 5, D-04/D-13): alta/edición/eliminación de causas y recomendaciones —
+   SOLO el rol administración (403 para los demás; 409 cuando el ítem está en
+   uso: la trazabilidad de las decisiones no se rompe). */
+
+/** POST /api/admin/catalogo/causas — nueva causa probable (D-04). */
+export async function crearCausa(nombre: string): Promise<CausaProbable> {
+  return procesar<CausaProbable>(
+    await pedir("/api/admin/catalogo/causas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre }),
+    }),
+  );
+}
+
+/** PUT /api/admin/catalogo/causas/{id} — renombra la causa (D-04). */
+export async function editarCausa(id: number, nombre: string): Promise<CausaProbable> {
+  return procesar<CausaProbable>(
+    await pedir(`/api/admin/catalogo/causas/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre }),
+    }),
+  );
+}
+
+/** DELETE /api/admin/catalogo/causas/{id} — 409 si tiene recomendaciones. */
+export async function eliminarCausa(id: number): Promise<void> {
+  await procesar<null>(
+    await pedir(`/api/admin/catalogo/causas/${id}`, { method: "DELETE" }),
+  );
+}
+
+/** GET /api/admin/catalogo/recomendaciones[?causa_probable_id=] — listado plano
+ * para la tabla de /admin (solo administración). */
+export async function listarRecomendacionesAdmin(
+  causaProbableId?: number,
+): Promise<RecomendacionAdmin[]> {
+  const consulta = causaProbableId ? `?causa_probable_id=${causaProbableId}` : "";
+  return procesar<RecomendacionAdmin[]>(
+    await pedir(`/api/admin/catalogo/recomendaciones${consulta}`),
+  );
+}
+
+/** POST /api/admin/catalogo/recomendaciones — alta con los 6 campos REC-02. */
+export async function crearRecomendacion(
+  datos: DatosRecomendacion,
+): Promise<Recomendacion> {
+  return procesar<Recomendacion>(
+    await pedir("/api/admin/catalogo/recomendaciones", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    }),
+  );
+}
+
+/** PUT /api/admin/catalogo/recomendaciones/{id} — sin reasignar la causa. */
+export async function editarRecomendacion(
+  id: number,
+  datos: DatosRecomendacion,
+): Promise<Recomendacion> {
+  return procesar<Recomendacion>(
+    await pedir(`/api/admin/catalogo/recomendaciones/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    }),
+  );
+}
+
+/** DELETE /api/admin/catalogo/recomendaciones/{id} — 409 si hay decisiones que la usan. */
+export async function eliminarRecomendacion(id: number): Promise<void> {
+  await procesar<null>(
+    await pedir(`/api/admin/catalogo/recomendaciones/${id}`, { method: "DELETE" }),
+  );
+}
+
 /** GET /api/personas[?rol=] — decisores y ejecutores (D-09). */
 export async function obtenerPersonas(rol?: Persona["rol"]): Promise<Persona[]> {
   const consulta = rol ? `?rol=${rol}` : "";
@@ -533,6 +631,18 @@ export async function listarSeguimiento(filtros: FiltrosSeguimiento = {}): Promi
 }
 
 /**
+ * GET /api/ejecucion/mis-casos — casos del rol operación (ROLE-02, D-01;
+ * Fase 5/05-03). El filtro lo impone el BACKEND (Decision.responsable_id ==
+ * usuario.persona_id): el cliente NUNCA envía el filtro. Mismo contrato de
+ * fila del seguimiento (estado_etiqueta, es_vencida, dias_vencido servidos).
+ * Solo rol operación (require_rol; otros roles → 403).
+ */
+export async function listarMisCasos(): Promise<SeguimientoLista> {
+  const respuesta = await pedir("/api/ejecucion/mis-casos");
+  return procesar<SeguimientoLista>(respuesta);
+}
+
+/**
  * POST /api/decisiones/{id}/ejecucion — multipart con evidencia (EXEC-01,
  * D-01..D-04). FormData con fotos[] + documento + nota + fecha_real +
  * proxima_revision + responsable_id. NUNCA fijar Content-Type: el boundary
@@ -590,6 +700,13 @@ export interface Comparativo {
   conteos_despues: Record<Banda, number>;
   pet_minimo_antes: number | null;
   pet_minimo_despues: number | null;
+  // Ajuste 3 (2026-11-26): cifra titular de críticos servida por el backend —
+  // el cliente nunca deriva conteos. D-13 se mantiene a nivel API: los datos
+  // parciales viajan igual; el gating de presentación ("Pendiente") vive en
+  // Comparativo.tsx con ventana_completa.
+  criticos_antes: number;
+  criticos_despues: number;
+  disminucion_criticos_pct: number | null;
   ventana_completa: boolean;
   dias_restantes: number | null;
 }
@@ -688,4 +805,196 @@ export async function cambiarContrasena(
     }),
   });
   return procesar<SesionActiva>(respuesta);
+}
+
+// ---------------------------------------------------- administración de usuarios (Fase 5, D-04/D-05/D-06/D-08)
+
+/** Fila del listado de usuarios — ESPEJO de UsuarioListaDTO (sin password_hash, D-09). */
+export interface UsuarioLista {
+  id: number;
+  persona_id: number;
+  nombre: string;
+  usuario: string;
+  rol: RolUsuario;
+  activo: boolean;
+  ultimo_ingreso: string | null;
+}
+
+/** GET /api/admin/usuarios — listado completo (solo administración; 403 otros roles). */
+export async function listarUsuarios(): Promise<UsuarioLista[]> {
+  const respuesta = await pedir("/api/admin/usuarios");
+  return procesar<UsuarioLista[]>(respuesta);
+}
+
+/**
+ * POST /api/admin/usuarios — alta de acceso (201). La contraseña ≥8 la
+ * valida el backend (422); usuario duplicado o persona ya vinculada → 409.
+ */
+export async function crearUsuario(datos: {
+  nombre: string;
+  usuario: string;
+  contrasena: string;
+  rol: RolUsuario;
+}): Promise<UsuarioLista> {
+  const respuesta = await pedir("/api/admin/usuarios", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  return procesar<UsuarioLista>(respuesta);
+}
+
+/**
+ * PUT /api/admin/usuarios/{id} — edita nombre, usuario y rol (D-08: un rol
+ * por usuario, puede cambiarse).
+ */
+export async function editarUsuario(
+  id: number,
+  datos: { nombre: string; usuario: string; rol: RolUsuario },
+): Promise<UsuarioLista> {
+  const respuesta = await pedir(`/api/admin/usuarios/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  return procesar<UsuarioLista>(respuesta);
+}
+
+/**
+ * POST /api/admin/usuarios/{id}/restablecer — asigna la contraseña temporal
+ * (D-06): el backend borra las sesiones activas; la entrada la entrega el
+ * administrador personalmente.
+ */
+export async function restablecerContrasena(
+  id: number,
+  contrasenaTemporal: string,
+): Promise<UsuarioLista> {
+  const respuesta = await pedir(`/api/admin/usuarios/${id}/restablecer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contrasena_temporal: contrasenaTemporal }),
+  });
+  return procesar<UsuarioLista>(respuesta);
+}
+
+/**
+ * POST /api/admin/usuarios/{id}/desactivar — sin borrado físico (D-05): la
+ * cuenta queda inactiva, sus sesiones mueren y su historial se conserva.
+ * El admin no puede desactivarse a sí mismo (409).
+ */
+export async function desactivarUsuario(id: number): Promise<UsuarioLista> {
+  const respuesta = await pedir(`/api/admin/usuarios/${id}/desactivar`, { method: "POST" });
+  return procesar<UsuarioLista>(respuesta);
+}
+
+/** POST /api/admin/usuarios/{id}/reactivar — restaura el acceso (D-05). */
+export async function reactivarUsuario(id: number): Promise<UsuarioLista> {
+  const respuesta = await pedir(`/api/admin/usuarios/${id}/reactivar`, { method: "POST" });
+  return procesar<UsuarioLista>(respuesta);
+}
+
+/** Fila de la bitácora de descargas — ESPEJO de BitacoraFilaDTO (D-10). */
+export interface BitacoraFila {
+  id: number;
+  fecha_hora: string;
+  usuario: string;
+  accion: string;
+  detalle: string | null;
+}
+
+export interface PaginaBitacora {
+  total: number;
+  offset: number;
+  limit: number;
+  filas: BitacoraFila[];
+}
+
+/** GET /api/admin/bitacora — descargas de evidencia (solo administración, D-10). */
+export async function listarBitacora(offset = 0, limit = 25): Promise<PaginaBitacora> {
+  const consulta = new URLSearchParams({ offset: String(offset), limit: String(limit) });
+  const respuesta = await pedir(`/api/admin/bitacora?${consulta.toString()}`);
+  return procesar<PaginaBitacora>(respuesta);
+}
+
+// ---------------------------------------------------- exportaciones (Fase 5, EXPORT-01..04)
+
+/** Evento del selector de la ficha PDF (espejo de EventoAPIDTO). */
+export interface EventoLista {
+  id: number;
+  interseccion_id: number;
+  fecha_hora: string;
+  pet_segundos: number;
+}
+
+/** GET /api/eventos — listado cronológico paginado (contrato de Fase 1). */
+export async function listarEventos(filtros: { limit?: number } = {}): Promise<{
+  total: number;
+  offset: number;
+  limit: number;
+  eventos: EventoLista[];
+}> {
+  const consulta = new URLSearchParams();
+  if (filtros.limit !== undefined) consulta.set("limit", String(filtros.limit));
+  const cadena = consulta.toString();
+  const respuesta = await pedir(`/api/eventos${cadena ? `?${cadena}` : ""}`);
+  return procesar(respuesta);
+}
+
+// ---------------------------------------------------- exportaciones (Fase 5, EXPORT-01..04)
+
+/**
+ * Descarga un documento binario (PDF/XLSX) con fetch + blob + <a download> —
+ * NUNCA window.open (pierde el estado "Generando…" y el manejo de errores).
+ * El nombre del archivo viene del Content-Disposition que fija el backend.
+ */
+async function descargarDocumento(url: string, nombreDefecto: string): Promise<void> {
+  const respuesta = await fetch(url);
+  if (!respuesta.ok) {
+    let detalle = `Error ${respuesta.status}`;
+    try {
+      const cuerpo = (await respuesta.json()) as { detail?: string };
+      if (typeof cuerpo.detail === "string") detalle = cuerpo.detail;
+    } catch {
+      // Sin detail utilizable: el fallback manda.
+    }
+    throw new ErrorApi(detalle, respuesta.status);
+  }
+  const disposicion = respuesta.headers.get("Content-Disposition") ?? "";
+  const coincidencia = /filename="?([^";]+)"?/.exec(disposicion);
+  const nombre = coincidencia ? coincidencia[1] : nombreDefecto;
+  const blob = await respuesta.blob();
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  URL.revokeObjectURL(enlace.href);
+}
+
+/** GET /api/exportaciones/ficha/{eventoId} — ficha PDF del caso (EXPORT-01). */
+export function descargarFicha(eventoId: number): Promise<void> {
+  return descargarDocumento(`/api/exportaciones/ficha/${eventoId}`, `ficha-EV-${eventoId}.pdf`);
+}
+
+/** GET /api/exportaciones/informe — informe de decisiones Excel (EXPORT-02). */
+export function descargarInforme(desde: string, hasta: string): Promise<void> {
+  return descargarDocumento(
+    `/api/exportaciones/informe?desde=${desde}&hasta=${hasta}`,
+    `informe-decisiones-${desde}-${hasta}.xlsx`,
+  );
+}
+
+/** GET /api/exportaciones/comparativo — comparativo PDF (EXPORT-03). */
+export function descargarComparativo(interseccionId: number | null): Promise<void> {
+  const consulta = interseccionId !== null ? `?interseccion_id=${interseccionId}` : "";
+  return descargarDocumento(
+    `/api/exportaciones/comparativo${consulta}`,
+    `comparativo-${interseccionId ?? "todas"}.pdf`,
+  );
+}
+
+/** GET /api/exportaciones/crudo — Excel crudo de 3 hojas (EXPORT-04). */
+export function descargarCrudo(): Promise<void> {
+  return descargarDocumento("/api/exportaciones/crudo", "datos-crudos-cali-previene.xlsx");
 }

@@ -27,7 +27,7 @@ function detalleBase(): DetalleEvento {
     video_url: null,
     fuente: "Plataforma central CGM Cali y analítica de tráfico (simulada)",
     banda: "alto",
-    criterio: "Prioritario: motociclista · PET 1,20 s",
+    criterio: "Prioritario: peatón · PET 1,20 s",
     recurrencia_critica: 3,
     periodo: "octubre 2026",
     limitaciones: "Datos de demostración.",
@@ -114,6 +114,20 @@ function simularApi(opciones?: { falloPost?: boolean }) {
       }
       if (/^\/api\/eventos\/\d+/.test(url)) {
         return { ok: true, status: 200, json: async () => detalleBase(), url };
+      }
+      // Fase 5 (ROLE-01): identidad del SesionProveedor — con sesión de
+      // operación la ruta /ejecucion/:id es accesible (matriz de roles).
+      if (url.startsWith("/api/auth/me")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            nombre: "Operador Cuatro",
+            usuario: "operador.c",
+            rol: "operacion",
+          }),
+          url,
+        };
       }
       if (url.startsWith("/api/seguimiento")) {
         return { ok: true, status: 200, json: async () => seguimiento, url };

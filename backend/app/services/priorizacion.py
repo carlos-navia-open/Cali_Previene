@@ -4,8 +4,10 @@ La cascada (decisión de stack fijada: NUNCA lógica de priorización en el
 navegador) ordena cada prioridad — una prioridad es UN evento nearness
 concreto (D-01) — por:
 
-1. Actor prioritario primero ("Motocicleta" del catálogo real, D-16/D-17 del
-   piloto; el copy de UI sigue diciendo "motociclista", eso no cambia).
+1. Actor prioritario primero ("Peatón" del catálogo, decisión del
+   2026-11-26 — ajuste 1 de la comparación con la plataforma real; revierte
+   el piloto del 16-nov que priorizaba Motocicleta porque los agregados no
+   traían peatones).
 2. PET ascendente (el casi-accidente más inminente primero).
 3. Recurrencia crítica descendente: críticos PET < 1 s de la MISMA
    intersección dentro del periodo (desempate).
@@ -51,11 +53,13 @@ from app.schemas.api import (
 )
 from app.schemas.decisiones import DecisionDTO, DetalleEventoDTO
 
-# Nombre EXACTO del actor prioritario en el catálogo ActorVial: el dataset
-# CGM real trae "Motocicleta" (Idea/Context/Datos/datos-cgm-jun-ago-2026.json;
-# test de catálogos en test_api.py) — resolver "Motociclista" devolvería None
-# y degradaría la cascada en silencio.
-ACTOR_PRIORITARIO = "Motocicleta"
+# Nombre EXACTO del actor prioritario en el catálogo ActorVial: "Peatón"
+# (con tilde), actor sintético que el proveedor simulado agrega por celda
+# (providers/simulado_cgm.py, ajuste 1 del 2026-11-26 — memo
+# .planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md;
+# revierte el piloto del 16-nov que priorizaba "Motocicleta"). Resolver un
+# nombre inexacto devolvería None y degradaría la cascada en silencio.
+ACTOR_PRIORITARIO = "Peatón"
 
 # Fase 4 (D-16/D-17): ÚNICAS constantes de los umbrales de banda — los
 # defaults de `banda_de` Y el seed de `sembrar_parametros` (services/
@@ -155,7 +159,7 @@ ORDEN_DESEMPATE_FRANJA = ("manana", "tarde", "noche")
 
 
 class ActorPrioritarioAusente(ValueError):
-    """El catálogo ActorVial no trae el actor prioritario 'Motocicleta'.
+    """El catálogo ActorVial no trae el actor prioritario vigente ('Peatón').
 
     Fallo de integridad de catálogo: el router NO la captura — el 500 ruidoso
     es intencional (patrón de `FuenteYaCargada` en services/ingesta.py).
@@ -182,18 +186,20 @@ class ServicioPriorizacion:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def _id_actor_prioritario(self) -> int:
-        """Resuelve el ID por nombre EXACTO del catálogo; ausencia → error ruidoso."""
-        id_actor = self.session.scalar(
-            select(ActorVial.id).where(ActorVial.nombre == ACTOR_PRIORITARIO)
-        )
-        if id_actor is None:
+    def _actor_prioritario(self) -> tuple[int, str]:
+        """Resuelve ID Y nombre por nombre EXACTO del catálogo en UNA consulta;
+        ausencia → error ruidoso. El nombre alimenta el criterio derivado del
+        actor real (ajuste 1, 2026-11-26): nada de actores escritos a mano."""
+        fila = self.session.execute(
+            select(ActorVial.id, ActorVial.nombre).where(ActorVial.nombre == ACTOR_PRIORITARIO)
+        ).first()
+        if fila is None:
             raise ActorPrioritarioAusente(
                 f"El catálogo de actores viales no trae el actor prioritario "
                 f"'{ACTOR_PRIORITARIO}'. Verifique que la base de datos esté "
                 "correctamente enlazada y cargada."
             )
-        return id_actor
+        return int(fila[0]), str(fila[1])
 
     def _recurrencia_critica(self, evento_ext, inicio: datetime | None, fin: datetime | None) -> ScalarSelect:
         """Subconsulta correlacionada: críticos PET < 1 s de la intersección de la fila.
@@ -242,7 +248,7 @@ class ServicioPriorizacion:
         JOIN) — NUNCA una consulta por fila ni una segunda query para el
         resumen (Pitfall 4).
         """
-        id_prioritario = self._id_actor_prioritario()
+        id_prioritario, nombre_prioritario = self._actor_prioritario()
 
         inicio, fin = (None, None)
         if anio is not None and mes is not None:
@@ -348,6 +354,7 @@ class ServicioPriorizacion:
                 rank=offset + posicion + 1,
                 recurrencia_critica=int(recurrencia_valor or 0),
                 id_prioritario=id_prioritario,
+                nombre_prioritario=nombre_prioritario,
                 periodo=periodo,
             )
             # Chip embebido (D-16): resumen = texto final o título del catálogo.
@@ -433,34 +440,41 @@ class ServicioPriorizacion:
             # Periodo/filtro sin datos: medidas null, no ceros (D-12).
             return IndicadoresDTO()
 
+        # Ajuste 2 (2026-11-26): la cifra cuenta la banda CONGELADA (columna
+        # banda, D-18) — mismo criterio que el ranking y el detalle del evento;
+        # cambiar el umbral en Administración ya no diverge las dos cifras.
         criticos = int(
             self.session.scalar(
-                select(func.count(evento.id)).where(evento.pet_segundos < PET_CRITICO_SEGUNDOS)
+                select(func.count(evento.id)).where(evento.banda == "critico")
             )
             or 0
         )
         pet_minimo = self.session.scalar(select(func.min(evento.pet_segundos)))
 
         # Intersección más crítica: agrupar críticos por intersección,
-        # desempate cantidad desc → nombre asc (orden reproducible).
+        # desempate cantidad desc → nombre asc (orden reproducible). Ajuste 2
+        # (2026-11-26): mismo criterio de banda congelada que el conteo global.
         fila_critica = self.session.execute(
             select(Interseccion.id, Interseccion.nombre, func.count(evento.id).label("criticos"))
             .join(evento, evento.interseccion_id == Interseccion.id)
-            .where(evento.pet_segundos < PET_CRITICO_SEGUNDOS)
+            .where(evento.banda == "critico")
             .group_by(Interseccion.id, Interseccion.nombre)
             .order_by(func.count(evento.id).desc(), Interseccion.nombre.asc())
             .limit(1)
         ).first()
 
-        # Motociclista como principal O secundario (el evento "participa" el
-        # actor prioritario); id resuelto por el MISMO mecanismo del servicio,
-        # sin fallback silencioso (hallazgo de revisión).
-        id_moto = self._id_actor_prioritario()
+        # Actor prioritario VIGENTE (hoy Peatón, ajuste 1 del 2026-11-26) como
+        # principal O secundario (el evento "participa" el actor prioritario);
+        # id resuelto por el MISMO mecanismo del servicio, sin fallback
+        # silencioso (hallazgo de revisión). El campo del DTO sigue llamándose
+        # eventos_con_motociclista (contrato de API intacto): el rótulo visible
+        # cambia en el frontend.
+        id_prioritario, _nombre_prioritario = self._actor_prioritario()
         con_moto = int(
             self.session.scalar(
                 select(func.count(evento.id)).where(
-                    (evento.actor_principal_id == id_moto)
-                    | (evento.actor_secundario_id == id_moto)
+                    (evento.actor_principal_id == id_prioritario)
+                    | (evento.actor_secundario_id == id_prioritario)
                 )
             )
             or 0
@@ -532,6 +546,7 @@ class ServicioPriorizacion:
         recurrencia_critica: int,
         id_prioritario: int,
         periodo: str,
+        nombre_prioritario: str = "",
     ) -> PrioridadDTO:
         """Fila del tablero con su explicación auditable (PRIOR-02, D-13).
 
@@ -542,7 +557,14 @@ class ServicioPriorizacion:
         único al pie del tablero (sin pérdida de auditabilidad).
         """
         es_prioritario = evento.actor_principal_id == id_prioritario
-        actor_texto = "motociclista" if es_prioritario else "otro actor vial"
+        # Ajuste 1 (2026-11-26): el criterio se DERIVA del nombre real del
+        # actor prioritario resuelto del catálogo ("Prioritario: peatón ·
+        # PET 0,74 s") — nada de actores del piloto anterior escritos a mano.
+        actor_texto = (
+            (nombre_prioritario or ACTOR_PRIORITARIO).lower()
+            if es_prioritario
+            else "otro actor vial"
+        )
         criterio = f"Prioritario: {actor_texto} · PET {pet_con_coma(evento.pet_segundos)} s"
         return PrioridadDTO(
             id=evento.id,
@@ -706,14 +728,18 @@ class ServicioPriorizacion:
             }
 
         # Explicación repetible (D-04): mismas piezas del tablero (PRIOR-02).
+        # Ajuste 1 (2026-11-26): el criterio prioritario usa el nombre REAL del
+        # actor principal que el JOIN ya trae ("Prioritario: peatón · PET … s")
+        # — derivado del catálogo, no escrito a mano.
         anio, mes = evento.fecha_hora.year, evento.fecha_hora.month
         criterio = (
-            f"Prioritario: motociclista · PET {pet_con_coma(evento.pet_segundos)} s"
-            if evento.actor_principal_id == self._id_actor_prioritario()
+            f"Prioritario: {actor_principal.nombre.lower()} · PET {pet_con_coma(evento.pet_segundos)} s"
+            if evento.actor_principal_id == self._actor_prioritario()[0]
             else f"Otro actor vial · PET {pet_con_coma(evento.pet_segundos)} s"
         )
-        # Recurrencia crítica de la intersección del evento (sin acotar periodo
-        # — semántica "sin periodo" de _recurrencia_critica).
+        # Recurrencia crítica de la intersección del evento acotada al mes del
+        # evento — misma vara y mismo alcance que la fila del tablero con
+        # filtro de mes (Ajuste 2, 2026-11-26).
         # BUG (hallazgo durante los fixes de UAT fase 03): envolver la
         # subconsulta correlacionada en select() SIN FROM externo rompe la
         # correlación — SQLite la evalúa como producto cruzado de la tabla
@@ -723,9 +749,12 @@ class ServicioPriorizacion:
         # WHERE ea.id == evento_id (verificado: 696, coherente con el tablero).
         evento_alias = aliased(EventoNearness)
         fila_rec = self.session.execute(
-            select(evento_alias.id, self._recurrencia_critica(evento_alias, None, None)).where(
-                evento_alias.id == evento.id
-            )
+            select(
+                evento_alias.id,
+                self._recurrencia_critica(
+                    evento_alias, *rango_mes(evento.fecha_hora.year, evento.fecha_hora.month)
+                ),
+            ).where(evento_alias.id == evento.id)
         ).first()
         # La columna de la subconsulta es la SEGUNDA de la fila (la primera es
         # el id del FROM externo — .scalar() tomaría el id).

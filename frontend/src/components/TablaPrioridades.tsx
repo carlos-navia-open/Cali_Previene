@@ -14,7 +14,9 @@ interface TablaPrioridadesProps {
 
 /** Tooltips educativos de encabezados — textos EXACTOS bloqueados (UI-SPEC). */
 const TOOLTIP = {
-  posicion: "Posición según la regla de priorización: motociclista primero, luego PET de menor a mayor.",
+  // Ajuste 1 (2026-11-26): la regla se describe con el actor prioritario
+  // genérico (lo resuelve el backend del catálogo; hoy Peatón).
+  posicion: "Posición según la regla de priorización: actor prioritario primero, luego PET de menor a mayor.",
   pet: "PET — tiempo en segundos que faltó para una colisión. Entre más pequeño el número, más cerca estuvo el accidente. Ej.: 0,74 s.",
   severidad: "Bandas según el PET — Crítico: menos de 1 s · Alto: 1 a 3 s · Moderado: 3 s o más.",
   ver: "Haga clic en la fila para ver la explicación completa y el video.",
@@ -134,7 +136,20 @@ export default function TablaPrioridades({
                 </td>
                 <td>{formatoFechaHora(p.fecha_hora)}</td>
                 <td aria-hidden="true" className="cp-ver">
-                  ›
+                  {/* Ajuste 26-nov-2026: ojo en vez de "›" — el botón real es
+                      la fila entera (abre el detalle); esto solo lo sugiere.
+                      SVG bi-eye de Bootstrap Icons, decorativo. */}
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    focusable="false"
+                  >
+                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+                  </svg>
                 </td>
                 <td className="text-end">
                   <button

@@ -1,7 +1,8 @@
 """Pruebas tracer de la Fase 1: la ruta viva de extremo a extremo.
 
 Verifica cada capa por separado (criterio `done` del plan 01-01):
-(1) el proveedor lee SOLO el JSON CGM y produce 5 intersecciones y 6 actores;
+(1) el proveedor lee SOLO el JSON CGM y produce 5 intersecciones y 7 actores
+    (6 vehiculares del JSON + Peatón sintético, ajuste 1 del 2026-11-26);
 (2) el generador produce eventos con es_simulado=true y video_url bajo /media/;
 (3) la ingesta persiste todo-o-nada y deja fila en registro_ingesta;
 (4) GET /api/admin/ingesta/estado devuelve total>0, periodo y fuente;
@@ -19,16 +20,22 @@ from sqlalchemy import func, select
 
 from app.models import ActorVial, EventoNearness, Interseccion, RegistroIngesta
 from app.providers.factory import get_proveedor
+from app.providers.simulado_cgm import (
+    INTERSECCION_EVIDENCIA_PEATON,
+    PET_PEATON_EVIDENCIA,
+    PET_PEATON_RESTO,
+    PESO_PEATON,
+)
 from app.services.generador import slug_interseccion
 
 
 # ---------------------------------------------------------------- (1) proveedor
-def test_proveedor_produce_5_intersecciones_y_6_actores() -> None:
+def test_proveedor_produce_5_intersecciones_y_7_actores() -> None:
     proveedor = get_proveedor()
     intersecciones = proveedor.cargar_intersecciones()
     actores = proveedor.cargar_actores()
     assert len(intersecciones) == 5
-    assert len(actores) == 6
+    assert len(actores) == 7  # 6 del JSON + Peatón sintético (ajuste 1, 2026-11-26)
     assert {a.nombre for a in actores} == {
         "Automóvil",
         "Motocicleta",
@@ -36,6 +43,7 @@ def test_proveedor_produce_5_intersecciones_y_6_actores() -> None:
         "Bicicleta",
         "Bus",
         "Van",
+        "Peatón",
     }
     assert proveedor.nombre() == "simulado"
 
@@ -43,10 +51,39 @@ def test_proveedor_produce_5_intersecciones_y_6_actores() -> None:
 def test_proveedor_carga_agregados_incluido_promedio() -> None:
     proveedor = get_proveedor()
     agregados = proveedor.cargar_agregados()
-    # 5 intersecciones × 3 periodos × 6 actores = 90 celdas.
-    assert len(agregados) == 90
+    # 5 intersecciones × 3 periodos × 7 actores = 105 celdas.
+    assert len(agregados) == 105
     promedios = {a.periodo_etiqueta for a in agregados if a.es_promedio}
     assert len(promedios) == 1  # el periodo "Promedio del periodo" está presente (D-18)
+
+
+def test_proveedor_agrega_fila_sintetica_de_peaton_por_celda() -> None:
+    """Ajuste 1 (2026-11-26): cada celda intersección×periodo trae su Peatón.
+
+    PET 0,59 s en la intersección de la evidencia real (semana 19–25 nov),
+    0,90 s en las demás (supuesto); peso 0,8; volumen ≈ 8 % del vehicular de
+    la celda (tolerancia ±1 por redondeo, mínimo 1).
+    """
+    agregados = get_proveedor().cargar_agregados()
+    peaton_por_celda: dict[tuple[str, str], list] = {}
+    for a in agregados:
+        peaton_por_celda.setdefault((a.interseccion, a.periodo_etiqueta), []).append(a)
+
+    celdas = {(a.interseccion, a.periodo_etiqueta) for a in agregados}
+    assert len(celdas) == 15  # 5 intersecciones × 3 periodos
+    for inter, periodo in celdas:
+        filas = peaton_por_celda[(inter, periodo)]
+        peaton = next((a for a in filas if a.actor == "Peatón"), None)
+        assert peaton is not None, f"{inter}/{periodo} sin fila de Peatón"
+        vehicular = sum(a.volumen for a in filas if a.actor != "Peatón")
+        # Tolerancia ±1 por redondeo del 8 % (y mínimo de 1 por celdas vacías).
+        assert abs(peaton.volumen - round(0.08 * vehicular)) <= 1 or peaton.volumen == 1
+        assert peaton.peso_relativo == PESO_PEATON
+        assert peaton.velocidad_kmh is None
+        esperado_ttc = (
+            PET_PEATON_EVIDENCIA if inter == INTERSECCION_EVIDENCIA_PEATON else PET_PEATON_RESTO
+        )
+        assert peaton.ttc_segundos == esperado_ttc, f"{inter}: {peaton.ttc_segundos}"
 
 
 # ---------------------------------------------------------------- (2) generador
@@ -171,7 +208,8 @@ def test_ingesta_persiste_catalogos_eventos_y_registro(
     assert cliente.post("/api/admin/ingesta").status_code == 201
 
     assert sesion_prueba.scalar(select(func.count(Interseccion.id))) == 5
-    assert sesion_prueba.scalar(select(func.count(ActorVial.id))) == 6
+    # Ajuste 1 (2026-11-26): catálogo de 7 actores (6 del JSON + Peatón).
+    assert sesion_prueba.scalar(select(func.count(ActorVial.id))) == 7
 
     eventos = sesion_prueba.scalars(select(EventoNearness)).all()
     assert eventos

@@ -40,7 +40,7 @@ describe("Cascarón Cali Previene (D-19)", () => {
     montar("/", <div data-testid="vista-inicio">Página de inicio</div>);
     await userEvent.click(screen.getByRole("link", { name: "Administración" }));
     expect(await screen.findByText("Página de administración")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("link", { name: "Inicio" }));
+    await userEvent.click(screen.getByRole("link", { name: "Tablero" }));
     await waitFor(() => {
       // La ruta / vuelve a montar la vista de inicio (el contenido de Layout persiste).
       expect(screen.getAllByText("Página de inicio").length).toBeGreaterThanOrEqual(1);

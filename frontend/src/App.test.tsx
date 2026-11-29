@@ -41,7 +41,7 @@ function paginaConPrioridades(): PaginaPrioridades {
         video_url: "/media/clips/carrera56-calle9.ogv",
         fuente: "Plataforma central CGM Cali y analítica de tráfico (simulada)",
         periodo: "octubre 2026",
-        criterio: "Prioritario: motociclista · PET 0,74 s",
+        criterio: "Prioritario: peatón · PET 0,74 s",
         limitaciones: "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
         estado_decision: null,
         decision_version: null,
@@ -99,6 +99,22 @@ function simularFetch(
     else if (url.startsWith("/api/actores")) cuerpo = [{ id: 5, nombre: "Motocicleta", peso_relativo: 1.4 }];
     else if (url.startsWith("/api/indicadores")) cuerpo = indicadoresVacios;
     else if (url.startsWith("/api/prioridades")) cuerpo = prioridades;
+    // COMP-03: umbrales de bandas que la página /admin lee al montar.
+    else if (url.startsWith("/api/parametros/bandas")) cuerpo = { critico_max: 1, alto_max: 3 };
+    // Fase 5 (D-04): la sección "Usuarios y roles" consulta el listado —
+    // el fallback (DTO de ingesta, un objeto) rompería usuarios.map.
+    else if (url.startsWith("/api/admin/usuarios"))
+      cuerpo = [
+        {
+          id: 1,
+          persona_id: 1,
+          nombre: "Administrador del sistema",
+          usuario: "admin",
+          rol: "administracion",
+          activo: true,
+          ultimo_ingreso: null,
+        },
+      ];
     else cuerpo = estado;
     return {
       ok: true,
@@ -151,6 +167,6 @@ describe("Cascarón Cali Previene (smoke)", () => {
     ).toBeInTheDocument();
     // PET con coma decimal (D-14) y mini-frase de criterio (PRIOR-02).
     expect(screen.getAllByText(/0,74 s/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Prioritario: motociclista/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Prioritario: peatón/).length).toBeGreaterThan(0);
   });
 });

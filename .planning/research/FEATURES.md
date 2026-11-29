@@ -9,7 +9,7 @@
 
 ### Locked Decisions
 - Flujo de 6 pantallas validado por el PMV (estructura confirmada)
-- Priorización: actor vulnerable primero → PET ascendente → recurrencia de desempate (revisada 2026-11-16: en el piloto es **motociclista primero** — el Excel CGM no incluye peatones; ver PROJECT.md)
+- Priorización: actor vulnerable primero → PET ascendente → recurrencia de desempate (revisada 2026-11-16: en el piloto es **motociclista primero** — el Excel CGM no incluye peatones; revisada 2026-11-26: vuelve a ser **peatón primero** tras el acceso a la plataforma real — evidencia de casi-accidentes con peatón; ver PROJECT.md y .planning/decisions/2026-11-26-ajustes-comparacion-plataforma-real.md)
 - Recomendaciones: catálogo por patrón + texto libre, nunca automáticas
 - Video embebido con clips demo marcados
 - Evidencia de ejecución la registra el ejecutor (rol operación)

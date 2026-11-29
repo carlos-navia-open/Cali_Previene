@@ -36,9 +36,11 @@ def ids_catalogo(sesion_prueba: Session) -> dict[str, int]:
     inter = sesion_prueba.query(Interseccion).order_by(Interseccion.id).first()
     assert inter is not None
     actores = {a.nombre: a.id for a in sesion_prueba.query(ActorVial).all()}
-    # El catálogo real trae "Motocicleta" (no "Motociclista"): hallazgo HIGH de
-    # revisión — el nombre EXACTO es el que resuelve la cascada.
+    # El catálogo trae "Motocicleta" (sigue siendo actor del catálogo) y, desde
+    # el ajuste 1 (2026-11-26), también "Peatón" (con tilde): el nombre EXACTO
+    # es el que resuelve la cascada (hallazgo HIGH de revisión).
     assert "Motocicleta" in actores, "el catálogo debe traer el actor 'Motocicleta'"
+    assert "Peatón" in actores, "el catálogo debe traer el actor 'Peatón' (prioritario vigente)"
     return {"interseccion": inter.id, **actores}
 
 
@@ -48,8 +50,15 @@ def _insertar_evento(
     actor_principal_id: int,
     pet_segundos: float,
     fecha_hora: datetime,
+    banda: str | None = None,
 ) -> EventoNearness:
-    """Inserta una fila artesanal de evento y la persiste en la BD de prueba."""
+    """Inserta una fila artesanal de evento y la persiste en la BD de prueba.
+
+    `banda=None` usa banda_de(pet_segundos) como siempre (compatibilidad); un
+    valor explícito siembra una banda congelada INCONSISTENTE con el PET en
+    vivo — simula filas ingestadas con otros umbrales vigentes (D-18, Ajuste 2
+    del 2026-11-26).
+    """
     evento = EventoNearness(
         interseccion_id=interseccion_id,
         fecha_hora=fecha_hora,
@@ -57,7 +66,7 @@ def _insertar_evento(
         actor_principal_id=actor_principal_id,
         es_simulado=True,
         # D-18 (Fase 4): la banda congelada se calcula en la inserción.
-        banda=banda_de(pet_segundos),
+        banda=banda if banda is not None else banda_de(pet_segundos),
         fuente="simulado",
     )
     sesion.add(evento)
@@ -71,7 +80,8 @@ def test_actor_prioritario_va_primero_aun_con_pet_mayor(
     sesion_prueba: Session,
     ids_catalogo: dict[str, int],
 ) -> None:
-    """Test 1: 'Motocicleta' PET 3,80 s aparece ANTES que 'Automóvil' PET 1,40 s."""
+    """Test 1: 'Peatón' (prioritario vigente, ajuste 1 del 2026-11-26) PET 3,80 s
+    aparece ANTES que 'Automóvil' PET 1,40 s."""
     _insertar_evento(
         sesion_prueba,
         ids_catalogo["interseccion"],
@@ -82,7 +92,7 @@ def test_actor_prioritario_va_primero_aun_con_pet_mayor(
     moto = _insertar_evento(
         sesion_prueba,
         ids_catalogo["interseccion"],
-        ids_catalogo["Motocicleta"],
+        ids_catalogo["Peatón"],
         3.80,
         datetime(2026, 11, 3, 17, 45),
     )
@@ -109,8 +119,8 @@ def test_orden_total_pet_ascendente_y_desempates(
     inter_b = inter_a + 1  # segunda intersección del catálogo (D-15: hay 5)
 
     # Prioritarios: PET ascendente dentro del mismo grupo.
-    moto_mayor = _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Motocicleta"], 2.5, datetime(2026, 11, 5, 9, 0))
-    moto_menor = _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Motocicleta"], 1.2, datetime(2026, 11, 6, 9, 0))
+    moto_mayor = _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Peatón"], 2.5, datetime(2026, 11, 5, 9, 0))
+    moto_menor = _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Peatón"], 1.2, datetime(2026, 11, 6, 9, 0))
 
     # Recurrencia: 3 críticos (PET < 1 s) en A y 1 en B (mismo mes).
     for pet, minuto in ((0.5, 10), (0.6, 20), (0.7, 30)):
@@ -153,7 +163,7 @@ def test_rank_1_based_y_paginacion_estable_sin_solapamiento(
 ) -> None:
     """Test 3: GET /api/prioridades?anio=2026&mes=11 devuelve página estable."""
     for indice in range(7):
-        actor = ids_catalogo["Motocicleta"] if indice % 2 == 0 else ids_catalogo["Automóvil"]
+        actor = ids_catalogo["Peatón"] if indice % 2 == 0 else ids_catalogo["Automóvil"]
         _insertar_evento(
             sesion_prueba,
             ids_catalogo["interseccion"],
@@ -251,7 +261,8 @@ def test_validacion_periodo_rechaza_parametros_invalidos(
 def test_actor_prioritario_ausente_lanza_excepcion_de_dominio(
     cliente: TestClient, sesion_prueba: Session
 ) -> None:
-    """Un catálogo sin 'Motocicleta' NO degrada a solo-PET: falla ruidoso (HIGH revisión).
+    """Un catálogo sin el actor prioritario vigente ('Peatón') NO degrada a
+    solo-PET: falla ruidoso (HIGH revisión).
 
     Sin ingesta el catálogo está vacío: el servicio debe lanzar la excepción
     de dominio en lugar de degradar la cascada en silencio.
@@ -276,7 +287,7 @@ def test_prioridad_simulada_expone_fuente_periodo_y_criterio(
     _insertar_evento(
         sesion_prueba,
         ids_catalogo["interseccion"],
-        ids_catalogo["Motocicleta"],
+        ids_catalogo["Peatón"],
         0.74,
         datetime(2026, 11, 12, 17, 42),
     )
@@ -287,8 +298,9 @@ def test_prioridad_simulada_expone_fuente_periodo_y_criterio(
     assert fila["es_simulado"] is True
     assert fila["fuente"] == "Plataforma central CGM Cali y analítica de tráfico (simulada)"
     assert fila["periodo"] == "noviembre 2026"
-    # G-02-16: igualdad EXACTA — el criterio corto es la mini-frase contractual.
-    assert fila["criterio"] == "Prioritario: motociclista · PET 0,74 s"
+    # G-02-16: igualdad EXACTA — el criterio corto es la mini-frase contractual,
+    # derivada del nombre real del actor prioritario del catálogo (ajuste 1).
+    assert fila["criterio"] == "Prioritario: peatón · PET 0,74 s"
     assert fila["banda"] == "critico"
     # D-12/D-13: la honestidad es el mensaje de datos simulados — sin confianza calculada.
     assert "confianza" not in respuesta.text.lower()
@@ -392,22 +404,22 @@ def test_filtros_interseccion_y_actor_preservan_cascada(
     """Test 2: intersección y actor filtran filas; la cascada sigue ordenando."""
     inter_a = ids_catalogo["interseccion"]
     inter_b = inter_a + 1
-    _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Motocicleta"], 3.0, datetime(2026, 11, 4, 8, 0))
+    _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Peatón"], 3.0, datetime(2026, 11, 4, 8, 0))
     _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Automóvil"], 1.0, datetime(2026, 11, 4, 9, 0))
-    _insertar_evento(sesion_prueba, inter_b, ids_catalogo["Motocicleta"], 2.0, datetime(2026, 11, 4, 10, 0))
+    _insertar_evento(sesion_prueba, inter_b, ids_catalogo["Peatón"], 2.0, datetime(2026, 11, 4, 10, 0))
 
-    # Filtro por intersección A: solo sus 2 filas, cascada intacta (moto primero).
+    # Filtro por intersección A: solo sus 2 filas, cascada intacta (prioritario primero).
     respuesta = cliente_con_datos.get(
         "/api/prioridades", params={"anio": 2026, "mes": 11, "interseccion_id": inter_a}
     )
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
     assert cuerpo["total"] == 2
-    assert cuerpo["prioridades"][0]["actor_principal_id"] == ids_catalogo["Motocicleta"]
+    assert cuerpo["prioridades"][0]["actor_principal_id"] == ids_catalogo["Peatón"]
 
     # Filtro por actor prioritario: solo sus filas (en A y B).
     respuesta_actor = cliente_con_datos.get(
-        "/api/prioridades", params={"anio": 2026, "mes": 11, "actor_id": ids_catalogo["Motocicleta"]}
+        "/api/prioridades", params={"anio": 2026, "mes": 11, "actor_id": ids_catalogo["Peatón"]}
     )
     assert respuesta_actor.status_code == 200
     assert respuesta_actor.json()["total"] == 2
@@ -508,10 +520,11 @@ def escenario_indicadores(
     sesion_prueba: Session,
     ids_catalogo: dict[str, int],
 ) -> dict[str, int]:
-    """Mes controlado con críticos, PET mínimo, motociclista y franjas conocidas.
+    """Mes controlado con críticos, PET mínimo, actor prioritario y franjas conocidas.
 
     Intersección A (la primera del catálogo): 3 críticos (0,5 / 0,6 / 0,74),
-    el 0,74 de motociclista en la tarde. Intersección B: 1 crítico.
+    el 0,74 del actor prioritario vigente (Peatón) en la tarde.
+    Intersección B: 1 crítico.
     """
     inter_a = ids_catalogo["interseccion"]
     inter_b = inter_a + 1
@@ -519,18 +532,18 @@ def escenario_indicadores(
 
     _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Automóvil"], 0.5, datetime(2026, 11, 3, 7, 0))
     _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Automóvil"], 0.6, datetime(2026, 11, 3, 13, 0))
-    _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Motocicleta"], 0.74, datetime(2026, 11, 3, 14, 0))
+    _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Peatón"], 0.74, datetime(2026, 11, 3, 14, 0))
     _insertar_evento(sesion_prueba, inter_a, ids_catalogo["Bus"], 4.0, datetime(2026, 11, 4, 2, 0))
     _insertar_evento(sesion_prueba, inter_b, ids_catalogo["Automóvil"], 0.9, datetime(2026, 11, 4, 8, 0))
     return {
         "inter_a": inter_a,
         "inter_b": inter_b,
-        "moto": ids_catalogo["Motocicleta"],
+        "moto": ids_catalogo["Peatón"],
         "nombre_a": nombres[inter_a],
     }
 
 
-def test_indicadores_cuentran_criticos_minimo_interseccion_y_moto(
+def test_indicadores_cuentran_criticos_minimo_interseccion_y_prioritario(
     cliente_con_datos: TestClient, escenario_indicadores: dict[str, int]
 ) -> None:
     """Test 1: los cuatro indicadores para el mes con sus filtros."""
@@ -542,7 +555,9 @@ def test_indicadores_cuentran_criticos_minimo_interseccion_y_moto(
     assert indicadores["interseccion_mas_critica"]["id"] == escenario_indicadores["inter_a"]
     assert indicadores["interseccion_mas_critica"]["nombre"] == escenario_indicadores["nombre_a"]
     assert indicadores["interseccion_mas_critica"]["criticos"] == 3
-    # Motociclista como principal o secundario cuenta (el escenario lo trae como principal).
+    # El actor prioritario VIGENTE (Peatón, ajuste 1 del 2026-11-26) como
+    # principal o secundario cuenta (el escenario lo trae como principal);
+    # el campo conserva su nombre de API (eventos_con_motociclista).
     assert indicadores["eventos_con_motociclista"] == 1
 
 
@@ -608,6 +623,70 @@ def test_indicadores_respetan_los_mismos_filtros_de_la_lista(
     assert cuerpo["total"] == 4
     criticos_en_lista = sum(1 for p in cuerpo["prioridades"] if p["pet_segundos"] < 1.0)
     assert criticos_en_lista == indicadores["eventos_criticos"]
+
+
+def test_indicadores_cuentan_por_la_banda_congelada_no_por_pet_en_vivo(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+) -> None:
+    """Ajuste 2 (2026-11-26) Test 1: la cifra de críticos cuenta la banda
+    CONGELADA (columna banda, D-18), no el PET en vivo contra el umbral
+    vigente — un evento ingestado con otro umbral conserva su banda y su
+    conteo (criterio único tablero ↔ ranking ↔ detalle)."""
+    inter = ids_catalogo["interseccion"]
+    # PET 1,2 s con banda "critico" congelada (ingestado con umbral mayor): SÍ suma.
+    _insertar_evento(
+        sesion_prueba, inter, ids_catalogo["Automóvil"], 1.2, datetime(2026, 11, 7, 8, 0), banda="critico"
+    )
+    # PET 0,8 s con banda "alto" congelada (ingestado con umbral menor): NO suma.
+    _insertar_evento(
+        sesion_prueba, inter, ids_catalogo["Automóvil"], 0.8, datetime(2026, 11, 7, 9, 0), banda="alto"
+    )
+
+    respuesta = cliente_con_datos.get("/api/indicadores", params={"anio": 2026, "mes": 11})
+    assert respuesta.status_code == 200
+    indicadores = respuesta.json()
+    # Noviembre 2026 no tiene eventos del dataset: solo los dos sembrados.
+    assert indicadores["eventos_criticos"] == 1
+    assert indicadores["interseccion_mas_critica"]["criticos"] == 1
+
+
+def test_recurrencia_del_detalle_acotada_al_mes_del_evento(
+    cliente_con_datos: TestClient,
+    sesion_prueba: Session,
+    ids_catalogo: dict[str, int],
+) -> None:
+    """Ajuste 2 (2026-11-26) Test 2: la recurrencia del detalle solo cuenta
+    críticos de la intersección del evento DENTRO del mes del evento — el
+    rótulo "Periodo" del detalle queda honesto."""
+    # Evento cualquiera del dataset cargado (la ingesta cubre sep–oct).
+    evento = sesion_prueba.query(EventoNearness).order_by(EventoNearness.id).first()
+    assert evento is not None
+
+    def recurrencia() -> int:
+        respuesta = cliente_con_datos.get(f"/api/eventos/{evento.id}")
+        assert respuesta.status_code == 200
+        return int(respuesta.json()["recurrencia_critica"])
+
+    antes = recurrencia()
+
+    # Un crítico de la MISMA intersección en un mes DISTINTO no cambia la cifra.
+    if evento.fecha_hora.month == 5:
+        mes_otro = datetime(2026, 9, 10, 8, 0)
+    else:
+        mes_otro = datetime(2026, 5, 10, 8, 0)
+    _insertar_evento(
+        sesion_prueba, evento.interseccion_id, ids_catalogo["Automóvil"], 0.5, mes_otro, banda="critico"
+    )
+    assert recurrencia() == antes
+
+    # Un crítico de la misma intersección en el MISMO mes sube exactamente en 1.
+    mismo_mes = evento.fecha_hora.replace(day=1, hour=23)
+    _insertar_evento(
+        sesion_prueba, evento.interseccion_id, ids_catalogo["Automóvil"], 0.5, mismo_mes, banda="critico"
+    )
+    assert recurrencia() == antes + 1
 
 
 # ---------------------------------------------------------------- chip de decisión embebido (03-03 Task 1)
@@ -838,7 +917,7 @@ def test_la_decision_no_reordena_la_cascada(
 ) -> None:
     """Test 6: el orden de la cascada es IDÉNTICO antes y después de decidir."""
     eventos = [
-        _insertar_evento(sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Motocicleta"], 2.5, datetime(2026, 11, 20, 8, 0)),
+        _insertar_evento(sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Peatón"], 2.5, datetime(2026, 11, 20, 8, 0)),
         _insertar_evento(sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Automóvil"], 0.7, datetime(2026, 11, 20, 9, 0)),
         _insertar_evento(sesion_prueba, ids_catalogo["interseccion"], ids_catalogo["Automóvil"], 3.0, datetime(2026, 11, 20, 10, 0)),
     ]

@@ -1,13 +1,18 @@
-"""Endpoint de ingesta para /admin (D-14, D-20)."""
+"""Endpoint de ingesta para /admin (D-14, D-20) — solo administración (D-04)."""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth import require_rol
 from app.db import get_session
 from app.providers.base import FuenteNoDisponible
 from app.schemas.api import EstadoIngestaDTO
 from app.services.ingesta import DecisionesBloqueanPurga, FuenteYaCargada, ServicioIngesta
 
-router = APIRouter(prefix="/admin/ingesta", tags=["administración"])
+router = APIRouter(
+    prefix="/admin/ingesta",
+    tags=["administración"],
+    dependencies=[Depends(require_rol("administracion"))],
+)
 
 
 def _servicio(session: Session) -> ServicioIngesta:

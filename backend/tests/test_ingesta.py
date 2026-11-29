@@ -406,11 +406,63 @@ def test_escenario_demo_se_siembra_tras_cargar(
     assert vencido.fecha_objetivo < date.today()
     assert sesion_prueba.query(Ejecucion).filter(Ejecucion.decision_id == vencido.id).count() == 0
 
+    # Ajuste 4 (26-nov-2026): el caso vencido nace con una recomendacion real
+    # del catalogo, coherente con la causa de su evento (misma causa_probable_id).
+    from app.models import RecomendacionCatalogo
+
+    assert vencido.recomendacion_id is not None
+    recomendacion_vencido = sesion_prueba.get(RecomendacionCatalogo, vencido.recomendacion_id)
+    assert recomendacion_vencido is not None
+    from app.models import EventoNearness
+
+    evento_vencido = sesion_prueba.get(EventoNearness, vencido.evento_id)
+    if evento_vencido.causa_probable_id is not None:
+        assert recomendacion_vencido.causa_probable_id == evento_vencido.causa_probable_id
+
     # Todo nace con la marca de datos simulados.
     evento_demo = sesion_prueba.get(type(decision_demo), decision_demo.id).evento_id
     from app.models import EventoNearness
 
     assert sesion_prueba.get(EventoNearness, evento_demo).es_simulado is True
+
+
+def test_parche_idempotencia_caso_vencido_sin_recomendacion(
+    cliente_con_datos: TestClient, sesion_prueba
+) -> None:
+    """Ajuste 4 (26-nov-2026): en una BD ya cargada, el sembrado actualiza la
+    decision vencida sin recomendacion (mismo id, sin duplicar) y deja intacta
+    la idempotencia del resto del escenario demo (1 ejecucion, 1 evidencia).
+
+    Se invoca sembrar_escenario_demo por sesion: la guardia 409 de la API
+    bloquea recargar mientras existan decisiones sobre eventos simulados.
+    """
+    from app.models import Decision, Evidencia, Ejecucion
+    from app.services.generador import CASO_VENCIDO_DEMO
+    from app.services.ingesta import sembrar_escenario_demo
+
+    vencido = (
+        sesion_prueba.query(Decision)
+        .filter(Decision.texto_final == CASO_VENCIDO_DEMO)
+        .one()
+    )
+    id_original = vencido.id
+    vencido.recomendacion_id = None
+    sesion_prueba.commit()
+
+    sembrar_escenario_demo(sesion_prueba)
+
+    sesion_prueba.expire_all()
+    vencido_tras = sesion_prueba.get(Decision, id_original)
+    assert vencido_tras is not None
+    assert vencido_tras.recomendacion_id is not None
+    assert (
+        sesion_prueba.query(Decision)
+        .filter(Decision.texto_final == CASO_VENCIDO_DEMO)
+        .count()
+        == 1
+    )
+    assert sesion_prueba.query(Ejecucion).count() == 1
+    assert sesion_prueba.query(Evidencia).count() == 1
 
 
 def test_escenario_demo_es_idempotente_en_recargar(cliente_con_datos: TestClient, sesion_prueba) -> None:

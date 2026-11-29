@@ -122,24 +122,24 @@ Plans:
   2. Se generan los 4 documentos de exportación (ficha PDF, informe, comparativo PDF, Excel crudo).
   3. El manejo de videos y datos personales cumple las salvaguardas de Ley 1581 definidas para el piloto.
 **UI hint**: yes — pantalla de login, vistas diferenciadas por rol y administración de usuarios/catálogo
-**Plans**: 6 plans
+**Plans**: 6/6 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 05-01-PLAN.md — Tracer de autenticación: login end-to-end (sesión en BD con cookie httpOnly, pwdlib argon2, seed del admin), matriz de permisos server-side en los routers existentes con propiedad de casos (D-01) y expiración de sesión por inactividad server-side (D-07)
+- [x] 05-01-PLAN.md — Tracer de autenticación: login end-to-end (sesión en BD con cookie httpOnly, pwdlib argon2, seed del admin), matriz de permisos server-side en los routers existentes con propiedad de casos (D-01) y expiración de sesión por inactividad server-side (D-07)
 
 **Wave 2** *(bloqueado por 05-01)*
-- [ ] 05-02-PLAN.md — /media autenticado con bitácora de descargas (D-10) y administración de usuarios desde /admin (D-04/D-05/D-06/D-08, sketch 012)
-- [ ] 05-06-PLAN.md — Aviso de inactividad en la interfaz: modal a los 28 min, renovación y cierre a los 30 (D-07)
+- [x] 05-02-PLAN.md — /media autenticado con bitácora de descargas (D-10) y administración de usuarios desde /admin (D-04/D-05/D-06/D-08, sketch 012)
+- [x] 05-06-PLAN.md — Aviso de inactividad en la interfaz: modal a los 28 min, renovación y cierre a los 30 (D-07)
 
 **Wave 3** *(bloqueado por 05-02)*
-- [ ] 05-03-PLAN.md — Vistas por rol: menú y aterrizaje por rol (sketch 011), acciones condicionadas y vista "Mis casos" del rol operación (D-01)
+- [x] 05-03-PLAN.md — Vistas por rol: menú y aterrizaje por rol (sketch 011), acciones condicionadas y vista "Mis casos" del rol operación (D-01)
 
 **Wave 4** *(bloqueado por 05-03)*
-- [ ] 05-04-PLAN.md — Exportación: los 4 documentos (ficha PDF, informe Excel con rango libre, comparativo PDF, Excel crudo de 3 hojas) con escalonado por rol (D-02), marca de simulados (D-15) y manuales actualizados
+- [x] 05-04-PLAN.md — Exportación: los 4 documentos (ficha PDF, informe Excel con rango libre, comparativo PDF, Excel crudo de 3 hojas) con escalonado por rol (D-02), marca de simulados (D-15) y manuales actualizados
 
 **Wave 5** *(bloqueado por 05-02; solapamiento de archivos con 05-04)*
-- [ ] 05-05-PLAN.md — CRUD del catálogo de recomendaciones/causas (D-04, D-13 de Fase 3): API de administración con guard de referencias + sección en /admin con el patrón del sketch 012
+- [x] 05-05-PLAN.md — CRUD del catálogo de recomendaciones/causas (D-04, D-13 de Fase 3): API de administración con guard de referencias + sección en /admin con el patrón del sketch 012
 
 ---
 *Roadmap creado: 2026-11-14 desde /gsd-explore con fuente `Idea/Context/ALCANCE_PANEL_DECISION.md`*

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Prioridad } from "../api/cliente";
 import { claseBanda, formatoFechaHora, formatoPet, textoBanda } from "../utils/formato";
+import { useSesion } from "../contexto/SesionContexto";
 
 interface PanelExplicacionProps {
   prioridad: Prioridad | null;
@@ -33,6 +34,11 @@ export default function PanelExplicacion({
 }: PanelExplicacionProps) {
   const filaQueAbrio = useRef<HTMLElement | null>(null);
   const navegar = useNavigate();
+  // Fase 5 (sketch 011): «Decidir este caso» solo para decisión/
+  // administración — consulta y operación ven el panel en solo lectura
+  // (el backend rechaza el POST con 403; ocultar el botón es UX).
+  const { sesion } = useSesion();
+  const puedeDecidir = sesion?.rol === "decision" || sesion?.rol === "administracion";
 
   useEffect(() => {
     if (!abierto) return;
@@ -126,19 +132,26 @@ export default function PanelExplicacion({
           </div>
         </div>
         {/* D-01: ÚNICO punto de entrada al flujo de decisión — pie con borde
-            superior punteado; el panel queda intacto como vista previa rápida. */}
+            superior punteado; el panel queda intacto como vista previa rápida.
+            Fase 5: solo visible para decisión/administración (sketch 011). */}
         <div className="cp-panel-pie">
-          <span>¿Listo para decidir? El flujo completo se abre en una pantalla dedicada.</span>
-          <button
-            type="button"
-            className="cp-btn-decidir"
-            onClick={() => {
-              enCerrar();
-              navegar(`/evento/${prioridad.id}`);
-            }}
-          >
-            Decidir este caso
-          </button>
+          {puedeDecidir ? (
+            <>
+              <span>¿Listo para decidir? El flujo completo se abre en una pantalla dedicada.</span>
+              <button
+                type="button"
+                className="cp-btn-decidir"
+                onClick={() => {
+                  enCerrar();
+                  navegar(`/evento/${prioridad.id}`);
+                }}
+              >
+                Decidir este caso
+              </button>
+            </>
+          ) : (
+            <span>Solo los roles de decisión pueden registrar decisiones sobre este caso.</span>
+          )}
         </div>
       </Modal.Body>
     </Modal>

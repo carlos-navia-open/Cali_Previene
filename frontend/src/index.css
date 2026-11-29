@@ -46,6 +46,13 @@
   --cp-font-mono: "IBM Plex Mono", monospace;
 }
 
+html {
+  /* Fix 26-nov-2026: el área de scroll horizontal fuera del body pintaba
+     blanco (html sin fondo) — mismo fondo institucional para que nunca
+     haya franja blanca aunque un elemento desborde. */
+  background-color: var(--cp-fondo);
+}
+
 body {
   background-color: var(--cp-fondo);
   font-family: var(--cp-font-texto);
@@ -1348,6 +1355,20 @@ td.cp-pet-titular,
   text-align: center;
 }
 
+/* Ajuste 3: línea destacada de críticos (cifra titular servida por el
+   backend) — mismo peso visual que la frase de impacto. */
+.linea-criticos {
+  max-width: 640px;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: var(--cp-radio-md);
+  border: 1px solid var(--cp-borde);
+  background-color: var(--cp-fondo);
+  color: var(--cp-tinta);
+  text-align: center;
+}
+
 .conteos-wrap {
   max-width: 640px;
 }
@@ -1493,6 +1514,97 @@ td.cp-pet-titular,
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  /* UAT 26-nov-2026: dentro del menú de usuario el nombre trunca con
+     elipsis si aprieta (p. ej. "Administrador del sistema") — el dropdown
+     nunca desborda la barra (fix de la franja blanca). */
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* UAT 26-nov-2026 (2ª iteración): toggle del menú de usuario — SOLO un
+   icono de persona sencillo; el menú guarda nombre, rol y acciones. */
+.cp-menu-usuario-toggle {
+  color: #fff;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 9999px;
+}
+
+.cp-menu-usuario-toggle::after {
+  display: none; /* sin la flechita de dropdown — el icono habla solo */
+}
+
+.cp-menu-usuario-toggle:hover,
+.cp-menu-usuario-toggle:focus,
+.cp-menu-usuario-toggle.show {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Encabezados del menú de usuario: nombre destacado + rol en pequeño. */
+.cp-menu-usuario-nombre {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cp-tinta);
+  padding-bottom: 2px;
+}
+
+.cp-menu-usuario-rol {
+  font-size: 12px;
+  color: var(--cp-gris);
+  padding-top: 0;
+}
+
+/* UAT 26-nov-2026 (5ª iteración): "Cerrar sesión" como botón azul dentro
+   del menú — estilo pill primario al pasar el mouse y en reposo. */
+.cp-menu-item-primario {
+  color: var(--cp-teal) !important;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid var(--cp-teal);
+  border-radius: 8px;
+  margin: 4px 12px 8px;
+  width: calc(100% - 24px);
+}
+
+.cp-menu-item-primario:hover,
+.cp-menu-item-primario:focus {
+  background-color: var(--cp-teal);
+  color: #fff !important;
+}
+
+[data-testid="chip-identidad"] {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.navbar-nav {
+  max-width: 100%;
+}
+
+/* UAT 26-nov-2026 (4ª iteración): el hamburger junto a "Cali Previene" —
+   Bootstrap lo pega al borde derecho con margin-left:auto; se lo quitamos
+   y queda justo después de la marca, a la izquierda. */
+.cp-navbar-toggle {
+  margin-left: 0;
+  margin-right: 12px;
+}
+
+/* UAT 26-nov-2026: el collapse del navbar (flex) deja que la navegación y
+   el menú de usuario envuelvan a una segunda fila cuando el ancho aprieta
+   (768–991px) — jamás desbordan el body (franja blanca). */
+.navbar-collapse {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.navbar-collapse > .navbar-nav {
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 /* Pares por privilegio del tag de rol (colores existentes del tema).
@@ -1507,4 +1619,195 @@ td.cp-pet-titular,
   background-color: #eef1f6;
   color: var(--cp-texto-secundario);
   border-color: var(--cp-borde);
+}
+
+/* ---------------------------------------------------------------- usuarios y roles (Fase 5, sketch 012)
+   Tabla densa de la administración de usuarios: tags de rol por privilegio
+   (pares existentes del tema), inactivo tachado/gris, tarjetas-radio 2×2
+   del modal con radios reales agrupados (D-08). */
+.cp-rol-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.cp-rol-tag.consulta {
+  background-color: #eef1f6;
+  color: var(--cp-texto-secundario);
+  border-color: var(--cp-borde);
+}
+
+.cp-rol-tag.decision {
+  background-color: var(--cp-teal-fondo);
+  color: var(--cp-teal);
+  border-color: #bcd8d2;
+}
+
+.cp-rol-tag.operacion {
+  background-color: var(--cp-alto-fondo);
+  color: var(--cp-alto);
+  border-color: #ecd5c0;
+}
+
+.cp-rol-tag.administracion {
+  background-color: var(--cp-critico-fondo);
+  color: var(--cp-critico);
+  border-color: #f0cdc7;
+}
+
+/* Inactivo: tachado y gris — visible pero sin acceso (D-05). */
+.cp-usuario-inactivo .fw-semibold {
+  color: var(--cp-texto-suave);
+  text-decoration: line-through;
+}
+
+.cp-avatar-sm {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background-color: var(--cp-tinta);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex: none;
+}
+
+.cp-usuario-inactivo .cp-avatar-sm {
+  background-color: #a7b0c2;
+}
+
+.cp-usuario-cuenta {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  color: var(--cp-texto-suave);
+}
+
+.cp-estado-activo {
+  color: var(--cp-teal);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.cp-estado-inactivo {
+  color: var(--cp-texto-suave);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.cp-accion-peligro {
+  color: var(--cp-critico) !important;
+}
+
+/* Tarjetas-radio de rol en el modal (D-08): radios REALES agrupados —
+   flechas del teclado cambian la selección; imposible enviar sin rol. */
+.cp-roles-radio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cp-rol-op {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--cp-borde);
+  border-radius: var(--cp-radio-md);
+  cursor: pointer;
+  background: var(--cp-superficie);
+}
+
+.cp-rol-op:has(input:checked) {
+  border-color: var(--cp-teal);
+  background: var(--cp-teal-fondo);
+  box-shadow: 0 0 0 1px var(--cp-teal);
+}
+
+.cp-rol-op input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.cp-rol-op .r-nombre {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--cp-tinta);
+}
+
+.cp-rol-op .r-desc {
+  font-size: 12px;
+  color: var(--cp-texto-secundario);
+}
+
+.cp-rol-op:has(input:focus-visible) {
+  outline: 2px solid var(--cp-foco);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------
+   Sketch 013 — Exportación de documentos (05-04).
+   Cuadrícula de fichas: una tarjeta por documento, cada una con su
+   propio estado (Generando… afecta solo a su ficha, no a la página).
+------------------------------------------------------------------ */
+
+.cp-fichas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 16px;
+}
+
+.cp-ficha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--cp-superficie);
+  border: 1px solid var(--cp-borde);
+  border-radius: var(--cp-radio-md);
+  padding: 18px 16px;
+}
+
+.cp-ficha .cp-ficha-titulo {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cp-tinta);
+  margin: 0;
+}
+
+.cp-ficha .cp-ficha-desc {
+  font-size: 13px;
+  color: var(--cp-texto-secundario);
+  margin: 0;
+  flex-grow: 1;
+}
+
+.cp-ficha .d-icono {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.cp-ficha .d-formato {
+  font-family: var(--cp-fuente-mono, "IBM Plex Mono", monospace);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: var(--cp-teal-fondo);
+  color: var(--cp-teal, #0f766e);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+/* D-15: banner de marca de simulados, visible en toda la sección. */
+.cp-banner-simulados {
+  border-left: 4px solid var(--cp-amarillo, #b45309);
 }

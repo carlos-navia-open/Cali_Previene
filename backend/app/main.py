@@ -16,7 +16,10 @@ from app import db as db_module
 from app.config import BACKEND_ROOT
 from app.db import Base, asegurar_directorios_runtime
 from app.routers import (
+    admin_bitacora,
+    admin_catalogos,
     admin_ingesta,
+    admin_usuarios,
     auth,
     catalogos,
     comparativos,
@@ -24,6 +27,8 @@ from app.routers import (
     detalle_evento,
     eventos,
     ejecucion,
+    exportaciones,
+    media,
     parametros,
     prioridades,
     seguimiento,
@@ -68,7 +73,10 @@ def salud() -> dict:
     return {"status": "ok"}
 
 
+app.include_router(admin_bitacora.router, prefix="/api")
+app.include_router(admin_catalogos.router, prefix="/api")
 app.include_router(admin_ingesta.router, prefix="/api")
+app.include_router(admin_usuarios.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(catalogos.router, prefix="/api")
 app.include_router(comparativos.router, prefix="/api")
@@ -76,24 +84,27 @@ app.include_router(decisiones.router, prefix="/api")
 app.include_router(detalle_evento.router, prefix="/api")
 app.include_router(eventos.router, prefix="/api")
 app.include_router(ejecucion.router, prefix="/api")
+app.include_router(exportaciones.router, prefix="/api")
+app.include_router(media.router)
 app.include_router(parametros.router, prefix="/api")
 app.include_router(prioridades.router, prefix="/api")
 app.include_router(seguimiento.router, prefix="/api")
 
 # D-22/D-23, cierre de G-01-13: contrato ÚNICO de URL de clips — el árbol de
 # URLs espeja el árbol de disco: /media/clips/{slug}{extensión} se sirve desde
-# backend/static/clips/{slug}{extensión}. El montaje apunta a la raíz estática
-# (backend/static), NO a la carpeta de clips: así el segmento "clips" de la
-# URL corresponde con la carpeta real y no queda duplicado (tener dos rutas
-# para el mismo archivo era la ambigüedad que produjo el 404 del UAT).
+# backend/static/clips/{slug}{extensión}. Fase 5 (ROLE-03/T-5-09): el mount
+# estático anónimo se RETIRA — el router app/routers/media.py sirve el mismo
+# árbol CON sesión (401 sin cookie) y bitácora de evidencias (D-10). El
+# contrato de URL no cambia: los elementos video/img siguen apuntando a
+# /media/... y el navegador envía la cookie same-origin sola.
 # El guard del catch-all del SPA sigue excluyendo media/ (Pitfall 6).
 raiz_static = BACKEND_ROOT / "static"
 (raiz_static / "clips").mkdir(parents=True, exist_ok=True)
-# D-03 (Fase 4): la carpeta de evidencias vive junto a la de clips — el mount
-# /media ya sirve todo el árbol estático, así que /media/evidencias/{archivo}
-# corresponde con backend/static/evidencias/{archivo} (patrón G-01-13).
+# D-03 (Fase 4): la carpeta de evidencias vive junto a la de clips — el
+# router de media sirve todo el árbol estático, así que
+# /media/evidencias/{archivo} corresponde con backend/static/evidencias/{archivo}
+# (patrón G-01-13).
 (raiz_static / "evidencias").mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=raiz_static), name="media")
 
 # SPA de producción (demo sin Node): montaje condicional para que dev y los
 # tests de pytest no revienten al importar main.py antes del primer build

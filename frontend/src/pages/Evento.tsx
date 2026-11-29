@@ -15,6 +15,7 @@ import {
 } from "../api/cliente";
 import ConfirmacionAccion from "../components/ConfirmacionAccion";
 import FormularioDecision from "../components/FormularioDecision";
+import { useSesion } from "../contexto/SesionContexto";
 import ReproductorEvidencia from "../components/ReproductorEvidencia";
 import SelectorCausa from "../components/SelectorCausa";
 import TarjetaRecomendacion from "../components/TarjetaRecomendacion";
@@ -35,6 +36,12 @@ export default function Evento() {
   const { id } = useParams();
   const navigate = useNavigate();
   const valido = id !== undefined && /^\d+$/.test(id);
+  // Fase 5 (sketch 011, D-01..D-04): las ACCIONES se condicionan por rol —
+  // la información es transversal; la frontera real es require_rol (05-01).
+  // puedeEjecutarOCerrar: la ruta /ejecucion/:id ya se guarda con roles en
+  // App.tsx (RutaProtegida), así que aquí solo la decisión se condiciona.
+  const { sesion } = useSesion();
+  const puedeDecidir = sesion?.rol === "decision" || sesion?.rol === "administracion";
 
   const [detalle, setDetalle] = useState<DetalleEvento | null>(null);
   const [causas, setCausas] = useState<CausaProbable[]>([]);
@@ -328,8 +335,12 @@ export default function Evento() {
             <dd>{detalle.fuente}</dd>
             <dt>Periodo</dt>
             <dd>{detalle.periodo || "—"}</dd>
-            <dt>Casi-accidentes críticos en el periodo</dt>
-            <dd>{detalle.recurrencia_critica} eventos críticos en el periodo</dd>
+            {/* Ajuste 2 (2026-11-26): el rótulo lleva el alcance completo
+                (intersección + mes + criterio); el valor no lo repite. */}
+            <dt>
+              Casi-accidentes críticos de esta intersección en {detalle.periodo || "—"} (PET &lt; 1 s)
+            </dt>
+            <dd>{detalle.recurrencia_critica} eventos críticos</dd>
             <dt>Criterio aplicado</dt>
             <dd>{detalle.criterio}</dd>
             <dt>Limitación</dt>
@@ -388,7 +399,9 @@ export default function Evento() {
               lo escondía SIEMPRE para decisiones nuevas. C-1 permite anular
               cualquier vigente no anulada (el backend rechaza los demás
               estados con 409 operable). */}
-          {vigente.estado !== "anulada" && (
+          {/* Fase 5 (sketch 011): anular es acción de decisión — solo
+              decisión/administración la ven (el backend rechaza con 403). */}
+          {puedeDecidir && vigente.estado !== "anulada" && (
             <button
               type="button"
               className="btn btn-outline-danger"
@@ -449,7 +462,7 @@ export default function Evento() {
         </section>
       )}
 
-      {vigente?.estado === "seguimiento" && (
+      {puedeDecidir && vigente?.estado === "seguimiento" && (
         <section className="cp-tarjeta" data-testid="acciones-decisor">
           <h2 className="cp-seccion-titulo">Acciones del decisor</h2>
           {cerradoOk && <Alert variant="success">Caso cerrado ✓</Alert>}
@@ -481,7 +494,10 @@ export default function Evento() {
         </section>
       )}
 
-      {/* Paso 3: registro de la decisión (D-06/D-09/D-10). */}
+      {/* Paso 3: registro de la decisión (D-06/D-09/D-10) — SOLO roles con
+          facultad de decisión (sketch 011: lo prohibido ni aparece; consulta
+          y operación ven el detalle en solo lectura). */}
+      {puedeDecidir && (
       <section className="cp-tarjeta" id="paso-registro">
         <h2 className="cp-seccion-titulo">
           <span className="cp-num-paso" aria-hidden="true">3</span> Registrar decisión
@@ -504,6 +520,7 @@ export default function Evento() {
           </>
         )}
       </section>
+      )}
 
       <ConfirmacionAccion
         titulo="Anular decisión"

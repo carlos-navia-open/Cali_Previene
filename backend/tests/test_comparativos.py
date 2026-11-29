@@ -152,6 +152,12 @@ def test_comparativo_ventanas_conteos_y_pet_minimo(
     assert cuerpo["pet_minimo_antes"] == 0.5
     assert cuerpo["pet_minimo_despues"] == 1.2
 
+    # Ajuste 3: cifra titular de críticos calculada en el backend (1 antes →
+    # 0 después: −100 %).
+    assert cuerpo["criticos_antes"] == 1
+    assert cuerpo["criticos_despues"] == 0
+    assert cuerpo["disminucion_criticos_pct"] == 100.0
+
     # D-13: la ventana después ya cumple las 4 semanas (fecha real de agosto).
     assert cuerpo["ventana_completa"] is True
     assert cuerpo["dias_restantes"] is None
@@ -206,6 +212,58 @@ def test_comparativo_ventana_parcial_con_aviso_honesto(
     # Los datos parciales viajan igual (D-13).
     assert cuerpo["conteos_despues"] == {"critico": 0, "alto": 0, "moderado": 1}
     assert cuerpo["conteos_antes"] == {"critico": 1, "alto": 0, "moderado": 0}
+    # Ajuste 3: el backend NO oculta las cifras aunque la ventana esté parcial
+    # — viajan igual (criticos_antes 1 → 0 después: −100 %). El gating de
+    # presentación ("Pendiente") vive en el frontend (Comparativo.tsx).
+    assert cuerpo["criticos_antes"] == 1
+    assert cuerpo["criticos_despues"] == 0
+    assert cuerpo["disminucion_criticos_pct"] == 100.0
+
+
+def test_disminucion_criticos_sin_criticos_antes_es_none(
+    cliente: TestClient, catalogo: dict, sesion_prueba: Session
+) -> None:
+    """Ajuste 3: sin críticos en la ventana antes, el % de disminución NO es
+    computable — viaja None (no se inventa 0 ni 100), aunque haya críticos
+    después o las ventanas estén completas."""
+    inter = Interseccion(nombre="Calle 9 - Carrera 50")
+    actor = ActorVial(nombre="Motocicleta", peso_relativo=1.0)
+    sesion_prueba.add_all([inter, actor])
+    sesion_prueba.flush()
+
+    # Solo eventos alto/moderado en ambas ventanas (ningún crítico).
+    _insertar_evento(sesion_prueba, inter.id, actor.id, 1.5, datetime(2026, 8, 1, 8, 0))
+    _insertar_evento(sesion_prueba, inter.id, actor.id, 3.5, datetime(2026, 8, 10, 8, 0))
+    _insertar_evento(sesion_prueba, inter.id, actor.id, 1.2, datetime(2026, 8, 20, 8, 0))
+    _insertar_evento(sesion_prueba, inter.id, actor.id, 4.0, datetime(2026, 9, 1, 8, 0))
+
+    ev = sesion_prueba.query(EventoNearness).filter(EventoNearness.interseccion_id == inter.id).first()
+    decision = Decision(
+        evento_id=ev.id,
+        version=1,
+        estado="seguimiento",
+        recomendacion_id=catalogo["recomendacion_id"],
+        responsable_id=catalogo["responsable_id"],
+        registrado_por_id=catalogo["registrado_por_id"],
+    )
+    sesion_prueba.add(decision)
+    sesion_prueba.flush()
+    sesion_prueba.add(
+        Ejecucion(
+            decision_id=decision.id,
+            responsable_id=catalogo["responsable_id"],
+            nota="Intervención sin críticos previos",
+            fecha_real=FECHA_REAL,
+        )
+    )
+    sesion_prueba.commit()
+
+    respuesta = cliente.get(f"/api/comparativos/{inter.id}")
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["criticos_antes"] == 0
+    assert cuerpo["criticos_despues"] == 0
+    assert cuerpo["disminucion_criticos_pct"] is None
 
 
 def test_comparativo_recalcula_con_umbrales_vigentes_sin_tocar_pet(

@@ -23,6 +23,10 @@ function comparativoBase(sobre: Partial<Comparativo>): Comparativo {
     conteos_despues: { critico: 0, alto: 2, moderado: 11 },
     pet_minimo_antes: 0.74,
     pet_minimo_despues: 1.8,
+    // Ajuste 3: cifra titular de críticos servida por el backend.
+    criticos_antes: 3,
+    criticos_despues: 0,
+    disminucion_criticos_pct: 100,
     ventana_completa: true,
     dias_restantes: null,
     ...sobre,
@@ -95,6 +99,11 @@ describe("Comparativo antes/después (sketch 009, COMP-01/02)", () => {
       "El evento más peligroso pasó de 0,74 s a 1,80 s — salió de la banda crítica.",
     );
 
+    // Ajuste 3: línea destacada de críticos con la cifra SERVIDA por el
+    // backend — el cliente nunca deriva conteos.
+    const criticos = screen.getByTestId("linea-criticos");
+    expect(criticos.textContent).toBe("Eventos críticos: 3 → 0 (−100 %)");
+
     // Tabla de conteos por banda con tendencia.
     const tabla = screen.getByTestId("tabla-conteos");
     expect(tabla.textContent).toContain("Crítico");
@@ -138,20 +147,51 @@ describe("Comparativo antes/después (sketch 009, COMP-01/02)", () => {
     expect(screen.getByTestId("frase-impacto").textContent).toContain("sigue en la banda");
   });
 
-  test("Test 3: aviso honesto D-13 con ventana parcial — el dato parcial se muestra igual", async () => {
+  test("Test 3: ventana parcial — 'Pendiente' en después, tendencia '—', frase neutra y aviso conservado (ajuste 3)", async () => {
     simularApi({
       comparativo: comparativoBase({
         ventana_completa: false,
-        dias_restantes: 9,
+        dias_restantes: 5,
       }),
     });
     montar();
 
+    // Aviso honesto D-13 conservado.
     const aviso = await screen.findByTestId("aviso-parcial");
-    expect(aviso.textContent).toContain("9");
+    expect(aviso.textContent).toContain("5");
     expect(aviso.textContent).toContain("2026-08-15");
-    // El dato parcial viaja igual — la tabla y el duelo están presentes.
-    expect(screen.getByTestId("tabla-conteos")).toBeInTheDocument();
+
+    const bloque = await screen.findByTestId("comparativo-bloque");
+
+    // Tabla: la columna después muestra "Pendiente" (nunca parciales como
+    // finales), la tendencia es "—" (sin flechas) y la columna antes SÍ
+    // muestra sus conteos.
+    const tabla = screen.getByTestId("tabla-conteos");
+    expect(tabla.textContent).toContain("Pendiente");
+    expect(tabla.textContent).not.toContain("▼");
+    expect(tabla.textContent).not.toContain("▲");
+    expect(tabla.textContent).toContain("3");
+    expect(tabla.textContent).toContain("5");
+    expect(tabla.textContent).toContain("9");
+
+    // Duelo: "Pendiente" en el lado después.
+    expect(bloque.textContent).toContain("PET mínimo · 4 semanas después");
+    expect(bloque.textContent).toContain("Pendiente");
+    // El lado antes conserva su cifra.
+    expect(bloque.textContent).toContain("0,74 s");
+
+    // Frase de impacto reemplazada por el texto neutro con los días restantes.
+    const frase = screen.getByTestId("frase-impacto");
+    expect(frase.textContent).toBe(
+      "El comparativo se completa cuando la ventana después cumpla 4 semanas; faltan 5 días.",
+    );
+
+    // Línea de críticos: "Pendiente" (sin cifras parciales).
+    const criticos = screen.getByTestId("linea-criticos");
+    expect(criticos.textContent).toBe("Eventos críticos: Pendiente");
+
+    // La marca DATOS SIMULADOS sigue presente en este estado.
+    expect(bloque.textContent).toContain("DATOS SIMULADOS");
   });
 
   test("Test 4: selector de chips con preselección única y cambio de intersección", async () => {
@@ -173,6 +213,16 @@ describe("Comparativo antes/después (sketch 009, COMP-01/02)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
+        // Fase 5 (ROLE-01): identidad del SesionProveedor — sin ella el
+        // RutaProtegida redirige y el empty nunca se renderiza.
+        if (url.startsWith("/api/auth/me")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ nombre: "Funcionaria de decisión (demo)", usuario: "funcionaria.d", rol: "decision" }),
+            url,
+          };
+        }
         if (url.startsWith("/api/comparativos/")) {
           return { ok: false, status: 404, json: async () => ({ detail: "no tiene intervenciones" }), url };
         }
