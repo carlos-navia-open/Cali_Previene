@@ -31,6 +31,12 @@ function respuestaJson(datos: unknown, estado = 200): RespuestaFalsa {
   return { ok: estado < 400, status: estado, json: async () => datos };
 }
 
+/** WR-01 de 05-REVIEW: el 204 real de FastAPI (≥ 0.163) viaja SIN cuerpo —
+ * el objeto NO trae `json`, igual que el Response del navegador. */
+function respuesta204(): { ok: boolean; status: number } {
+  return { ok: true, status: 204 };
+}
+
 /**
  * Simula la API: GET estado y las tres operaciones del ciclo de ingesta.
  * `estadoActual` cambia con las llamadas, como el backend real.
@@ -159,7 +165,9 @@ function simularApi(opciones?: {
             409,
           );
         }
-        return respuestaJson(null, 204);
+        // WR-01 de 05-REVIEW: 204 SIN cuerpo (sin `json`) — ejercita el
+        // contrato real del borrado que antes se interpretaba como error.
+        return respuesta204();
       }
       if (url === "/api/parametros/bandas" && metodo === "PUT") {
         const cuerpo = JSON.parse(String(init?.body)) as { critico_max: number; alto_max: number };
@@ -455,6 +463,17 @@ describe("Sección Catálogo de recomendaciones (Fase 5, D-04/D-13 — sketch 01
         api.llamadas.some((l) => l.includes("DELETE") && l.includes("/recomendaciones/10")),
       ).toBe(true);
     });
+    // WR-01 de 05-REVIEW: el 204 sin cuerpo ya no se interpreta como error —
+    // éxito en español y el catálogo se recarga (GET tras el DELETE).
+    expect(await screen.findByTestId("exito-catalogo")).toHaveTextContent(
+      "Recomendación eliminada.",
+    );
+    const indiceDelete = api.llamadas.findIndex(
+      (l) => l.includes("DELETE") && l.includes("/recomendaciones/10"),
+    );
+    expect(api.llamadas.slice(indiceDelete + 1)).toContain(
+      "GET /api/admin/catalogo/recomendaciones",
+    );
   });
 
   test("Test C3: eliminar una causa en uso muestra el 409 del backend en español", async () => {

@@ -61,6 +61,8 @@ function simularApi(opciones?: {
   rol?: Rol;
   bitacoraFalla?: boolean;
   descargaPendiente?: Promise<void>;
+  /** Total del catálogo de eventos — > eventos.length activa el aviso de truncamiento (WR-3). */
+  eventosTotal?: number;
 }) {
   const rol: Rol = opciones?.rol ?? "administracion";
   vi.stubGlobal(
@@ -75,7 +77,12 @@ function simularApi(opciones?: {
         };
       }
       if (url.startsWith("/api/eventos")) {
-        return { ok: true, status: 200, json: async () => eventos, url };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ ...eventos, total: opciones?.eventosTotal ?? eventos.total }),
+          url,
+        };
       }
       if (url.startsWith("/api/intersecciones")) {
         return { ok: true, status: 200, json: async () => intersecciones, url };
@@ -261,5 +268,15 @@ describe("Exportar documentos (Fase 5, D-02/D-10/D-15 — sketch 013)", () => {
     expect(await screen.findByTestId("ficha-ficha")).toBeInTheDocument();
     // La sección de bitácora existe pero sin filas — la página sigue usable.
     expect(screen.getByTestId("seccion-bitacora")).toBeInTheDocument();
+  });
+
+  test("Test 8: aviso de truncamiento cuando el catálogo tiene más eventos que la primera página (WR-3 de 05-REVIEW)", async () => {
+    simularApi({ rol: "consulta", eventosTotal: 5000 });
+    montar();
+
+    expect(await screen.findByTestId("ficha-ficha")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Mostrando los primeros 2 eventos de 5000/),
+    ).toBeInTheDocument();
   });
 });

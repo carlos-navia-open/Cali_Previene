@@ -1,221 +1,203 @@
 ---
 phase: 05-roles-seguridad-y-exportaci-n
 depth: standard
-files_reviewed: 69
+files_reviewed: 16
+files_reviewed_list:
+  - backend/app/auth.py
+  - backend/app/config.py
+  - backend/app/main.py
+  - backend/app/routers/admin_catalogos.py
+  - backend/app/routers/admin_usuarios.py
+  - backend/app/routers/auth.py
+  - backend/app/routers/exportaciones.py
+  - backend/app/services/exportacion_xlsx.py
+  - backend/tests/test_usuarios.py
+  - frontend/src/App.tsx
+  - frontend/src/api/cliente.ts
+  - frontend/src/components/AvisoInactividad.tsx
+  - frontend/src/components/Layout.tsx
+  - frontend/src/contexto/SesionContexto.tsx
+  - frontend/src/pages/Exportar.test.tsx
+  - frontend/src/pages/Exportar.tsx
 status: issues_found
 findings:
   critical: 0
-  warning: 4
-  info: 12
-  total: 16
+  warning: 1
+  info: 2
+  total: 3
+  necessity: 0
 reviewed_at: 2026-11-29
-reviewer: gsd-code-reviewer (inline, orchestrator)
-scope_source: SUMMARY.md (05-01..05-06 key-files created+modified)
-verification_baseline: "backend 212 passed · frontend 131 passed · tsc --noEmit limpio (re-ejecutado durante la revisión)"
+reviewer: gsd-code-reviewer (revisión incremental post-fix)
+scope_source: "lista explícita del workflow (16 archivos); cambios desde diff_base = ea9c486 vía git diff ea9c486 -- backend frontend"
+verification_baseline: "backend 213 passed · frontend 132 passed · tsc --noEmit limpio (provisto por el workflow; NO re-ejecutado — revisión por lectura)"
 ---
 
-# Code Review — Fase 05: Roles, seguridad y exportación
+# Code Review — Fase 05 (re-revisión incremental post-fix)
 
-Revisión a profundidad `standard` de los 69 archivos del alcance de la fase
-(SUMMARY.md de los planes 05-01 a 05-06, sin `--files`). Los cambios de la fase
-están íntegramente en el working tree (sin commits), así que la revisión se hizo
-sobre el contenido actual de los archivos, con `git diff` de apoyo para los
-routers modificados.
+**Revisado:** 2026-11-29 · **Profundidad:** standard · **Archivos:** 16 · **Estado:** issues_found
 
-**Veredicto: sin hallazgos críticos.** La frontera de seguridad quedó bien
-construida: `require_rol` cableado en TODOS los routers (verificado por la matriz
-parametrizada de `test_roles_matriz.py`), guard de path traversal en `/media`
-(resolve + is_relative_to, con pruebas de la variante encoded `%2e%2e`),
-anti-enumeración con DUMMY_HASH, rotación de token en cada login, expiración
-deslizante server-side, `password_hash` ausente de todos los DTO (probado), guard
-de propiedad `CasoNoPropio` ANTES de la validación de contenido, y guards 409 que
-preservan la trazabilidad del catálogo. ADR-0002 quedó cerrado con evidencia.
+## Summary
 
-Los 4 hallazgos Warning son de experiencia de usuario, riesgo operativo y
-rendimiento — ninguno abre brecha de seguridad.
+Re-revisión incremental de los 16 archivos en alcance, centrada en los cambios del
+working tree desde `ea9c486` (los fixes documentados en `05-REVIEW-FIX.md`). Se leyó
+el contenido ACTUAL de cada archivo y el diff completo; como contexto de validación
+se leyeron además (solo lectura) `RutaProtegida.tsx`, `Admin.tsx`,
+`schemas/usuarios.py`, `services/exportacion_pdf.py`, `routers/eventos.py` y
+`pyproject.toml`.
+
+**Veredicto: los 13 fixes son correctos y completos; ninguno introdujo regresiones.**
+Los 3 hallazgos omitidos deliberadamente (IN-2 rate limiting, IN-9 `conteos.cerrados`,
+IN-11 cambio forzado de contraseña) siguen intactos — no empeoraron.
+
+La re-revisión adversarial encontró **1 Warning nuevo** — pre-existente, FUERA del
+diff de este pase: el manejo de respuestas 204 en `procesar` rompe el flujo de
+borrado del catálogo en la UI (el borrado SÍ ocurre, pero la interfaz reporta un
+error en inglés y no refresca la lista). Más 2 Info menores. Sin hallazgos críticos
+ni de la categoría necessity (referencia `necessity-review.md` leída; ningún
+hallazgo encaja en esa taxonomía).
+
+### Validación de los fixes (05-REVIEW-FIX.md)
+
+| Fix | Verificación (líneas leídas) | Resultado |
+|---|---|---|
+| WR-1 ruta duplicada | `App.tsx:86-97` — UNA sola declaración con `roles=["operacion","administracion"]`; `RutaProtegida.tsx:62-79` redirige al aterrizaje del rol + toast | ✅ correcto |
+| WR-2 auto-quite de rol | `admin_usuarios.py:132,145-149` — guard 409 ANTES del chequeo de duplicados; test nuevo `test_usuarios.py:247-267` afirma el 409 y el rol intacto en BD | ✅ correcto |
+| WR-3 aviso de truncado | `Exportar.tsx:35-40,55,186-193` + Test 8 (`Exportar.test.tsx:272-282`); contrato front-back verificado: `/api/eventos` acepta `limit≤1000` (`routers/eventos.py:51`) y sirve `total` (`eventos.py:37-39,81-88`) — sin 422 en el uso real | ✅ correcto |
+| WR-4 throttling de escritura | `auth.py:105-110` — ventana efectiva 30–31 min; el front cierra a los 30 min exactos (`SesionContexto.tsx:29-30`) → el front es más estricto que el server, sin 401 sorpresivos | ✅ correcto |
+| IN-1 cookie secure | `config.py:50-54` + `routers/auth.py:86-89` — activable con `COOKIES_SEGURAS`; `get_settings()` cacheada | ✅ correcto |
+| IN-3 purga de sesiones | `main.py:60-68` — misma condición de vencimiento que `usuario_actual` (`auth.py:89`); idempotente, solo al arrancar | ✅ correcto |
+| IN-4 imports xlsx | `exportacion_xlsx.py:20-21` — `timedelta`/`BytesIO` al tope; `io_bytes()` eliminado; usos directos en líneas 90, 127 y 214 | ✅ correcto |
+| IN-5 dict de ficha | `exportaciones.py:107-127` — dict base + `update` solo con `vigente`; sin cambio semántico: los valores `None` los cubre `_tabla_clave_valor` (`exportacion_pdf.py:59-63`); los 4 endpoints anotan `usuario: Usuario` (58, 160, 190, 239) | ✅ correcto |
+| IN-6 require_rol redundante | `admin_catalogos.py:35-39` — guard solo a nivel de router; sin `Depends` por endpoint | ✅ correcto |
+| IN-7 get-or-create Persona | documentado en el docstring de `crear_usuario` (`admin_usuarios.py:73-78`) — la opción "documentarlo" del hallazgo | ✅ conforme |
+| IN-8 descargarDocumento | `cliente.ts:950-953` — pasa por `pedir()` (manejo central de 401 + fallo de red en español) | ✅ correcto |
+| IN-10 copy de minutos | `AvisoInactividad.tsx:19,28,58-59` + `SesionContexto.tsx:176` — `MINUTOS_CIERRE − MINUTOS_AVISO = 2`, coherente con `MINUTOS_INACTIVIDAD = 30` del backend (`auth.py:32`) | ✅ correcto |
+| IN-12 fecha local | `Exportar.tsx:63` — `toLocaleDateString("en-CA")` (YYYY-MM-DD local, no UTC) | ✅ correcto |
+| (extra) Layout imports | `Layout.tsx:1-5` — formateo a 3 líneas | ✅ correcto |
+
+Notas de la validación adversarial de los fixes:
+
+- **WR-2:** FastAPI cachea dependencias por request, así que el doble
+  `usuario_actual` (router-level `require_rol` + `Depends(usuario_actual)` del
+  endpoint) ejecuta la resolución UNA sola vez — no hay segunda escritura ni
+  carrera con el throttle de WR-4.
+- **WR-4:** la expiración sigue evaluándose con la marca posiblemente desactualizada
+  (`auth.py:89`), lo que deja la ventana real entre 30 y 31 min; el cierre local del
+  front a los 30 min hace que el usuario nunca vea un 401 de inactividad sin aviso
+  previo.
+- **WR-3:** el aviso usa `eventos.length` real (honesto aunque el backend capara el
+  límite) y no aparece con catálogo vacío (`0 > 0` es falso).
 
 ---
 
 ## Warnings
 
-### WR-1: Ruta duplicada `/ejecucion/:decisionId` en App.tsx — el guard por rol de la segunda es código muerto
+### WR-01: `procesar` no maneja respuestas 204 — borrar causa/recomendación muestra un error falso y deja la lista desactualizada
 
-- **Archivo:** `frontend/src/App.tsx` (dos bloques `<Route path="/ejecucion/:decisionId">`)
-- **Evidencia:** la ruta se declara DOS veces: la primera (~línea 67) con
-  `<RutaProtegida>` SIN prop `roles`, y la segunda (~línea 103) con
-  `roles={["operacion", "administracion"]}`. React Router resuelve el empate por
-  orden de declaración: gana la PRIMERA, así que la restricción por rol nunca se
-  evalúa.
-- **Impacto:** un usuario `consulta` o `decision` que navegue directo a
-  `/ejecucion/123` ve la página de registro de ejecución en vez de ser redirigido
-  a su aterrizaje con el toast «Esa sección no está disponible para tu rol.»
-  (contrato sketch 011 «lo prohibido ni aparece»). NO es brecha de seguridad: el
-  backend rechaza el POST con 403 (`require_rol("operacion", "administracion")`
-  en `routers/ejecucion.py`) y el guard de propiedad bloquea a operación en casos
-  ajenos. Es una violación del contrato de UX y la prop `roles` es código muerto.
-- **Por qué no lo atraparon los tests:** `Seguimiento.test.tsx` y `MisCasos.test.tsx`
-  ejercitan la navegación como `operacion`/`decision`; ningún test monta
-  `/ejecucion/:id` a través de `App` con rol `consulta`.
-- **Sugerencia:** eliminar la PRIMERA declaración (la sin `roles`) y conservar la
-  restringida. Añadir un test que monte `/ejecucion/1` con `rol: "consulta"` y
-  afirme la redirección al aterrizaje.
+**Archivo:** `frontend/src/api/cliente.ts:104-128` (función `procesar`), con
+`cliente.ts:455-459` y `cliente.ts:500-504` (los dos DELETE), `Admin.tsx:330-341` y
+`Admin.tsx:373-384` (llamadores), `backend/app/routers/admin_catalogos.py:108-121` y
+`199-209` (endpoints que responden 204).
 
-### WR-2: `editar_usuario` permite al admin cambiar su propio rol — bloqueo operativo con un solo administrador
+**Categoría:** bug funcional (pre-existente — NO introducido por los fixes de este
+pase; sobrevivió a la revisión previa de 69 archivos).
 
-- **Archivo:** `backend/app/routers/admin_usuarios.py` (`editar_usuario`)
-- **Evidencia:** `desactivar_usuario` bloquea el auto-desactivo con 409
-  («No puede desactivar su propia cuenta.»), pero `editar_usuario` no tiene guard
-  equivalente: el admin puede enviarse a sí mismo `rol: "consulta"`.
-- **Impacto:** si hay un único administrador (el seed garantiza exactamente uno al
-  arrancar), el cambio de rol propio deja el sistema sin administrador — la
-  gestión de usuarios/catálogo/parámetros queda inaccesible y la recuperación
-  exige tocar la BD. Es el mismo riesgo que T-5-14 ya decidió prevenir por la vía
-  del desactivo.
-- **Sugerencia:** en `editar_usuario`, responder 409 cuando
-  `usuario_id == admin.id and cuerpo.rol != "administracion"` (inyectar
-  `admin: Usuario = Depends(usuario_actual)` como ya hace `desactivar_usuario`).
+**Issue (cadena verificada por lectura):**
 
-### WR-3: El selector de la ficha PDF se trunca a los primeros 1000 eventos del catálogo (~24k cargados)
+1. Los endpoints de borrado declaran `status_code=204` y devuelven `None`
+   (`admin_catalogos.py:108` y `:199`) — con FastAPI ≥ 0.163.1 (`pyproject.toml:7`)
+   la respuesta 204 viaja SIN cuerpo.
+2. En el front, ambos DELETE pasan por `procesar<null>`
+   (`cliente.ts:456-458` y `:501-503`).
+3. `procesar` solo protege la rama de error: cuando `respuesta.ok` es verdadero hace
+   `return (await respuesta.json()) as T;` (`cliente.ts:128`) SIN manejar el caso
+   204. En el navegador, `Response.json()` sobre un cuerpo vacío rechaza con
+   `SyntaxError` («Unexpected end of JSON input») — SIEMPRE, incluso cuando el
+   borrado fue exitoso.
+4. El llamador en `Admin.tsx` interpreta ese rechazo como fallo: `quitarRecomendacion`
+   (`Admin.tsx:334-341`) y `quitarCausa` (`Admin.tsx:377-384`) caen en el `catch`,
+   muestran `(error as Error).message` — un mensaje técnico EN INGLÉS del navegador,
+   violando la regla de literales en español del proyecto — y **se saltan
+   `recargarCatalogo()`**, así que la fila borrada sigue visible hasta que otro
+   re-render recargue el catálogo.
 
-- **Archivos:** `frontend/src/pages/Exportar.tsx` (`cargarEventosParaSelector` →
-  `listarEventos({ limit: 1000 })`), `frontend/src/api/cliente.ts` (`listarEventos`)
-- **Evidencia:** el dataset de demostración carga ~23.971 eventos (ver
-  `Admin.test.tsx`); la página `/exportar` pide `limit: 1000` sin paginación, sin
-  búsqueda y sin aviso de truncamiento.
-- **Impacto:** los eventos que no caen en la primera página del listado cronológico
-  no son seleccionables para la ficha PDF — la ficha (EXPORT-01) queda
-  inalcanzable para la gran mayoría del catálogo aunque el backend la serviría
-  sin problema (`/api/exportaciones/ficha/{id}` no tiene límite).
-- **Sugerencia:** mínimo viable — aviso visible cuando `respuesta.total > eventos.length`
-  («Mostrando los primeros 1000 eventos de N»). Mejora posterior — búsqueda por
-  intersección/fecha o selector que consuma `/api/prioridades` paginado.
+**Por qué no lo atrapó ninguna prueba:** los mocks de `fetch` de vitest siempre
+proveen `json: async () => ...` (p. ej. `Exportar.test.tsx:113-118`), así que el
+contrato 204-sin-cuerpo nunca se ejercita; los tests de backend usan TestClient/httpx
+y no parsean el 204.
 
-### WR-4: `usuario_actual` escribe en la BD en CADA request autenticado (amplificación de escritura en SQLite)
+**Fix sugerido (opción mínima, un lugar):**
 
-- **Archivo:** `backend/app/auth.py` (`usuario_actual`)
-- **Evidencia:** la ventana deslizante hace `sesion.ultima_actividad = ahora` +
-  `session.commit()` en todos los requests con sesión válida, incluidos los GET
-  de solo lectura. Con SQLite eso es una transacción de escritura por request
-  (bloqueo de archivo, churn de WAL si se habilita) que además compite con la
-  `cerradura_ingesta` de las operaciones de escritura reales.
-- **Impacto:** tolerable al escala del piloto (pocas sesiones concurrentes), pero
-  es el primer cuello de botella bajo carga y multiplica las oportunidades de
-  `database is locked`.
-- **Sugerencia:** throttle barato — solo escribir si la marca previa tiene más de
-  N segundos (p. ej. 60): `if ahora - sesion.ultima_actividad > timedelta(seconds=60):
-  sesion.ultima_actividad = ahora; session.commit()`. La ventana de 30 min sigue
-  siendo correcta con un error de ±1 min.
+```ts
+async function procesar<T>(respuesta: Response): Promise<T> {
+  if (!respuesta.ok) {
+    // ... manejo actual del error ...
+  }
+  // 204 No Content: sin cuerpo que parsear (DELETE de catálogo, etc.).
+  if (respuesta.status === 204) {
+    return null as T;
+  }
+  return (await respuesta.json()) as T;
+}
+```
+
+Alternativa equivalente: que los DELETE devuelvan 200 con un cuerpo JSON
+(`{"eliminado": true}`) — pero tocar `procesar` cubre cualquier 204 futuro.
 
 ---
 
 ## Info
 
-### IN-1: Cookie de sesión sin `secure=True` — recordar en el despliegue
+### IN-01: `seguirConectado` confunde «backend caído» con «sesión expirada»
 
-- **Archivos:** `backend/app/auth.py` (`NOMBRE_COOKIE`), `backend/app/routers/auth.py` (`set_cookie`)
-- La omisión es decisión documentada (nota de despliegue D-09; ADR-0002 ya exige
-  HTTPS en producción). Pendiente operativa: al desplegar tras HTTPS, activar
-  `secure=True` (idealmente como campo de `Settings`, p. ej. `cookies_seguras: bool`).
+**Archivo:** `frontend/src/contexto/SesionContexto.tsx:106-115`
 
-### IN-2: Sin rate limiting ni bloqueo por intentos en `POST /api/auth/login`
+**Issue:** el `catch` de `seguirConectado` trata CUALQUIER rechazo de
+`obtenerUsuarioActual()` como sesión muerta y llama a `cerrarPorInactividad()` — que
+escribe el flag `cp:sesion-expirada` en `sessionStorage` y navega a `/login`. Pero un
+fallo de red produce `ErrorApi` con `estado === 0` (`cliente.ts:137-141`): en ese caso
+la sesión del server puede seguir viva y el mensaje de «finalizó por inactividad» que
+muestra Login es engañoso (el problema es de conectividad). Área tocada por los fixes
+IN-10/WR-4, aunque el patrón es previo.
 
-- Argon2id encarece el brute-force por intento y el piloto corre local, pero no
-  hay ningún freno a nivel de endpoint. Suficiente para el piloto; anotar como
-  hardening futuro (p. ej. delay incremental o bloqueo temporal por usuario).
+**Fix:** distinguir el caso — `if (error instanceof ErrorApi && error.estado === 0)`
+mostrar un aviso de conectividad y reabrir el aviso de inactividad en lugar de cerrar
+la sesión.
 
-### IN-3: Las sesiones vencidas de usuarios que no vuelven nunca se purgan
+### IN-02: La bitácora de descargas de /exportar no se refresca tras descargar
 
-- `usuario_actual` borra la fila solo cuando ESE usuario regresa. Las filas de
-  sesiones abandonadas se acumulan indefinidamente (tabla `sesion`). Volumen
-  ínfimo en el piloto; una limpieza oportunista en el lifespan (borrar
-  `ultima_actividad < ahora - 30 min`) lo cierra.
+**Archivo:** `frontend/src/pages/Exportar.tsx:103-114` (`cargarBitacora` solo en el
+montaje, dependencias `[esAdministracion]`) frente a `ejecutar` (`Exportar.tsx:117`).
 
-### IN-4: `exportacion_xlsx.py` — `__import__("datetime").timedelta(days=1)` en línea y helper `io_bytes()` definido después de usarse
+**Issue:** para administración, la tabla de bitácora se carga una sola vez al montar;
+`ejecutar` no vuelve a llamar `cargarBitacora()` tras una descarga exitosa, de modo
+que la fila que la descarga ACABA de generar (D-10) no aparece hasta recargar la
+página. Pre-existente y menor — la sección se presenta como «Registro de descargas».
 
-- `generar_informe` usa `__import__("datetime").timedelta` porque `datetime` está
-  re-importado como clase desde el módulo; y `io_bytes()` se define tras
-  `generar_informe` aunque él la llama. Funciona, pero es opaco. Limpiar:
-  `from datetime import date, datetime, timedelta` y `from io import BytesIO` al
-  tope del módulo.
-
-### IN-5: `exportaciones.py` — anotaciones `usuario: object` que luego usan `usuario.id`, y diccionario de la ficha duplicado
-
-- Todos los endpoints tipan el usuario como `object` y luego acceden `usuario.id`
-  (mypy lo marcaría); donde se usa el id la anotación honesta es `Usuario`. Además
-  `descargar_ficha` duplica ~15 claves del dict entre la rama `vigente` y la rama
-  sin decisión — extraer la base común (`_datos_evento(evento, ...)`) y solo
-  añadir las claves de decisión en la rama correspondiente.
-
-### IN-6: `admin_catalogos.py` — `require_rol("administracion")` redundante por endpoint sobre el guard a nivel de router
-
-- El router ya declara `dependencies=[Depends(require_rol("administracion"))]`;
-  cada endpoint repite `usuario: object = Depends(require_rol("administracion"))`.
-  Inofensivo (doble verificación), pero ruidoso: basta `usuario_actual` si se
-  quiere el usuario, o nada si no se usa.
-
-### IN-7: Alta de usuarios — get-or-create de Persona sensible a mayúsculas y mapeo de rol catálogo
-
-- `crear_usuario` busca la Persona por `nombre` exacto: «ana perez» y «Ana Perez»
-  crean dos personas. Y el mapeo `rol="ejecucion" if cuerpo.rol == "operacion" else "decision"`
-  deja a un usuario de ACCESO `consulta` con Persona de catálogo «decision» —
-  inocuo hoy (los guards usan `Usuario.rol`), pero puede confundir en el catálogo
-  de personas. Considerar normalización (casefold) o al menos documentarlo.
-
-### IN-8: `descargarDocumento` usa `fetch` directo y se salta el manejo central de 401
-
-- Las descargas de `/api/exportaciones/*` no pasan por `pedir()`: un 401 (sesión
-  muerta justo al descargar) muestra el toast «Error 401» en /exportar sin
-  redirigir a /login. Inconsistencia menor con el manejo central de 401
-  (D-07/Pitfall 2); usar `pedir()` o invocar el manejador en el `!respuesta.ok`.
-
-### IN-9: `MisCasos` — `conteos.cerrados` siempre 0
-
-- El endpoint `mis-casos` reusa `SeguimientoListaDTO`, cuyo contrato incluye
-  `conteos.cerrados`; al filtrar solo estados vivos, el contador es estructuralmente
-  0. Documentado implícitamente por el tipo compartido; si la vista no lo pinta,
-  vale la nota para no buscar un bug que no existe.
-
-### IN-10: El copy «2 minutos» de AvisoInactividad está desacoplado de las constantes 28/30
-
-- `SesionContexto.tsx` define `MINUTOS_AVISO = 28` / `MINUTOS_CIERRE = 30`; el texto
-  del modal («Tu sesión se cerrará por inactividad en 2 minutos») está duro en
-  `AvisoInactividad.tsx`. Si alguien ajusta la mecánica, el copy miente. Extraer
-  la diferencia (30-28) o el texto a una constante compartida.
-
-### IN-11: La contraseña sembrada del admin no tiene mecanismo de cambio forzado
-
-- `seed_usuarios` + `ADMIN_CONTRASENA_INICIAL` con fallback hardcodeado
-  («CaliPreviene2026»): el manual exige cambiarla en el primer ingreso, pero nada
-  la fuerza (no hay flag `debe_cambiar` ni expiración). Para un producto
-  institucional, considerar en una fase futura un flag de cambio obligatorio o
-  bloquear el login con la contraseña sembrada tras N días.
-
-### IN-12: `Exportar.tsx` calcula «hasta» con fecha UTC (`toISOString`)
-
-- `hoyISO = new Date().toISOString().slice(0,10)` da la fecha UTC: para Colombia
-  (UTC-5), entre 19:00 y 24:00 locales el valor es el día SIGUIENTE. Solo afecta
-  el valor por defecto del informe (editable por la usuaria); usar la fecha local
-  (`new Date().toLocaleDateString("en-CA")` o armado manual) si se quiere exactitud.
+**Fix:** al final de la rama de éxito de `ejecutar`, `if (esAdministracion) void cargarBitacora();`.
 
 ---
 
 ## Lo que quedó bien (para el registro)
 
-- **`auth.py`**: DUMMY_HASH anti-enumeración, rotación de token por login
-  (anti-fijación), expiración deslizante y revocación de sesiones de cuentas
-  desactivadas — los cuatro con prueba dedicada en `test_auth.py`.
-- **`routers/media.py`**: guard CR-01 correcto (`resolve()` + `is_relative_to`)
-  y `test_media_path_traversal_404` cubre la variante encoded real (uvicorn
-  unquotea `%2e%2e`), no solo la normalizada por el cliente.
-- **`test_roles_matriz.py`**: matriz rol × familia parametrizada con login real
-  por cookie — el patrón correcto para que un cambio futuro de `require_rol`
-  rompa tests en vez de abrir huecos.
-- **`services/ejecucion.py`**: el guard `CasoNoPropio` corre ANTES de cualquier
-  validación de contenido (no filtra existencia por respuesta diferencial).
-- **`admin_catalogos.py`**: guards 409 por referencia (causa con recomendaciones,
-  recomendación con decisiones) — la trazabilidad de la memoria de decisión queda
-  intacta, con pruebas.
-- **`schemas/usuarios.py` / DTOs**: `password_hash` jamás viaja — probado en
-  crear/listar/me.
-- **Manuales + ADR-0002**: coherentes con lo implementado (28/30, contraseña
-  temporal por entrega personal, cierre del ADR con evidencia de tests).
+- **Frontera de seguridad intacta tras los fixes:** los guards a nivel de router
+  (`admin_usuarios.py:33-38`, `admin_catalogos.py:35-39`) y por endpoint
+  (`exportaciones.py:58,160,190,239`) siguen cableados; `test_roles_matriz.py` y
+  `test_catalogos_crud.py` siguen siendo la red (213 passed según el baseline).
+- **Revocación coherente:** restablecer/desactivar siguen borrando sesiones
+  (`admin_usuarios.py:56-62`) y `usuario_actual` revoca cuentas desactivadas
+  (`auth.py:99-104`) — la purga del lifespan (`main.py:60-68`) usa exactamente la
+  misma ventana de 30 min, sin riesgo de podar sesiones vivas.
+- **Anti-enumeración y rotación de token** sin cambios y correctos
+  (`routers/auth.py:59-64`, token nuevo por login en `:71-79`).
+- **Test nuevo de WR-2** bien construido: afirma el 409 Y que el rol en BD no cambió
+  (`test_usuarios.py:247-267`) — no solo el código de estado.
+- **Test 8 de WR-3** ejercita el contrato completo del aviso (total 5000 vs 2 filas)
+  con el mismo mock de App completa.
+
+---
+
+_Reviewed: 2026-11-29_
+_Reviewer: the agent (gsd-code-reviewer) — re-revisión incremental_
+_Depth: standard_
+_Previous review preserved in git history: `ea9c486`_

@@ -102,8 +102,12 @@ def usuario_actual(
         raise _sin_sesion()
 
     # Ventana deslizante: cada request autenticado renueva la ventana.
-    sesion.ultima_actividad = ahora
-    session.commit()
+    # Amortización (WR-4 de 05-REVIEW): la escritura solo ocurre si pasaron
+    # ≥60 s desde la marca previa — evita un commit por request en SQLite.
+    # La ventana de 30 min sigue correcta con un margen de ±1 minuto.
+    if ahora - sesion.ultima_actividad > timedelta(seconds=60):
+        sesion.ultima_actividad = ahora
+        session.commit()
     return usuario
 
 

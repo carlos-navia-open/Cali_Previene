@@ -12,7 +12,8 @@ para afirmar el contenido (T-5-19).
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from io import BytesIO
 
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -86,7 +87,10 @@ def generar_informe(session: Session, desde: date, hasta: date) -> bytes:
         )
         .join(Persona, Decision.responsable_id == Persona.id, isouter=True)
         .where(Decision.fecha_registro >= datetime.combine(desde, datetime.min.time()))
-        .where(Decision.fecha_registro < datetime.combine(hasta, datetime.min.time()) + __import__("datetime").timedelta(days=1))
+        .where(
+            Decision.fecha_registro
+            < datetime.combine(hasta, datetime.min.time()) + timedelta(days=1)
+        )
         .order_by(Decision.fecha_registro.asc(), Decision.id.asc())
     ).all()
 
@@ -105,17 +109,10 @@ def generar_informe(session: Session, desde: date, hasta: date) -> bytes:
             ]
         )
 
-    buffer = io_bytes()
+    buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
     return buffer.read()
-
-
-def io_bytes():
-    """BytesIO local — evita sombrear el nombre del módulo io en los tests."""
-    from io import BytesIO
-
-    return BytesIO()
 
 
 def generar_excel_crudo(session: Session) -> bytes:
@@ -213,7 +210,7 @@ def generar_excel_crudo(session: Session) -> bytes:
     ).all():
         hoja_catalogos.append(["recomendacion", recomendacion.id, recomendacion.titulo, recomendacion.tipo_intervencion])
 
-    buffer = io_bytes()
+    buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
     return buffer.read()

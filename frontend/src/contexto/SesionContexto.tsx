@@ -14,6 +14,7 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  ErrorApi,
   SesionActiva,
   cambiarContrasena as cambiarContrasenaApi,
   cerrarSesion as cerrarSesionApi,
@@ -109,7 +110,15 @@ export function SesionProveedor({ children }: { children: ReactNode }) {
       setSesion(identidad);
       marcarActividad();
       setAvisoAbierto(false);
-    } catch {
+    } catch (error) {
+      // IN-01 de 05-REVIEW: fallo de RED (backend caído, estado 0) ≠ sesión
+      // expirada — la sesión del server puede seguir viva y el flag
+      // «finalizó por inactividad» sería engañoso. Se reabre el aviso para
+      // reintentar «Seguir conectado» sin cerrar la sesión.
+      if (error instanceof ErrorApi && error.estado === 0) {
+        setAvisoAbierto(true);
+        return;
+      }
       // 401 server-side: la sesión ya murió — mismo flujo de cierre.
       cerrarPorInactividad();
     }
@@ -173,6 +182,7 @@ export function SesionProveedor({ children }: { children: ReactNode }) {
       <AvisoInactividad
         abierto={avisoAbierto}
         ocupado={false}
+        minutosRestantes={MINUTOS_CIERRE - MINUTOS_AVISO}
         enSeguirConectado={() => void seguirConectado()}
         enCerrarSesion={cerrarPorInactividad}
       />

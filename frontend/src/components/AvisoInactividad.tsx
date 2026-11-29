@@ -14,6 +14,8 @@ import { useEffect, useRef } from "react";
 interface AvisoInactividadProps {
   abierto: boolean;
   ocupado: boolean;
+  /** Minutos del aviso al cierre (CIERRE − AVISO, D-07; 2 por defecto). */
+  minutosRestantes?: number;
   /** Renueva la sesión contra el backend (GET /api/auth/me) y reinicia. */
   enSeguirConectado: () => void;
   /** Cierra la sesión de inmediato (POST /api/auth/logout → /login). */
@@ -23,6 +25,7 @@ interface AvisoInactividadProps {
 export default function AvisoInactividad({
   abierto,
   ocupado,
+  minutosRestantes = 2,
   enSeguirConectado,
   enCerrarSesion,
 }: AvisoInactividadProps) {
@@ -49,7 +52,10 @@ export default function AvisoInactividad({
         <Modal.Title id="titulo-aviso-inactividad">¿Sigues ahí?</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        Tu sesión se cerrará por inactividad en 2 minutos.
+        {/* IN-10 de 05-REVIEW: el texto se deriva de la mecánica 28/30 que
+            vive en SesionContexto (prop minutosRestantes) — ajustar la
+            mecánica no deja el copy mintiendo. */}
+        Tu sesión se cerrará por inactividad en {minutosRestantes} minutos.
       </Modal.Body>
       <Modal.Footer>
         <Button variant="outline-secondary" onClick={enCerrarSesion} disabled={ocupado}>

@@ -125,6 +125,12 @@ async function procesar<T>(respuesta: Response): Promise<T> {
     }
     throw new ErrorApi(detalle, respuesta.status);
   }
+  // WR-01 de 05-REVIEW: 204 No Content viaja SIN cuerpo (FastAPI ≥ 0.163) —
+  // `json()` sobre un cuerpo vacío rechaza con SyntaxError y la UI mostraba
+  // un error falso tras un borrado exitoso. Sin cuerpo que parsear: null.
+  if (respuesta.status === 204) {
+    return null as T;
+  }
   return (await respuesta.json()) as T;
 }
 
@@ -948,7 +954,10 @@ export async function listarEventos(filtros: { limit?: number } = {}): Promise<{
  * El nombre del archivo viene del Content-Disposition que fija el backend.
  */
 async function descargarDocumento(url: string, nombreDefecto: string): Promise<void> {
-  const respuesta = await fetch(url);
+  // IN-8 de 05-REVIEW: pasar por pedir() — el manejo central de 401 (sesión
+  // muerta justo al descargar) redirige a /login como el resto de la API, y
+  // el fallo de red sale en español (ErrorApi estado 0).
+  const respuesta = await pedir(url);
   if (!respuesta.ok) {
     let detalle = `Error ${respuesta.status}`;
     try {

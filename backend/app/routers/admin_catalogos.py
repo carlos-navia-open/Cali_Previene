@@ -59,7 +59,6 @@ def _dto_recomendacion(
 def crear_causa(
     cuerpo: CausaNuevaDTO,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
 ) -> CausaProbable:
     duplicada = session.scalar(
         select(CausaProbable).where(CausaProbable.nombre == cuerpo.nombre)
@@ -81,7 +80,6 @@ def editar_causa(
     causa_id: int,
     cuerpo: CausaEditaDTO,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
 ) -> CausaProbable:
     causa = session.get(CausaProbable, causa_id)
     if causa is None:
@@ -107,7 +105,6 @@ def editar_causa(
 def eliminar_causa(
     causa_id: int,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
 ) -> None:
     causa = session.get(CausaProbable, causa_id)
     if causa is None:
@@ -129,7 +126,6 @@ def eliminar_causa(
 def listar_recomendaciones(
     causa_probable_id: int | None = None,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
 ) -> list[RecomendacionListaDTO]:
     """Listado plano del catálogo para la tabla densa de /admin (sketch 012),
     filtrable por causa. El catálogo vivo sigue sirviéndose por los GET
@@ -151,7 +147,6 @@ def listar_recomendaciones(
 def crear_recomendacion(
     cuerpo: RecomendacionNuevaDTO,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
 ) -> RecomendacionListaDTO:
     causa = session.get(CausaProbable, cuerpo.causa_probable_id)
     if causa is None:
@@ -180,7 +175,6 @@ def editar_recomendacion(
     recomendacion_id: int,
     cuerpo: RecomendacionEditaDTO,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
 ) -> RecomendacionListaDTO:
     fila = session.get(RecomendacionCatalogo, recomendacion_id)
     if fila is None:
@@ -202,7 +196,6 @@ def editar_recomendacion(
 def eliminar_recomendacion(
     recomendacion_id: int,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
 ) -> None:
     fila = session.get(RecomendacionCatalogo, recomendacion_id)
     if fila is None:

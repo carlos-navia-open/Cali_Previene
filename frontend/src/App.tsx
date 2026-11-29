@@ -82,10 +82,15 @@ export default function App() {
               </RutaProtegida>
             }
           />
+          {/* WR-1 de 05-REVIEW: la ruta /ejecucion/:decisionId se declara UNA
+              sola vez, CON su guard por rol (antes había una declaración
+              duplicada sin roles que ganaba por orden y dejaba el guard
+              muerto). Operación (caso propio, guard server-side) y
+              administración. */}
           <Route
             path="/ejecucion/:decisionId"
             element={
-              <RutaProtegida>
+              <RutaProtegida roles={["operacion", "administracion"]}>
                 <RegistroEjecucion />
               </RutaProtegida>
             }
@@ -104,16 +109,6 @@ export default function App() {
             element={
               <RutaProtegida roles={["operacion"]}>
                 <MisCasos />
-              </RutaProtegida>
-            }
-          />
-          {/* Fase 5 (D-01..D-04): registro de ejecución — operación (caso
-              propio, guard server-side) y administración. */}
-          <Route
-            path="/ejecucion/:decisionId"
-            element={
-              <RutaProtegida roles={["operacion", "administracion"]}>
-                <RegistroEjecucion />
               </RutaProtegida>
             }
           />

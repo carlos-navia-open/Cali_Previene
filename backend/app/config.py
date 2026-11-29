@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     # despliegue se fija con la variable ADMIN_CONTRASENA_INICIAL.
     admin_contrasena_inicial: str = "CaliPreviene2026"
 
+    # D-09 / hallazgo IN-1 de 05-REVIEW: la cookie de sesión lleva
+    # secure=True solo cuando la app sirve por HTTPS (activar con
+    # COOKIES_SEGURAS=true en despliegue). En desarrollo local (http) debe
+    # quedar en false: el navegador descartaría la cookie.
+    cookies_seguras: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

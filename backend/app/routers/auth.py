@@ -23,6 +23,7 @@ from app.auth import (
     usuario_actual,
     verificar_contrasena,
 )
+from app.config import get_settings
 from app.db import get_session
 from app.models import Persona, Sesion, Usuario
 from app.schemas.usuarios import CambioContrasenaDTO, CredencialesDTO, UsuarioSesionDTO
@@ -82,7 +83,10 @@ def iniciar_sesion(
         NOMBRE_COOKIE,
         token,
         httponly=True,
-        samesite="lax",  # secure=True queda como nota de despliegue (D-09)
+        samesite="lax",
+        # D-09/IN-1 de 05-REVIEW: secure solo cuando se sirve por HTTPS
+        # (Settings.cookies_seguras — activar en despliegue).
+        secure=get_settings().cookies_seguras,
     )
     return _dto_sesion(usuario, session)
 

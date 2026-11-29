@@ -32,9 +32,12 @@ import { formatoFechaHora } from "../utils/formato";
 type EstadoFicha = "inactivo" | "generando" | "exito" | "error";
 
 /** El catálogo de eventos existente lista eventos con su intersección. */
-async function cargarEventosParaSelector(): Promise<EventoLista[]> {
+async function cargarEventosParaSelector(): Promise<{
+  eventos: EventoLista[];
+  total: number;
+}> {
   const respuesta = await listarEventos({ limit: 1000 });
-  return respuesta.eventos;
+  return { eventos: respuesta.eventos, total: respuesta.total };
 }
 
 export default function Exportar() {
@@ -48,12 +51,16 @@ export default function Exportar() {
 
   // Catálogos de los selectores.
   const [eventos, setEventos] = useState<EventoLista[] | null>(null);
+  const [totalEventos, setTotalEventos] = useState(0);
   const [nombresIntersecciones, setNombresIntersecciones] = useState<Record<number, string>>({});
   const [intervenciones, setIntervenciones] = useState<InterseccionCatalogo[]>([]);
 
   // Selección de cada ficha.
   const [eventoElegido, setEventoElegido] = useState<number | null>(null);
-  const hoyISO = new Date().toISOString().slice(0, 10);
+  // IN-12 de 05-REVIEW: fecha LOCAL (no UTC) — toISOString da el día
+  // siguiente en Colombia (UTC-5) entre 19:00 y 24:00 locales. La locale
+  // "en-CA" produce el formato YYYY-MM-DD que espera el input date.
+  const hoyISO = new Date().toLocaleDateString("en-CA");
   const [desde, setDesde] = useState(`${new Date().getFullYear()}-01-01`);
   const [hasta, setHasta] = useState(hoyISO);
   const [interseccionElegida, setInterseccionElegida] = useState<number | null>(null);
@@ -72,8 +79,9 @@ export default function Exportar() {
   useEffect(() => {
     (async () => {
       try {
-        const lista = await cargarEventosParaSelector();
+        const { eventos: lista, total } = await cargarEventosParaSelector();
         setEventos(lista);
+        setTotalEventos(total);
         if (lista.length > 0) setEventoElegido(lista[0].id);
       } catch {
         setEventos([]);
@@ -123,6 +131,9 @@ export default function Exportar() {
       await accion();
       setEstado("exito");
       setToast({ tipo: "exito", texto: "Documento generado." });
+      // IN-02 de 05-REVIEW: la descarga acaba de crear una fila en la
+      // bitácora (D-10) — se recarga para que aparezca sin reiniciar la página.
+      if (esAdministracion) void cargarBitacora();
     } catch {
       setEstado("error");
       setToast({ tipo: "error", texto: "No se pudo generar el documento. Inténtelo de nuevo." });
@@ -175,6 +186,14 @@ export default function Exportar() {
                     </option>
                   ))}
               </Form.Select>
+              {/* WR-3 de 05-REVIEW: aviso honesto de truncamiento — el
+                  selector trae solo la primera página del listado. */}
+              {eventos !== null && totalEventos > eventos.length && (
+                <Form.Text className="text-body-secondary">
+                  Mostrando los primeros {eventos.length} eventos de{" "}
+                  {totalEventos}. Para el catálogo completo use el informe Excel.
+                </Form.Text>
+              )}
             </Form.Group>
             <Button
               variant="primary"

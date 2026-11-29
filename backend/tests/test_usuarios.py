@@ -244,6 +244,29 @@ def test_admin_no_se_desactiva_a_si_mismo_409(cliente_auth_real: TestClient, ses
     assert respuesta.status_code == 409, respuesta.text
 
 
+def test_admin_no_puede_quitarse_el_rol_409(cliente_auth_real: TestClient, sesion_prueba: Session) -> None:
+    """WR-2 de 05-REVIEW: el admin no puede quitarse a SÍ MISMO el rol de
+    administración por la vía de la edición — con un solo administrador el
+    sistema quedaría sin quien gestione usuarios/catálogo/parámetros (el
+    mismo riesgo que T-5-14 ya previene por la vía del desactivo)."""
+    _ingresar(cliente_auth_real)
+    admin = sesion_prueba.scalars(
+        select(Usuario).where(Usuario.usuario == "admin")
+    ).one()
+    respuesta = cliente_auth_real.put(
+        f"/api/admin/usuarios/{admin.id}",
+        json={
+            "nombre": "Administrador del sistema",
+            "usuario": "admin",
+            "rol": "consulta",
+        },
+    )
+    assert respuesta.status_code == 409, respuesta.text
+    sesion_prueba.expire_all()
+    fila = sesion_prueba.get(Usuario, admin.id)
+    assert fila is not None and fila.rol == "administracion"
+
+
 # ---------------------------------------------------------------- otros roles → 403
 def test_operaciones_solo_administracion(cliente_auth_real: TestClient, usuarios_varios) -> None:
     """Crear/editar/restablecer/desactivar/reactivar → 403 para los otros roles."""

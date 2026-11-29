@@ -1,7 +1,9 @@
 import { ReactNode, useState } from "react";
 import { Alert, Container, Dropdown, Form, Nav, Navbar } from "react-bootstrap";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { cambiarContrasena } from "../api/cliente";import type { RolUsuario } from "../api/cliente";import ConfirmacionAccion from "./ConfirmacionAccion";
+import { cambiarContrasena } from "../api/cliente";
+import type { RolUsuario } from "../api/cliente";
+import ConfirmacionAccion from "./ConfirmacionAccion";
 import { useSesion } from "../contexto/SesionContexto";
 
 interface LayoutProps {

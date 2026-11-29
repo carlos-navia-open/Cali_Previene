@@ -31,6 +31,7 @@ from app.models import (
     Interseccion,
     Persona,
     RecomendacionCatalogo,
+    Usuario,
 )
 from app.schemas.decisiones import etiqueta_estado
 from app.services.comparativos import ComparativoNoDisponible, ServicioComparativos
@@ -54,7 +55,7 @@ def _registrar_bitacora(
 def descargar_ficha(
     evento_id: int,
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("consulta", "decision", "administracion")),
+    usuario: Usuario = Depends(require_rol("consulta", "decision", "administracion")),
 ) -> Response:
     """Ficha PDF del caso (EXPORT-01, D-02: todos menos operación).
 
@@ -100,46 +101,45 @@ def descargar_ficha(
         else None
     )
 
-    bytes_pdf = ficha_pdf(
-        {
-            "evento_id": evento.id,
-            "interseccion_nombre": interseccion.nombre,
-            "fecha_hora": evento.fecha_hora.strftime("%d de %B de %Y · %H:%M"),
-            "pet_segundos": evento.pet_segundos,
-            "actor_principal": actor_principal.nombre if actor_principal else "—",
-            "actor_secundario": actor_secundario.nombre if actor_secundario else "—",
-            "fuente": evento.fuente,
-            "periodo": evento.fecha_hora.strftime("%B %Y").capitalize(),
-            "criterio": f"Actor prioritario primero, luego PET de menor a mayor.",
-            "limitaciones": "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
-            "recomendacion": recomendacion.titulo if recomendacion else (vigente.texto_final if vigente else "—"),
-            "decision": vigente.texto_final or (recomendacion.titulo if recomendacion else "—") if vigente else "—",
-            "quien_decidio": responsable.nombre if responsable else "—",
-            "cuando_decision": vigente.fecha_registro.strftime("%d/%m/%Y %H:%M") if vigente else "—",
-            "estado": etiqueta_estado(vigente.estado) if vigente else "—",
-            "ejecucion_nota": ejecucion.nota if ejecucion else "—",
-            "ejecucion_fecha": ejecucion.fecha_real.isoformat() if ejecucion else "—",
-            "ejecucion_responsable": (
-                session.get(Persona, ejecucion.responsable_id).nombre
-                if ejecucion and session.get(Persona, ejecucion.responsable_id)
-                else "—"
-            ),
-            "proxima_revision": ejecucion.proxima_revision.isoformat() if ejecucion and ejecucion.proxima_revision else "—",
-        }
-        if vigente
-        else {
-            "evento_id": evento.id,
-            "interseccion_nombre": interseccion.nombre,
-            "fecha_hora": evento.fecha_hora.strftime("%d de %B de %Y · %H:%M"),
-            "pet_segundos": evento.pet_segundos,
-            "actor_principal": actor_principal.nombre if actor_principal else "—",
-            "actor_secundario": actor_secundario.nombre if actor_secundario else "—",
-            "fuente": evento.fuente,
-            "periodo": evento.fecha_hora.strftime("%B %Y").capitalize(),
-            "criterio": "Actor prioritario primero, luego PET de menor a mayor.",
-            "limitaciones": "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
-        }
-    )
+    # Hallazgo IN-5 de 05-REVIEW: el dict base se arma UNA vez y las claves
+    # de decisión/ejecución se añaden solo con decisión vigente (antes el
+    # dict estaba duplicado en ambas ramas).
+    datos_ficha: dict = {
+        "evento_id": evento.id,
+        "interseccion_nombre": interseccion.nombre,
+        "fecha_hora": evento.fecha_hora.strftime("%d de %B de %Y · %H:%M"),
+        "pet_segundos": evento.pet_segundos,
+        "actor_principal": actor_principal.nombre if actor_principal else "—",
+        "actor_secundario": actor_secundario.nombre if actor_secundario else "—",
+        "fuente": evento.fuente,
+        "periodo": evento.fecha_hora.strftime("%B %Y").capitalize(),
+        "criterio": "Actor prioritario primero, luego PET de menor a mayor.",
+        "limitaciones": "Datos de demostración generados a partir de agregados reales; no sustituyen la operación de la plataforma.",
+    }
+    if vigente:
+        datos_ficha.update(
+            {
+                "recomendacion": recomendacion.titulo if recomendacion else vigente.texto_final,
+                "decision": vigente.texto_final or (recomendacion.titulo if recomendacion else "—"),
+                "quien_decidio": responsable.nombre if responsable else "—",
+                "cuando_decision": vigente.fecha_registro.strftime("%d/%m/%Y %H:%M"),
+                "estado": etiqueta_estado(vigente.estado),
+                "ejecucion_nota": ejecucion.nota if ejecucion else "—",
+                "ejecucion_fecha": ejecucion.fecha_real.isoformat() if ejecucion else "—",
+                "ejecucion_responsable": (
+                    session.get(Persona, ejecucion.responsable_id).nombre
+                    if ejecucion and session.get(Persona, ejecucion.responsable_id)
+                    else "—"
+                ),
+                "proxima_revision": (
+                    ejecucion.proxima_revision.isoformat()
+                    if ejecucion and ejecucion.proxima_revision
+                    else "—"
+                ),
+            }
+        )
+
+    bytes_pdf = ficha_pdf(datos_ficha)
 
     _registrar_bitacora(
         session, usuario.id, "ficha_pdf", f"Descargó la ficha PDF del caso EV-{evento.id}"
@@ -157,7 +157,7 @@ def descargar_informe(
     desde: date = Query(...),
     hasta: date = Query(...),
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("decision", "administracion")),
+    usuario: Usuario = Depends(require_rol("decision", "administracion")),
 ) -> Response:
     """Informe de decisiones del periodo (EXPORT-02, D-12/D-13): SOLO Excel
     con rango de fechas LIBRE desde/hasta (desde > hasta → 422 — Pitfall 8)."""
@@ -187,7 +187,7 @@ def descargar_informe(
 def descargar_comparativo(
     interseccion_id: int | None = Query(None),
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("decision", "administracion")),
+    usuario: Usuario = Depends(require_rol("decision", "administracion")),
 ) -> Response:
     """Comparativo antes/después en PDF (EXPORT-03).
 
@@ -236,7 +236,7 @@ def descargar_comparativo(
 @router.get("/crudo")
 def descargar_crudo(
     session: Session = Depends(get_session),
-    usuario: object = Depends(require_rol("administracion")),
+    usuario: Usuario = Depends(require_rol("administracion")),
 ) -> Response:
     """Excel crudo de 3 hojas (EXPORT-04, D-14) — solo administración."""
     bytes_xlsx = generar_excel_crudo(session)

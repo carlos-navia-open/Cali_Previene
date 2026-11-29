@@ -7,14 +7,17 @@
 - Sirve frontend/dist si existe: demo de un solo proceso sin Node (A6).
 """
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db as db_module
+from app.auth import MINUTOS_INACTIVIDAD
 from app.config import BACKEND_ROOT
 from app.db import Base, asegurar_directorios_runtime
+from app.models import Sesion
 from app.routers import (
     admin_bitacora,
     admin_catalogos,
@@ -54,6 +57,14 @@ async def lifespan(app: FastAPI):
         # Fase 5 (Pitfall 10): primer usuario Administración para que una BD
         # nueva pueda entrar al sistema — idempotente, hash argon2id (D-09).
         sembrar_admin_inicial(sesion)
+        # Hallazgo IN-3 de 05-REVIEW: limpieza oportunista de sesiones
+        # vencidas al arrancar — las filas de sesiones abandonadas (el
+        # usuario nunca vuelve) se poden con la misma ventana de 30 min.
+        sesion.query(Sesion).filter(
+            Sesion.ultima_actividad
+            < datetime.now() - timedelta(minutes=MINUTOS_INACTIVIDAD)
+        ).delete(synchronize_session=False)
+        sesion.commit()
     yield
 
 

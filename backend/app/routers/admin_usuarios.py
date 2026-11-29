@@ -70,7 +70,12 @@ def crear_usuario(
     session: Session = Depends(get_session),
 ) -> UsuarioListaDTO:
     """Alta de acceso (D-04): crea la Persona si no existe o vincula una
-    existente por nombre; Usuario con hash argon2id y UN rol (D-08)."""
+    existente por nombre; Usuario con hash argon2id y UN rol (D-08).
+
+    Nota (IN-7 de 05-REVIEW): la búsqueda de Persona es por nombre EXACTO
+    (sensible a mayúsculas y tildes) — «ana perez» y «Ana Perez» crean dos
+    filas de Persona. El rol del catálogo se deriva del rol de acceso
+    (operacion → ejecucion; los demás → decision)."""
     with cerradura_ingesta:
         # usuario institucional UNIQUE → 409 operable.
         if (
@@ -124,13 +129,24 @@ def editar_usuario(
     usuario_id: int,
     cuerpo: UsuarioEditaDTO,
     session: Session = Depends(get_session),
+    admin: Usuario = Depends(usuario_actual),
 ) -> UsuarioListaDTO:
     """Edita nombre de la Persona, usuario institucional y rol (D-08: un rol
-    por usuario, puede cambiarse). Sin borrado ni cambio de contraseña aquí."""
+    por usuario, puede cambiarse). Sin borrado ni cambio de contraseña aquí.
+
+    WR-2 de 05-REVIEW: el admin no puede quitarse a SÍ MISMO el rol de
+    administración (409) — con un solo administrador el sistema quedaría sin
+    nadie que gestione usuarios/catálogo/parámetros (mismo riesgo que T-5-14
+    ya previene por la vía del desactivo)."""
     with cerradura_ingesta:
         fila = session.get(Usuario, usuario_id)
         if fila is None:
             raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+        if fila.id == admin.id and cuerpo.rol != "administracion":
+            raise HTTPException(
+                status_code=409,
+                detail="No puede quitarse a sí mismo el rol de administración.",
+            )
         duplicado = session.scalars(
             select(Usuario).where(
                 Usuario.usuario == cuerpo.usuario, Usuario.id != usuario_id
